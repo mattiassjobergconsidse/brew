@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Brygd style board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fondamento&family=Alegreya:ital,wght@0,400;0,700;1,400&family=Alegreya+Sans:ital,wght@0,500;0,800;1,800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --wood-900:#3b2516;--wood-700:#6b4428;--wood-500:#9e744a;
+  --parch-100:#f6ecd6;--parch-200:#ead8b4;--parch-300:#d2bb98;
+  --ink-900:#3a2a1c;--ink-600:#6b5640;
+  --gold-300:#f5cf7a;--gold-400:#ecb254;--gold-600:#b8862b;--gold-800:#7a5514;
+  --broth-100:#e3f1ea;--broth-300:#a9d3c2;--broth-500:#6fae98;--broth-700:#3f7f6c;--broth-900:#244c41;
+  --ruby:#c8102e;--ruby-hi:#ff6b7d;
+  --chip-white:#e9eef0;--chip-orange:#e07b2a;--chip-green:#4f9a4a;--chip-blue:#4a86b8;
+  --chip-red:#d0333a;--chip-yellow:#e8c63a;--chip-purple:#a24d9a;--chip-black:#2f2935;
+  --p-yellow:#e2b324;--p-blue:#2c4fa8;--p-green:#2f8a46;--p-red:#c0262b;
+  --fort-before:#8a5bc0;--fort-before-bg:#eadcf7;--fort-during:#3f93cf;--fort-during-bg:#dcecf7;
+  --font-display:'Fondamento',serif;--font-body:'Alegreya',serif;--font-ui:'Alegreya Sans',sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--font-body);color:var(--ink-900);min-height:100vh;
+  background-color:var(--wood-700);background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.10) 0 2px,transparent 2px 23px),
+  linear-gradient(180deg,var(--wood-500),var(--wood-700) 60%,var(--wood-900));background-attachment:fixed}
+.wrap{max-width:1100px;margin:0 auto;padding:28px 18px 60px}
+.parch{background:var(--parch-100);border-radius:14px;padding:22px 26px;margin:0 0 22px;
+  box-shadow:0 6px 18px rgba(30,15,5,.45),inset 0 0 60px rgba(160,120,60,.35);position:relative;overflow:hidden}
+.parch::before{content:"";position:absolute;inset:0;filter:url(#grain);opacity:.35;pointer-events:none}
+h1{font-family:var(--font-display);font-size:56px;margin:0;color:var(--gold-400);
+  text-shadow:0 2px 0 var(--gold-800),0 4px 10px rgba(0,0,0,.5);letter-spacing:.5px}
+.sub{color:var(--parch-200);font-style:italic;margin:4px 0 22px}
+h2{font-family:var(--font-display);font-weight:400;font-size:28px;margin:0 0 12px;color:var(--wood-900)}
+p{margin:.3em 0 .8em;line-height:1.45}
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px}
+.sw{border-radius:10px;overflow:hidden;background:#fff8;font:500 12px var(--font-ui);box-shadow:0 1px 3px #0003}
+.sw i{display:block;height:54px}.sw span{display:block;padding:5px 7px}
+.row{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end}
+.chip{text-align:center;font:500 12px var(--font-ui);color:var(--ink-600)}
+.cards{display:flex;gap:18px;flex-wrap:wrap}
+.card{width:180px;height:260px;border-radius:12px;padding:10px;border:3px solid var(--wood-900);
+  display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 4px 10px #0005}
+.card .orb{flex:1;border-radius:50%/45%;margin:6px 4px;display:flex;align-items:center;justify-content:center;
+  text-align:center;padding:14px;font:700 15px/1.25 var(--font-body);color:var(--ink-900)}
+.card .ribbon{font:22px var(--font-display);text-align:center;background:var(--parch-200);border-radius:6px;padding:4px;color:var(--wood-900)}
+.before{background:linear-gradient(160deg,#c9a6ee,var(--fort-before))}.before .orb{background:radial-gradient(circle at 40% 35%,#fff,var(--fort-before-bg) 60%,#c8b0e6)}
+.during{background:linear-gradient(160deg,#a8d4f2,var(--fort-during))}.during .orb{background:radial-gradient(circle at 40% 35%,#fff,var(--fort-during-bg) 60%,#a9cde8)}
+.type{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+.type div{background:#fff6;border-radius:10px;padding:10px}
+.disp{font:34px var(--font-display)}.bod{font:18px var(--font-body)}.ui{font:800 italic 30px var(--font-ui)}
+.note{font:500 13px var(--font-ui);color:var(--ink-600)}
+.two{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:22px}
+@media (max-width:820px){.two,.type{grid-template-columns:1fr}h1{font-size:40px}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="3"/><feColorMatrix values="0 0 0 0 .45  0 0 0 0 .32  0 0 0 0 .18  0 0 0 .55 0"/></filter>
+  <filter id="soft"><feDropShadow dx="0" dy="2" stdDeviation="1.6" flood-color="#000" flood-opacity=".45"/></filter>
+</svg>
+<div class="wrap">
+  <h1>Brygd</h1>
+  <div class="sub">Style board, concept v1. Every shape here is original placeholder art, used to set the tone, not final assets.</div>
+
+  <div class="parch">
+    <h2>Tone in one sentence</h2>
+    <p>A cozy, slightly mischievous apothecary at a medieval market fair. The scenes are warm wood, candle-lit parchment and gold lettering. The cauldron itself is cool, glowing teal broth, so the chips pop against it like sweets on a plate. It should look hand-made and painterly but stay readable on a phone at arm's length.</p>
+  </div>
+
+  <div class="parch">
+    <h2>Palette</h2>
+    <div class="swatches" id="pal"></div>
+    <p class="note">The values were sampled from the component photos and then adjusted for screens: the warm room light was corrected and saturation was raised for legibility.</p>
+  </div>
+
+  <div class="parch">
+    <h2>Typography</h2>
+    <div class="type">
+      <div><div class="disp">Kittelns hemlighet</div><div class="note">Display: Fondamento. Titles, card names, round banners.</div></div>
+      <div><div class="bod">Lägg brickan lika många steg som dess värde. Ålderdomlig men lättläst.</div><div class="note">Body: Alegreya. Rules text, card text.</div></div>
+      <div><div class="ui">1 2 3 4 · 35 · 15</div><div class="note">Numbers / UI: Alegreya Sans ExtraBold Italic. Chip values, coins, VP.</div></div>
+    </div>
+  </div>
+
+  <div class="parch">
+    <h2>Ingredient chips</h2>
+    <p>Every colour gets its <b>own silhouette</b> (lobe count) and its own pictogram, plus a big white numeral. That way chips can be told apart without relying on colour.</p>
+    <div class="row" id="chips"></div>
+  </div>
+
+  <div class="two">
+    <div class="parch">
+      <h2>Cauldron (generated from track data)</h2>
+      <svg id="cauldron" viewBox="-230 -230 460 460" width="100%"></svg>
+      <p class="note">53 bubbles on a 4-ring spiral, plus the ladle. Each bubble shows coins, a parchment VP tag and a ruby marker. The rim takes the player's colour.</p>
+    </div>
+    <div class="parch">
+      <h2>Icons</h2>
+      <div class="row" id="icons"></div>
+      <h2 style="margin-top:18px">Fortune cards</h2>
+      <div class="cards">
+        <div class="card before"><div class="orb">Every player moves their droplet 1 step.</div><div class="ribbon">Before round</div></div>
+        <div class="card during"><div class="orb">This round the white limit rises to 9.</div><div class="ribbon">This round</div></div>
+      </div>
+      <p class="note">The colour coding is functional: violet = resolves at the start of the round; sky blue = applies during the round or at its end.</p>
+    </div>
+  </div>
+</div>
+<script>
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const pal=[['--wood-900','Wood dark'],['--wood-500','Wood'],['--parch-100','Parchment'],['--parch-300','Parchment edge'],['--ink-900','Ink'],['--gold-400','Gold'],['--gold-800','Gold shadow'],['--broth-300','Broth light'],['--broth-500','Broth'],['--broth-900','Broth deep'],['--ruby','Ruby'],
+['--chip-white','Chip white'],['--chip-orange','Chip orange'],['--chip-green','Chip green'],['--chip-blue','Chip blue'],['--chip-red','Chip red'],['--chip-yellow','Chip yellow'],['--chip-purple','Chip purple'],['--chip-black','Chip black'],
+['--p-yellow','Player yellow'],['--p-blue','Player blue'],['--p-green','Player green'],['--p-red','Player red'],['--fort-before','Fortune: before'],['--fort-during','Fortune: during']];
+document.getElementById('pal').innerHTML=pal.map(([v,n])=>`<div class="sw"><i style="background:var(${v})"></i><span>${n}<br><b>${css(v)}</b></span></div>`).join('');
+
+function blob(n,r,wob){let d='';const steps=n*24;for(let i=0;i<=steps;i++){const a=i/steps*Math.PI*2-Math.PI/2;
+  const rr=r*(1+wob*Math.pow(Math.abs(Math.cos(a*n/2)),0.6)-wob*.5);d+=(i?'L':'M')+(Math.cos(a)*rr).toFixed(2)+' '+(Math.sin(a)*rr).toFixed(2)}return d+'Z'}
+const ink='#3a2a1c';
+const picto={
+ white:`<g fill="#f7f0d8" stroke="${ink}" stroke-width="1.2">${[[-8,-6],[0,-9],[8,-5],[-5,2],[4,3],[-1,-2]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="5"/>`).join('')}<path d="M0 6 Q1 12 -3 16" fill="none"/></g>`,
+ orange:`<g stroke="${ink}" stroke-width="1.2"><ellipse cx="0" cy="2" rx="13" ry="11" fill="#f29a45"/><path d="M-5 -8 Q-7 2 -5 12 M5 -8 Q7 2 5 12 M0 -9 V13" fill="none"/><path d="M0 -9 Q2 -15 6 -16" fill="none" stroke="#3e6b2a" stroke-width="2.4"/></g>`,
+ green:`<g stroke="${ink}" stroke-width="1.3" fill="#b9e08f"><path d="M-14 -10 L-6 -3 M-15 0 L-7 0 M-14 10 L-6 4 M14 -10 L6 -3 M15 0 L7 0 M14 10 L6 4" fill="none"/><ellipse cx="0" cy="3" rx="7" ry="9"/><circle cx="0" cy="-8" r="4"/><path d="M0 -3 V10 M-5 3 H5" stroke="#f3f8e6" stroke-width="1.6"/></g>`,
+ blue:`<g stroke="${ink}" stroke-width="1.3"><path d="M-10 -6 Q-10 -15 0 -15 Q12 -15 12 -4 L16 10 L4 4 Q-10 6 -10 -6Z" fill="#eef4fa"/><circle cx="1" cy="-6" r="3.6" fill="${ink}"/></g>`,
+ red:`<g stroke="${ink}" stroke-width="1.3"><path d="M-14 0 Q-13 -15 0 -15 Q13 -15 14 0 Z" fill="#e2403c"/><rect x="-4" y="0" width="8" height="12" rx="3" fill="#f4ead8"/>${[[-7,-7],[1,-10],[7,-4],[-1,-3]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2" fill="#fff" stroke="none"/>`).join('')}</g>`,
+ yellow:`<g stroke="${ink}" stroke-width="1.3" fill="#c79a5a"><path d="M-4 -10 Q0 -14 4 -10 L5 2 L9 12 M5 2 L1 13 M-4 -10 L-5 2 L-9 12 M-5 2 L-1 13 M-4 -4 L-12 -8 M4 -4 L12 -9"/><path d="M-3 -12 L-6 -18 M0 -13 L0 -19 M3 -12 L6 -18" stroke="#5c8a2c" stroke-width="1.8" fill="none"/></g>`,
+ purple:`<g stroke="${ink}" stroke-width="1.2" fill="#f1cdf0"><path d="M-8 -6 Q-8 -16 0 -16 Q9 -16 9 -6 Q10 4 4 8 Q8 14 2 17 Q-2 12 -6 10 Q-10 4 -8 -6Z"/><circle cx="-3" cy="-8" r="2" fill="${ink}"/><circle cx="4" cy="-8" r="2" fill="${ink}"/><path d="M-2 -2 Q1 0 3 -2" fill="none"/></g>`,
+ black:`<g stroke="#d8d2dc" stroke-width="1.2" fill="#9a93a6"><path d="M0 -6 Q-14 -18 -16 -4 Q-14 6 -2 2Z M0 -6 Q14 -18 16 -4 Q14 6 2 2Z M-2 3 Q-10 14 -3 12 M2 3 Q10 14 3 12"/><ellipse cx="0" cy="0" rx="3" ry="9" fill="#e9e3d2"/></g>`
+};
+const chips=[['white',6,'--chip-white',[1,2,3],'#9fb3bd'],['orange',8,'--chip-orange',[1],'#9a4c12'],['green',4,'--chip-green',[1,2,4],'#2c5f29'],['blue',5,'--chip-blue',[1,2,4],'#244f75'],['red',7,'--chip-red',[1,2,4],'#7e1a1e'],['yellow',3,'--chip-yellow',[1,2,4],'#9a7a10'],['purple',9,'--chip-purple',[1],'#5e2459'],['black',2,'--chip-black',[1],'#0f0c12']];
+function chipSVG([id,n,v,vals,rim],val,size=74){
+  const fill=css(v);const numCol=id==='white'?'#3a2a1c':'#fff';const numStroke=id==='white'?'#fff':'#00000088';
+  return `<svg width="${size}" height="${size}" viewBox="-34 -34 68 68" filter="url(#soft)"><path d="${blob(n,28,.12)}" fill="${rim}"/><path d="${blob(n,25.5,.12)}" fill="${fill}"/>
+  <ellipse cx="-8" cy="-12" rx="12" ry="6" fill="#fff" opacity=".22"/><g transform="translate(-6,0) scale(.8)">${picto[id]}</g>
+  <text x="15" y="12" font-family="Alegreya Sans" font-weight="800" font-style="italic" font-size="22" text-anchor="middle" fill="${numCol}" stroke="${numStroke}" stroke-width="1" paint-order="stroke">${val}</text></svg>`}
+document.getElementById('chips').innerHTML=chips.map(c=>`<div class="chip">${c[3].map(v=>chipSVG(c,v)).join('')}<br>${c[0]} · ${c[1]} lobes</div>`).join('');
+
+// cauldron from verified track data
+const track=[[0,0,0],[1,0,0],[2,0,0],[3,0,0],[4,0,0],[5,0,1],[6,1,0],[7,1,0],[8,1,0],[9,1,1],[10,2,0],[11,2,0],[12,2,0],[13,2,1],[14,3,0],
+[15,3,0],[15,3,1],[16,3,0],[16,4,0],[17,4,0],[17,4,1],[18,4,0],[18,5,0],[19,5,0],[19,5,1],[20,5,0],[20,6,0],[21,6,0],[21,6,1],
+[22,7,0],[22,7,1],[23,7,0],[23,8,0],[24,8,0],[24,8,1],[25,9,0],[25,9,1],[26,9,0],[26,10,0],[27,10,0],[27,10,1],[28,11,0],[28,11,1],[29,11,0],[29,12,0],[30,12,0],[30,12,1],[31,12,0],[31,13,0],[32,13,0],[32,13,1],[33,14,0],[33,14,1]];
+let s=`<defs><radialGradient id="br"><stop offset="0" stop-color="${css('--broth-300')}"/><stop offset="1" stop-color="${css('--broth-700')}"/></radialGradient></defs>
+<circle r="228" fill="${css('--p-blue')}"/><circle r="217" fill="#1c2a4a"/><circle r="212" fill="url(#br)"/>`;
+// Archimedean spiral, equal spacing along the arc
+const pos=[[0,0]];const gap=46,step=38;let th=Math.PI*2*0.55,r0=46;
+const rOf=t=>r0+gap*(t-Math.PI*2*0.55)/(Math.PI*2);
+for(let i=1;i<track.length;i++){let L=0;while(L<step){const r=rOf(th);th+=0.002;L+=r*0.002}const r=rOf(th);pos.push([Math.cos(th)*r,Math.sin(th)*r])}
+track.forEach(([c,vp,ru],i)=>{const [x,y]=pos[i];const R=i===0?18:16;
+ s+=`<g transform="translate(${x.toFixed(1)},${y.toFixed(1)})"><circle r="${R}" fill="${css('--broth-300')}" stroke="${css('--broth-900')}" stroke-width="1.2"/>
+ <circle cx="-4" cy="-4" r="${R*.35}" fill="#fff" opacity=".35"/>
+ <text y="${vp?-1:4}" text-anchor="middle" font-family="Alegreya Sans" font-weight="800" font-style="italic" font-size="${i<6?13:11}" fill="#fff" stroke="${css('--broth-900')}" stroke-width=".8" paint-order="stroke">${c}</text>
+ ${vp?`<rect x="-6" y="2" width="12" height="9" rx="1.5" fill="${css('--parch-200')}" stroke="${css('--ink-600')}" stroke-width=".6"/><text y="9.6" text-anchor="middle" font-family="Alegreya Sans" font-weight="800" font-size="7.5" fill="${css('--ink-900')}">${vp}</text>`:''}
+ ${ru?`<path d="M${R-3} ${-R+1} l3 -3 l3 3 l-3 4z" fill="${css('--ruby')}" stroke="#5a0010" stroke-width=".5"/>`:''}</g>`});
+{const t=th+0.35,r=rOf(t);s+=`<g transform="translate(${(Math.cos(t)*r).toFixed(1)},${(Math.sin(t)*r).toFixed(1)})"><rect x="-16" y="-12" width="32" height="24" rx="6" fill="${css('--wood-500')}" stroke="${css('--wood-900')}"/><text y="-1" text-anchor="middle" font-family="Alegreya Sans" font-weight="800" font-style="italic" font-size="11" fill="#fff">35</text><text y="9" text-anchor="middle" font-family="Alegreya Sans" font-weight="800" font-size="8" fill="${css('--parch-100')}">15 VP</text></g>`;}
+// sample chips on board
+[[1,'orange',1],[3,'white',2],[4,'green',1],[6,'white',2]].forEach(([i,id,v])=>{const c=chips.find(k=>k[0]===id);const [x,y]=pos[i];
+ s+=`<g transform="translate(${x},${y}) scale(.5)"><path d="${blob(c[1],28,.12)}" fill="${c[4]}"/><path d="${blob(c[1],25.5,.12)}" fill="${css(c[2])}"/><g transform="translate(-6,0) scale(.8)">${picto[id]}</g><text x="15" y="12" font-family="Alegreya Sans" font-weight="800" font-style="italic" font-size="22" text-anchor="middle" fill="${id==='white'?'#3a2a1c':'#fff'}">${v}</text></g>`});
+s+=`<g transform="translate(0,0)"><circle r="12" fill="${css('--p-blue')}" stroke="#0e1d47" stroke-width="2"/><path d="M0 -7 Q6 1 0 6 Q-6 1 0 -7Z" fill="none" stroke="#fff" stroke-width="2"/></g>`;
+document.getElementById('cauldron').innerHTML=s;
+
+const icons={
+ 'Ruby':`<path d="M-14 -4 L-6 -14 L6 -14 L14 -4 L0 15Z" fill="${css('--ruby')}" stroke="#5a0010"/><path d="M-6 -14 L-2 -4 L2 -4 L6 -14 M-14 -4 H14 M-2 -4 L0 15 M2 -4 L0 15" stroke="#ff9aa6" stroke-width=".8" fill="none"/>`,
+ 'Coin':`<circle r="15" fill="${css('--gold-400')}" stroke="${css('--gold-800')}" stroke-width="2"/><circle r="10" fill="none" stroke="${css('--gold-600')}"/><text y="5" text-anchor="middle" font-family="Fondamento" font-size="14" fill="${css('--gold-800')}">ʘ</text>`,
+ 'VP tag':`<rect x="-14" y="-12" width="28" height="24" rx="3" fill="${css('--parch-200')}" stroke="${css('--ink-600')}" stroke-width="1.5"/><text y="6" text-anchor="middle" font-family="Alegreya Sans" font-weight="800" font-size="16" fill="${css('--ink-900')}">3</text>`,
+ 'Droplet':`<circle r="15" fill="${css('--p-red')}" stroke="#5b0c0e" stroke-width="2"/><path d="M0 -9 Q8 2 0 8 Q-8 2 0 -9Z" fill="none" stroke="#fff" stroke-width="2.4"/>`,
+ 'Rat stone':`<circle r="15" fill="${css('--p-green')}" stroke="#123d1f" stroke-width="2"/><path d="M-7 6 Q-8 -4 0 -6 Q7 -6 7 1 Q3 6 -3 5 M7 -4 L10 -8 M-7 6 Q-12 8 -10 12" fill="none" stroke="#fff" stroke-width="2"/>`,
+ 'Flask':`<path d="M-4 -16 H4 V-7 Q13 -2 13 6 Q13 16 0 16 Q-13 16 -13 6 Q-13 -2 -4 -7Z" fill="#cfe3e8" stroke="${css('--ink-600')}" stroke-width="1.5"/><path d="M-12 4 Q0 0 12 4 Q12 15 0 15 Q-12 15 -12 4Z" fill="${css('--broth-500')}"/>`,
+ 'Bag':`<path d="M-6 -12 Q0 -16 6 -12 L4 -8 Q14 -2 13 8 Q12 16 0 16 Q-12 16 -13 8 Q-14 -2 -4 -8Z" fill="#2b2420" stroke="#000" stroke-width="1.2"/><path d="M-5 -9 Q0 -6 5 -9" stroke="${css('--gold-400')}" stroke-width="1.5" fill="none"/>`,
+ 'Bonus die':`<rect x="-14" y="-14" width="28" height="28" rx="6" fill="#f4f1ea" stroke="#777" stroke-width="1.5"/><circle r="3.2" fill="${css('--ink-900')}"/>`
+};
+document.getElementById('icons').innerHTML=Object.entries(icons).map(([n,g])=>`<div class="chip"><svg width="54" height="54" viewBox="-20 -20 40 40" filter="url(#soft)">${g}</svg><br>${n}</div>`).join('');
+</script>
+</body>
+</html>

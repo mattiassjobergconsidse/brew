@@ -1,0 +1,7 @@
+# Owner reference photos of the physical game: never commit (copyright)
+docs/images/
+
+node_modules/
+dist/
+coverage/
+.env*
