@@ -1,5 +1,7 @@
 # STYLE_GUIDE.md — Visual & audio direction (binding for all UI phases)
 
+> ✅ Style board approved by the owner 2026-12-17.
+
 Visual reference: `docs/design/style-board.html`. Open it in a browser; it renders the palette, type, chip silhouettes, a cauldron generated from the real track data, icons and card frames.
 Source material studied: the owner's photos in `docs/images/` (cover, boards, chips, cards, books). Those photos are **reference only** and are never shipped, traced or committed.
 

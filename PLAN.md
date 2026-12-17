@@ -351,7 +351,7 @@ The owner's copy is the **Swedish edition "Kvacksalvare"**. These facts were ver
 ## 10. Phases
 
 ### Phase 0 — Bootstrap, tooling, CI/CD, deploy skeleton
-**Status:** ⬜ · **Depends on:** — · **🧑 Needs:** GitHub repo created from `C:\wamp64\www\brew` (`git init` there), Pages enabled (source: GitHub Actions). The game title stays the codename "Brygd" unless the owner says otherwise.
+**Status:** ⬜ Ready to start · **Depends on:** — · Repo and Pages are set up by the owner. Git on the dev machine is PortableGit (`C:\PortableGit\bin`, may need adding to PATH). The game title stays the codename "Brygd".
 
 - [x] Repo exists (`github.com/mattiassjobergconsidse/brew`, branch `main`) with `.gitignore` (excludes `docs/images/`) and `.gitattributes` (LF line endings everywhere). Keep both; extend `.gitignore` as needed
 - [ ] Biome/editor config must use LF (`.editorconfig` with `end_of_line = lf`)
@@ -361,7 +361,7 @@ The owner's copy is the **Swedish edition "Kvacksalvare"**. These facts were ver
 - [ ] Biome config; script `check:engine-purity` that fails on `Math.random`, `Date.now`, `window`, `document` in `packages/engine` and `packages/content`
 - [ ] Dependency-boundary check per §4
 - [ ] Vitest workspace config; one trivial test per package
-- [ ] Vite + React + Tailwind in `apps/web` with `base` for Pages; hash-based routing placeholder (`#/`, `#/join`, `#/game`, `#/gallery`)
+- [ ] Vite + React + Tailwind in `apps/web` with `base: '/brew/'` (site URL: `https://mattiassjobergconsidse.github.io/brew/`; Pages source is already set to **GitHub Actions**, so use `actions/upload-pages-artifact` + `actions/deploy-pages`, not the Jekyll/static templates); hash-based routing placeholder (`#/`, `#/join`, `#/game`, `#/gallery`)
 - [ ] `apps/web/src/theme/tokens.css` with **all tokens from STYLE_GUIDE §3** and the Tailwind theme mapped to them; fonts via `@fontsource/fondamento`, `@fontsource/alegreya`, `@fontsource/alegreya-sans`
 - [ ] Placeholder home page styled per the style board (wood background, parchment panel, gold "Brygd" title), as a smoke test of tokens and fonts
 - [ ] Root scripts: `dev`, `build`, `test`, `lint`, `typecheck`, `check` (all of them), `e2e`
@@ -501,7 +501,7 @@ The owner's copy is the **Swedish edition "Kvacksalvare"**. These facts were ver
 ---
 
 ### Phase 9 — Design system & assets (implements STYLE_GUIDE)
-**Status:** ⬜ · **Depends on:** 0, 1 · **🧑 Needs:** the owner approves `docs/design/style-board.html` (one-time sign-off; tone, palette and fonts are otherwise fixed by STYLE_GUIDE)
+**Status:** ⬜ · **Depends on:** 0, 1 · Style board ✅ approved by the owner 2026-12-17 (tone, palette, fonts, chip silhouettes per STYLE_GUIDE are fixed)
 
 - [ ] `<Chip color value size>` generator: per-colour lobe silhouettes, original pictograms, numerals, ARIA labels (STYLE_GUIDE §5)
 - [ ] `<Cauldron>` generated from the track data (spiral, coin numbers, VP tags, ruby markers, ladle, player-colour rim; full and mini variants; scoring-bubble glow; white gauge)
@@ -511,7 +511,7 @@ The owner's copy is the **Swedish edition "Kvacksalvare"**. These facts were ver
 - [ ] Sound set (CC0 or generated) + `docs/design/CREDITS.md`
 - [ ] Gallery route `#/gallery` showing every component and state (light check against the style board)
 
-**Acceptance:** the gallery renders everything; WCAG AA contrast for text; the chip silhouettes are distinguishable in greyscale and a deuteranopia simulation; the owner has signed off the style board.
+**Acceptance:** the gallery renders everything; WCAG AA contrast for text; the chip silhouettes are distinguishable in greyscale and a deuteranopia simulation; the result matches the approved style board.
 
 ---
 
@@ -637,11 +637,11 @@ The owner's copy is the **Swedish edition "Kvacksalvare"**. These facts were ver
 | When | What | Status |
 |---|---|---|
 | Before Phase 0 | Photograph all base-game components | ✅ done 2026-12-17 (`docs/images/`) |
-| Phase 0 | Create the GitHub repo from `C:\wamp64\www\brew`, enable Pages via Actions; confirm the codename "Brygd" or give a title | ⬜ |
+| Phase 0 | Create the GitHub repo from `C:\wamp64\www\brew`, enable Pages via Actions | ✅ done 2026-12-17 (`mattiassjobergconsidse/brew`, branch `main`, Pages source = GitHub Actions); title stays "Brygd" for now |
 | Phase 1 | Answer `docs/rules/OPEN_QUESTIONS.md` | ✅ all defaults accepted 2026-12-17, made customisable |
 | Phase 1 | 📷 All recipe-book sides (incl. green set 3) | ✅ done 2026-12-17 |
 | Phase 1/4 | 📷 **OQ-2:** photos of all six faces of the bonus die | ✅ done 2026-12-17 (`docs/images/die/`) |
-| Phase 9 | Sign off `docs/design/style-board.html` | ⬜ |
+| Phase 9 | Sign off `docs/design/style-board.html` | ✅ approved 2026-12-17 |
 | Phase 13 | Run the real-device test script; optionally provide TURN credentials | ⬜ |
 | Phases 15–17 | Photos of the expansion rulebooks and components | ⬜ |
 
