@@ -1,7 +1,9 @@
 /**
- * @brew/content — content packs (base, herb-witches, alchemists).
- * Same purity rules as the engine. Phase 0 placeholder.
+ * @brew/content — content packs (base now; herb-witches and alchemists later).
+ * Same purity rules as the engine.
  */
 import type { PackId } from "@brew/engine";
 
 export const BASE_PACK_ID: PackId = "base";
+
+export * from "./base/index";

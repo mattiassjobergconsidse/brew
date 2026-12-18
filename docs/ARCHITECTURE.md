@@ -1,7 +1,7 @@
 # ARCHITECTURE.md — living system description
 
 > Keep this file current. When structure, APIs or tool versions change, update it in the same session. Decisions with trade-offs get an ADR in `docs/adr/`.
-> **Status:** Phase 0 (skeleton). Packages exist but only contain placeholders.
+> **Status:** Phase 1 done: base-game data tables and house rules are encoded and tested. The engine reducer arrives in Phase 2.
 
 ## 1. Big picture
 
@@ -26,17 +26,30 @@
 
 | Package | Role | Status |
 |---|---|---|
-| `@brew/engine` | Pure, deterministic engine: serialisable state, seeded RNG, step pipeline, prompts, events, `viewFor` redaction, plugin API (`PLAN.md` §5) | placeholder |
-| `@brew/content` | Content packs (base first, expansions later): data tables + effect handlers | placeholder |
+| `@brew/engine` | Pure, deterministic engine: serialisable state, seeded RNG, step pipeline, prompts, events, `viewFor` redaction, plugin API (`PLAN.md` §5) | vocabulary (`domain.ts`: colours, values, sets, rounds) + house rules (`houseRules.ts`: type, defaults, metadata, `GameOptions`) |
+| `@brew/content` | Content packs (base first, expansions later): data tables + effect handlers | base data in `src/base/data/` (track, rat tails, supply + starting bag, books, fortunes, tubes, lamps, bonus die) + `rules/ratTails.ts` |
 | `@brew/bots` | Random and heuristic bots for tests, simulation, seat filling | placeholder |
-| `@brew/protocol` | Zod schemas for network messages, `PlayerView` types, `PROTOCOL_VERSION` | placeholder |
+| `@brew/protocol` | Zod schemas for network messages, `PlayerView` types, `PROTOCOL_VERSION` | `houseRulesSchema` + `parseHouseRules` (Zod 4) |
 | `@brew/net` | `Transport` interface + Loopback / BroadcastChannel / Trystero transports, `HostRuntime`, `ClientRuntime` | placeholder |
 | `@brew/web` | React UI, hash routing, theme, art packs, PWA | skeleton: home, join/game placeholders, `#/gallery` token check |
 
 The dependency rule is in `AGENTS.md` §4 and is enforced by `scripts/check-boundaries.mjs`.
 Internal packages export TypeScript source directly; Vite and Vitest compile it. `tsc -b` type-checks via project references (declarations go to the gitignored `dist-types/`).
 
-## 3. Engine design (target, from `PLAN.md` §5)
+## 3. Rules data and documentation sync
+
+- `docs/rules/RULES_SPEC.md` and `OPEN_QUESTIONS.md` are the **source of truth** for rules and house rules.
+- **Spec-sync tests** read those documents at test time and compare them with the code:
+  - `packages/content/src/base/specSync.test.ts` covers the track, rat-tail gaps, supply, book prices and rule IDs, the fortune IDs and timings, and the test tubes.
+  - `packages/engine/src/houseRules.test.ts` covers the house-rule keys, defaults, sources and allowed values.
+- If a document and the code disagree, `pnpm check` fails. Change both together, and log why in PROGRESS.md.
+- Spec tests may use Node built-ins (`node:fs`). In `engine` and `content`, Node built-ins are allowed **only in `*.test.ts`**; `check:purity` enforces this.
+- **House rules exist in three places**, kept in sync by tests:
+  - the engine type and defaults (`@brew/engine`);
+  - the network validation (`@brew/protocol`, Zod);
+  - the doc table (`OPEN_QUESTIONS.md`).
+
+## 4. Engine design (target, from `PLAN.md` §5)
 
 - `(state, action) → (state', events)`. State is plain JSON, including the RNG state. Replaying `(setup, seed, actionLog)` must reproduce the exact state.
 - **Round pipeline:**
@@ -54,21 +67,21 @@ Internal packages export TypeScript source directly; Vite and Vitest compile it.
   - chip locations: bag / cauldron / set-aside / look-ahead / supply;
   - house rules (`GameOptions.houseRules`, see `docs/rules/OPEN_QUESTIONS.md`).
 
-## 4. Network design (target, from `PLAN.md` §6)
+## 5. Network design (target, from `PLAN.md` §6)
 
 - **Star topology:** each client talks only to the host. The host's own UI uses an in-memory loopback transport.
 - **Join URL:** `#/join?r=<roomId>&k=<roomSecret>`. The secret is in the fragment, so it never reaches a server, and it doubles as the signalling password.
 - **Messages:** validated with Zod and versioned with `PROTOCOL_VERSION` plus the build hash. The host always sends a **full redacted view**, never diffs.
 - **Persistence:** the host persists a snapshot and action log after every action, so a reloaded host tab resumes the game and clients reclaim their seats by token.
 
-## 5. Web app
+## 6. Web app
 
 - **Routing:** hash-based, implemented in `apps/web/src/router.ts` (`#/`, `#/join`, `#/game`, `#/gallery`). There is no router library, because GitHub Pages has no SPA fallback.
 - **Theme:** `apps/web/src/theme/tokens.css` holds the design tokens from STYLE_GUIDE §3. `index.css` maps them into Tailwind v4 utilities via `@theme inline`, and defines the `.parchment` and `.gold-title` component classes.
 - **Fonts:** self-hosted through `@fontsource` (Fondamento, Alegreya, Alegreya Sans), so they work offline.
 - **Art:** rendered through swappable **art packs** (planned in Phase 9; STYLE_GUIDE §2). The `basic` SVG pack comes first, and an illustrated cartoon pack is planned for Phase 19.
 
-## 6. Quality gates
+## 7. Quality gates
 
 | Gate | Tool | Where |
 |---|---|---|
@@ -82,7 +95,7 @@ Internal packages export TypeScript source directly; Vite and Vitest compile it.
 
 **CI:** `.github/workflows/ci.yml` runs `check` and `build` on pull requests and non-main branches. `.github/workflows/deploy.yml` runs `check` and `build` on `main`, then deploys `apps/web/dist` to GitHub Pages.
 
-## 7. Pinned tool versions (Phase 0, 2026-12-18)
+## 8. Pinned tool versions (Phase 0, 2026-12-18)
 
 Exact versions are pinned in the `package.json` files (`.npmrc` sets `save-exact=true`); `pnpm-lock.yaml` locks the rest.
 
@@ -99,5 +112,6 @@ Exact versions are pinned in the `package.json` files (`.npmrc` sets `save-exact
 | Vitest | 5.1.2 |
 | Playwright | 1.66.1 |
 | @fontsource (fondamento, alegreya, alegreya-sans) | 5.3.1 |
+| Zod (protocol) | 4.6.7 (added in Phase 1) |
 
 **GitHub Actions** (latest majors at bootstrap): `actions/checkout@v7`, `pnpm/action-setup@v6`, `actions/setup-node@v7`, `actions/configure-pages@v6`, `actions/upload-pages-artifact@v5`, `actions/deploy-pages@v5`.

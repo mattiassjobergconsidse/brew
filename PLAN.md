@@ -375,7 +375,7 @@ The owner's copy is the **Swedish edition "Kvacksalvare"**. These facts were ver
 ---
 
 ### Phase 1 — Rules: owner review + content data encoding
-**Status:** 🟡 Spec complete and owner-approved (rev 2); data encoding remains · **Depends on:** 0
+**Status:** ✅ Done 2026-12-18 · **Depends on:** 0
 
 - [x] `RULES_SPEC.md` written in our own words with rule IDs, from the owner's Swedish edition
 - [x] Data tables: cauldron track, rat-tail gaps, chip supply, starting bag, lamp effects, all book sets (prices + effects), 24 fortune cards, test-tube track
@@ -383,9 +383,9 @@ The owner's copy is the **Swedish edition "Kvacksalvare"**. These facts were ver
 - [x] The owner accepted all OQ defaults (2026-12-17); every ambiguous rule becomes a configurable house rule
 - [x] OQ-2 die faces photographed and transcribed into the spec
 - [x] All 16 recipe-book sides photographed and checked against the spec (all differences resolved by the owner)
-- [ ] Encode the tables as typed data in `packages/content/base/data/` (`track.ts`, `ratGaps.ts`, `supply.ts`, `books.ts`, `fortunes.ts`, `tubes.ts`, `lamps.ts`), plus `GameOptions.houseRules` with **every key, type and default from the table at the end of OPEN_QUESTIONS.md** (Zod schema + defaults object, tests asserting the defaults)
-- [ ] "Spec ↔ data" tests: track length 53 + ladle, coin/VP/ruby per index exactly as in the RULES_SPEC table, supply total 216 and per-colour totals, 23 rat gaps, 24 unique fortune IDs, 4 sets × 5 colours of prices
-- [ ] Rat-tail counting helper + tests, including the rulebook example (scores 16/17/19/20 → 2/1/0/leader) and wrap past 50
+- [x] Encode the tables as typed data in `packages/content/base/data/` (`track.ts`, `ratGaps.ts`, `supply.ts`, `books.ts`, `fortunes.ts`, `tubes.ts`, `lamps.ts`), plus `GameOptions.houseRules` with **every key, type and default from the table at the end of OPEN_QUESTIONS.md** (Zod schema + defaults object, tests asserting the defaults)
+- [x] "Spec ↔ data" tests: track length 53 + ladle, coin/VP/ruby per index exactly as in the RULES_SPEC table, supply total 216 and per-colour totals, 23 rat gaps, 24 unique fortune IDs, 4 sets × 5 colours of prices
+- [x] Rat-tail counting helper + tests, including the rulebook example (scores 16/17/19/20 → 2/1/0/leader) and wrap past 50
 
 **Acceptance:** all data is encoded and tested; the house-rule schema matches OPEN_QUESTIONS.md exactly; no verbatim rulebook passages anywhere.
 

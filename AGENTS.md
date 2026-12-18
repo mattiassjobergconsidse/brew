@@ -78,6 +78,7 @@ Also, by design (code review, not a script):
 
 - **TypeScript strict** with `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes` (`tsconfig.base.json`). No `any`; use `unknown` and narrow.
 - **Formatting and lint:** Biome (`biome.json`): 2-space indent, LF, 100 columns, double quotes. Run `pnpm format` before committing. Markdown is not formatted by Biome; keep docs tidy by hand.
+- **Rules data** lives in `packages/content/src/<pack>/data/`. Spec-sync tests compare it with `RULES_SPEC.md` (and the house rules with `OPEN_QUESTIONS.md`), so change the doc and the data together.
 - **Tests** live next to code as `*.test.ts`. Name rule tests after their rule ID, e.g. `it("R-BREW-4: explodes when whites exceed the threshold", …)`.
 - **UI strings:** Swedish is the default language. From Phase 8 on, all strings go through the i18n dictionaries (sv + en). Never hard-code new user-facing text after that.
 - **Styling:** use the design tokens (`apps/web/src/theme/tokens.css`) via Tailwind utilities (`bg-wood-900`, `text-gold-400`, `font-display`, …). No raw hex colours in components.

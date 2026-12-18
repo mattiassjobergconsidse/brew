@@ -14,13 +14,18 @@ const BANNED = [
   { re: /\bdocument\b/, why: "no DOM in the engine" },
   { re: /\blocalStorage\b|\bindexedDB\b|\bfetch\s*\(/, why: "no I/O in the engine" },
 ];
+// Node built-ins (fs, path, …) are allowed only in *.test.ts files (spec-sync tests read the docs).
+const BANNED_OUTSIDE_TESTS = [
+  { re: /from\s+["']node:|require\(\s*["']node:/, why: "no Node built-ins outside tests" },
+];
 
 const problems = [];
 for (const dir of PURE_DIRS) {
   for (const file of listFiles(join(ROOT, dir), /\.(ts|tsx|js|mjs)$/)) {
     const lines = stripComments(read(file)).split("\n");
+    const rules = file.endsWith(".test.ts") ? BANNED : [...BANNED, ...BANNED_OUTSIDE_TESTS];
     lines.forEach((line, i) => {
-      for (const { re, why } of BANNED) {
+      for (const { re, why } of rules) {
         if (re.test(line)) problems.push(`${rel(file)}:${i + 1} matches ${re} (${why})`);
       }
     });

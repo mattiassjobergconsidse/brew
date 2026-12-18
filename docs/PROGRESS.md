@@ -64,3 +64,31 @@ Each session adds one entry: date, phase, what was done, deviations from the pla
   - PowerShell needs the RemoteSigned policy plus `Unblock-File` on a zip-installed Node;
   - **`.npmrc` vs `.nvmrc`** are easy to mix up (`.nvmrc` must contain only the Node major version, e.g. `24`).
 - Kept pnpm at 10.28.0 on purpose (pnpm 12 exists; upgrading is a deliberate, separate change).
+
+## 2026-12-18 — Phase 1 (rules data encoding)
+
+**Done**
+- `@brew/engine`:
+  - `domain.ts`: chip colours and values, set colours, book sets, player colours, the 9 rounds, explosion threshold 7.
+  - `houseRules.ts`: the `HouseRules` type, `DEFAULT_HOUSE_RULES`, `HOUSE_RULES_META` (source + value shape per option, for validation and the future lobby UI), `withDefaultHouseRules`, and `GameOptions`.
+- `@brew/content` base data in `src/base/data/`:
+  - `track.ts`: 53 bubbles, ladle, rings, `scoringSpace()`;
+  - `ratTails.ts`: 23 gaps per lap;
+  - `supply.ts`: 216 chips, starting bag, 1 starting ruby, `valuesOf()`;
+  - `books.ts`: orange, both black sides, 4 sets × 5 colours; prices, timing, rule IDs, own-words summaries; availability rounds;
+  - `fortunes.ts`: 24 cards with timing;
+  - `tubes.ts`, `lamps.ts`, `bonusDie.ts`, `rewards.ts`;
+  - `rules/ratTails.ts`: `ratTailsBetween` / `ratTailsForAll`, with wrap past 50 and the F03 multiplier.
+- `@brew/protocol`: Zod 4 `houseRulesSchema` (strict) and `parseHouseRules()` (fills defaults, rejects unknown keys).
+- Tests: 132 in total.
+  - The spec-sync tests read RULES_SPEC.md and OPEN_QUESTIONS.md directly.
+  - Each table was **mutation-checked**: planting one wrong value in the track, rat gaps, supply, a book price, a fortune timing or a tube made the tests fail.
+- `check:purity` now also bans Node built-ins in engine and content outside `*.test.ts`.
+
+**Notes for the next agent**
+- Book prices map is keyed by chip value (`{1: 5, 2: 10, 4: 19}`); white has no book.
+- `COLOR_AVAILABLE_FROM` (yellow 2, purple 3) and `LAMPS` encode R-ROUND-LAMP; gains of yellow/purple before then are governed by house rule `gainsRequireBookInPlay`.
+- `scoringSpace(lastChipIndex)` already handles the ladle (R-BREW-END).
+- Player-facing texts are **not** in the data (only developer summaries). They go into i18n dictionaries from Phase 8.
+
+**Next:** Phase 2 (engine core: state model, seeded RNG, step pipeline, prompts, events, `viewFor`, replay).
