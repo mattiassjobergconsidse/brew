@@ -92,3 +92,38 @@ Each session adds one entry: date, phase, what was done, deviations from the pla
 - Player-facing texts are **not** in the data (only developer summaries). They go into i18n dictionaries from Phase 8.
 
 **Next:** Phase 2 (engine core: state model, seeded RNG, step pipeline, prompts, events, `viewFor`, replay).
+
+## 2026-12-18 — Phase 2 (engine core)
+
+**Done**
+- **`@brew/engine` core** (API version 1):
+  - `types.ts`: state, chips, players, prompts, actions, events, errors, setup, options, `Reward`;
+  - `rng.ts`: xoshiro128** seeded via cyrb128; `int` without modulo bias; `shuffle`;
+  - `seats.ts`;
+  - `registry.ts`: `ContentPack`, `StepDef`, `EffectDef`, `buildRegistry` with validation;
+  - `contexts.ts` (the interfaces content code uses) and `kernel.ts` (the only state mutator);
+  - `prompts.ts` (answer validation) and `view.ts` (whitelist redaction);
+  - `engine.ts`: `createGame`, `createGameWithEvents`, `applyAction`, `legalActions`, `replay`, `chipCensus`, `chipLocationsConsistent`.
+- **All four step kinds** work, including **lockstep** with hidden commits, plus step insert, replace and wrap; prompt queues and routing; and effects with draw, placement and after-place hooks and named hooks.
+- **Every house rule the core touches is implemented and tested in both settings:** `rubySupply`, `gainsRequireBookInPlay`, `returnedChipsGoTo`, `thresholdCombine`, `doubleAppliesTo`, `tubeOverflow`, `tubeChipsIgnoreBookAvailability`, `showBagContents`.
+- **227 tests in total.** The engine covers about 98 % of lines and functions; the coverage gate (≥ 90 %) is now part of `pnpm check`.
+- The **property tests** were mutation-checked with three planted bugs (supply not decremented, chip left in two places, hidden global ID counter). All three were caught.
+
+**Deviations and decisions**
+- **House-rule value renamed:** `tubeOverflow: "wrapBonusless"` → `"overflowToCauldron"` (steps past the last tube move the cauldron droplet). The old value had never been defined. Changed in the engine, protocol and OPEN_QUESTIONS together, with a note in the doc.
+- `GameOptions` moved from `houseRules.ts` to `types.ts` and now also holds `boardSide` and `books`. `Reward` moved to the engine; content re-exports it.
+- `createGame` returns the state as planned; `createGameWithEvents` also returns the setup events.
+- Lockstep, explosion and the start-player rotation:
+  - The engine core handles **lockstep mechanics only**. Explosion is a rule, so it lives in content (Phase 3); the kernel provides `whiteTotal()` and `threshold()`.
+  - The start player passing left at round end is built into the core (R-ROUND applies to every pack).
+- **Important lesson:** fast-check 5's `fc.assert` must be awaited, otherwise failures don't fail the test. Found by mutation testing; documented in AGENTS.md.
+
+**Notes for Phase 3**
+- Implement the base game as a `ContentPack` in `packages/content/src/base/pack.ts`:
+  - `board`: `trackLastIndex: 52`, `tubes: TUBES`;
+  - `supply` from SUPPLY;
+  - `colorAvailableFrom` from COLOR_AVAILABLE_FROM;
+  - `setup`: starting bags, 1 ruby each, activate the chosen books;
+  - steps with orders that leave gaps (e.g. 100, 200, …) so expansions can insert steps.
+- **Brewing** = a `simultaneous` step with actions `draw`, `stop` and `flask` in free mode. In round 9, or when `lockstepRounds1to8` is on, use the `lockstep` kind: either two step definitions with `appliesTo`, or one step that wraps both.
+- Use `player.drawAndPlace()`. Explosion check: `whiteTotal() > threshold()`.

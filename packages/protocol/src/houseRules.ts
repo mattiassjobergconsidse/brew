@@ -12,7 +12,7 @@ export const houseRulesSchema = z
     returnedChipsGoTo: z.enum(["supply", "removed"]),
     rubySupply: z.union([z.literal("unlimited"), z.number().int().min(1)]),
     finalRoundShop: z.enum(["vpOnly", "vpAndIngredients"]),
-    tubeOverflow: z.enum(["stop", "wrapBonusless"]),
+    tubeOverflow: z.enum(["stop", "overflowToCauldron"]),
     tubeChipsIgnoreBookAvailability: z.boolean(),
     showBagContents: z.boolean(),
     thresholdCombine: z.enum(["max", "stack"]),

@@ -10,7 +10,7 @@ import {
 
 describe("domain vocabulary", () => {
   it("exposes the engine API version", () => {
-    expect(ENGINE_API_VERSION).toBe(0);
+    expect(ENGINE_API_VERSION).toBe(1);
   });
 
   it("R-COMP-2: has the eight chip colours", () => {

@@ -85,7 +85,7 @@ Black: 2-player side 10 ✅, 3–4-player side 10 ✅. Orange: 3 ✅.
 | OQ-5 | `returnedChipsGoTo` | `'supply' \| 'removed'` | `'supply'` |
 | OQ-6 | `rubySupply` | `'unlimited' \| number` | `'unlimited'` |
 | OQ-7 | `finalRoundShop` | `'vpOnly' \| 'vpAndIngredients'` | `'vpOnly'` |
-| OQ-8 | `tubeOverflow` | `'stop' \| 'wrapBonusless'` | `'stop'` |
+| OQ-8 | `tubeOverflow` | `'stop' \| 'overflowToCauldron'` | `'stop'` |
 | OQ-8 | `tubeChipsIgnoreBookAvailability` | boolean | `true` |
 | OQ-9 | `showBagContents` | boolean | `true` |
 | OQ-10 | `thresholdCombine` | `'max' \| 'stack'` | `'max'` |
@@ -100,3 +100,5 @@ Black: 2-player side 10 ✅, 3–4-player side 10 ✅. Orange: 3 ✅.
 | (rulebook) | `bonusDieTieBreak` | `'allRoll' \| 'closestStartRolls'` | `'allRoll'` |
 
 OQ-13 (lilac = purple) is a translation fact, not an option.
+
+**`tubeOverflow` values:** `'stop'` means steps past the last tube are lost. `'overflowToCauldron'` means those steps move the cauldron droplet instead. The second value was named `wrapBonusless` until 2026-12-18 and was renamed because it had never been defined.

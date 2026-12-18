@@ -392,18 +392,18 @@ The owner's copy is the **Swedish edition "Kvacksalvare"**. These facts were ver
 ---
 
 ### Phase 2 — Engine core architecture
-**Status:** ⬜ · **Depends on:** 0 (can run in parallel with 1, using its data once it lands)
+**Status:** ✅ Done 2026-12-18 · **Depends on:** 0 (can run in parallel with 1, using its data once it lands)
 
-- [ ] Types: `GameState`, `PlayerState`, `Chip` (`{id, color, value}`), `ChipLocation` (§5.1.11), `Supply`, `Cauldron`, `Prompt`, `Action`, `GameEvent`, `EngineError`, `PlayerView`, `GameOptions`
-- [ ] Seeded RNG (xoshiro128** or similar) in state; helpers `nextInt`, `pickIndex`, `shuffle`; seed from string. Bags are multisets; a draw = uniform random pick
-- [ ] `ContentRegistry` built from `ContentPack[]`, with validation (duplicate IDs, missing requirements)
-- [ ] Step pipeline runner per §5.3 with insert/replace/wrap patches; supports `auto`, `simultaneous`, `sequential (turn order)` and the `lockstep` brewing sub-mode
-- [ ] Seat order, start player, `leftOf`/`rightOf`, turn-order iterator
-- [ ] Prompt/resume mechanism per §5.1.6 with a generic `answerPrompt` action. Prompt kinds: `chooseOne(options)`, `chooseChipFrom(list, optional)`, `chooseNumber(min,max)`, `chooseSupplyChip(filter)`, `chooseCauldronChip(filter)`, `confirm`
-- [ ] Effect context with safe mutators (§5.4): `moveExtra`, `multiplyNextDistance`, `gainRuby`, `gainVP`, `moveDroplet` (respects the test-tube variant choice), `gainChipFromSupply`, `returnChipToBag`, `returnChipToSupply`, `setAside`, `setThreshold`, `emit`
-- [ ] `createGame`, `applyAction`, `legalActions`, `viewFor`, `replay`
-- [ ] A dummy content pack in tests proving that: a step can be inserted, a prompt can be raised and resolved, events are emitted, replay is identical, and lockstep resolves simultaneous draws deterministically
-- [ ] Property tests: JSON round-trip, replay determinism, RNG isolation, chip conservation
+- [x] Types: `GameState`, `PlayerState`, `Chip` (`{id, color, value}`), `ChipLocation` (§5.1.11), `Supply`, `Cauldron`, `Prompt`, `Action`, `GameEvent`, `EngineError`, `PlayerView`, `GameOptions`
+- [x] Seeded RNG (xoshiro128** or similar) in state; helpers `nextInt`, `pickIndex`, `shuffle`; seed from string. Bags are multisets; a draw = uniform random pick
+- [x] `ContentRegistry` built from `ContentPack[]`, with validation (duplicate IDs, missing requirements)
+- [x] Step pipeline runner per §5.3 with insert/replace/wrap patches; supports `auto`, `simultaneous`, `sequential (turn order)` and the `lockstep` brewing sub-mode
+- [x] Seat order, start player, `leftOf`/`rightOf`, turn-order iterator
+- [x] Prompt/resume mechanism per §5.1.6 with a generic `answerPrompt` action. Prompt kinds: `chooseOne(options)`, `chooseChipFrom(list, optional)`, `chooseNumber(min,max)`, `chooseSupplyChip(filter)`, `chooseCauldronChip(filter)`, `confirm`
+- [x] Effect context with safe mutators (§5.4): `moveExtra`, `multiplyNextDistance`, `gainRuby`, `gainVP`, `moveDroplet` (respects the test-tube variant choice), `gainChipFromSupply`, `returnChipToBag`, `returnChipToSupply`, `setAside`, `setThreshold`, `emit`
+- [x] `createGame`, `applyAction`, `legalActions`, `viewFor`, `replay`
+- [x] A dummy content pack in tests proving that: a step can be inserted, a prompt can be raised and resolved, events are emitted, replay is identical, and lockstep resolves simultaneous draws deterministically
+- [x] Property tests: JSON round-trip, replay determinism, RNG isolation, chip conservation
 
 **Acceptance:** the engine API is stable and documented in ARCHITECTURE.md; ≥90% line coverage on core modules; no DOM or network imports.
 

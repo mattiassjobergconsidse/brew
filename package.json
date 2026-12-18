@@ -18,12 +18,15 @@
     "check:purity": "node scripts/check-engine-purity.mjs",
     "check:boundaries": "node scripts/check-boundaries.mjs",
     "check:repo": "node scripts/check-repo.mjs",
-    "check": "pnpm run lint && pnpm run typecheck && pnpm run check:purity && pnpm run check:boundaries && pnpm run check:repo && pnpm run test",
-    "e2e": "pnpm --filter @brew/web e2e"
+    "check": "pnpm run lint && pnpm run typecheck && pnpm run check:purity && pnpm run check:boundaries && pnpm run check:repo && pnpm run test:coverage",
+    "e2e": "pnpm --filter @brew/web e2e",
+    "test:coverage": "vitest run --coverage"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
     "@types/node": "26.6.12",
+    "@vitest/coverage-v8": "5.1.2",
+    "fast-check": "5.0.1",
     "typescript": "7.1.2",
     "vitest": "5.1.2"
   }

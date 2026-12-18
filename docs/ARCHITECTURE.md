@@ -1,7 +1,7 @@
 # ARCHITECTURE.md — living system description
 
 > Keep this file current. When structure, APIs or tool versions change, update it in the same session. Decisions with trade-offs get an ADR in `docs/adr/`.
-> **Status:** Phase 1 done: base-game data tables and house rules are encoded and tested. The engine reducer arrives in Phase 2.
+> **Status:** Phase 2 done: the engine core (state, RNG, steps, prompts, effects, views, replay) is built and tested with a made-up test game. Phase 3 implements the real base-game rules on top of it.
 
 ## 1. Big picture
 
@@ -26,7 +26,7 @@
 
 | Package | Role | Status |
 |---|---|---|
-| `@brew/engine` | Pure, deterministic engine: serialisable state, seeded RNG, step pipeline, prompts, events, `viewFor` redaction, plugin API (`PLAN.md` §5) | vocabulary (`domain.ts`: colours, values, sets, rounds) + house rules (`houseRules.ts`: type, defaults, metadata, `GameOptions`) |
+| `@brew/engine` | Pure, deterministic engine: serialisable state, seeded RNG, step pipeline, prompts, events, `viewFor` redaction, plugin API (`PLAN.md` §5) | core complete (see §4): `types.ts`, `rng.ts`, `seats.ts`, `registry.ts`, `contexts.ts`, `kernel.ts`, `engine.ts`, `prompts.ts`, `view.ts`, plus `domain.ts` and `houseRules.ts` |
 | `@brew/content` | Content packs (base first, expansions later): data tables + effect handlers | base data in `src/base/data/` (track, rat tails, supply + starting bag, books, fortunes, tubes, lamps, bonus die) + `rules/ratTails.ts` |
 | `@brew/bots` | Random and heuristic bots for tests, simulation, seat filling | placeholder |
 | `@brew/protocol` | Zod schemas for network messages, `PlayerView` types, `PROTOCOL_VERSION` | `houseRulesSchema` + `parseHouseRules` (Zod 4) |
@@ -49,23 +49,78 @@ Internal packages export TypeScript source directly; Vite and Vitest compile it.
   - the network validation (`@brew/protocol`, Zod);
   - the doc table (`OPEN_QUESTIONS.md`).
 
-## 4. Engine design (target, from `PLAN.md` §5)
+## 4. Engine (implemented in Phase 2)
 
-- `(state, action) → (state', events)`. State is plain JSON, including the RNG state. Replaying `(setup, seed, actionLog)` must reproduce the exact state.
-- **Round pipeline:**
+### 4.1 Public API (`@brew/engine`)
 
-  ```
-  lampEffect → fortune → ratTails → brewing (free | lockstep) → postBrew
-    → A bonusDie → B chipEffects → C ruby → D/E victory points or buy → F rubies → roundEnd
-  ```
+```ts
+const registry = buildRegistry([basePack /*, expansions… */]); // validates packs once
+const state = createGame(setup, registry, seed);               // or createGameWithEvents
+const r = applyAction(state, action, registry);                 // { ok, state, events } | { ok: false, error }
+legalActions(state, playerId, registry);                         // what a player may do now
+viewFor(state, playerId | "spectator", registry);                // redacted PlayerView
+replay(setup, seed, actionLog, registry);                        // rebuild a game exactly
+```
 
-- Content packs add or patch steps, chip effects, fortune cards, per-player components and scoring hooks.
-- Player choices are serialisable `Prompt`s that are resumed through `answerPrompt`.
-- **First-class concepts:**
-  - seat order and start player;
-  - finite chip supply;
-  - chip locations: bag / cauldron / set-aside / look-ahead / supply;
-  - house rules (`GameOptions.houseRules`, see `docs/rules/OPEN_QUESTIONS.md`).
+- **Pure:** no call mutates its input. States are frozen (Immer), and a rejected action returns an error with nothing changed.
+- `ENGINE_API_VERSION = 1`.
+
+### 4.2 State (all plain JSON; `types.ts`)
+
+- **Game:** `rng` (xoshiro128** state), `round`, `status`, `step`, `seatOrder`, `startPlayer`, `options` (house rules, board side, recipe-book sets), and `data` (pack-owned, never shown in views).
+- **Supply:** `supply` (counts keyed `"white-1"`), `initialSupply`, `removed`.
+- **Chips:** `chips` holds a record for every chip outside the supply, keyed by ID (`c1`, `c2`, …).
+- **Effects:** `activeEffects` (all game) and `roundEffects` (this round only).
+- **Per player:** score, rubies, droplet, tube, flask, prompts, pack data, and chips in `bag` (kept sorted by ID, so draws are reproducible), `cauldron` (placement order with bubble index), `setAside` and `lookahead`.
+- **Round-scoped player fields** are reset by the engine at the start of every round: rat stone, exploded, stopped, threshold settings, next-distance multiplier.
+
+### 4.3 Round pipeline (`registry.ts`, `engine.ts`)
+
+- Packs contribute `StepDef`s with an `order` number; later packs can `replace` or `wrap` a step by ID. The registry sorts the steps and rejects duplicate IDs, shared orders and patches of unknown steps.
+- Each round runs every step whose `appliesTo(ctx)` is true, in order. After the last step the start player passes left; after the final round the game finishes.
+- **Step kinds:**
+  - `auto`: finishes right after `enter`, unless it raised prompts.
+  - `simultaneous`: players act in any order.
+  - `sequential`: players act one at a time in turn order, with an `onTurn` hook.
+  - `lockstep`: players commit a choice each tick (hidden from others), then `onCommits` resolves everyone's choices together.
+- A step completes when every involved player is done **and** no prompt is open anywhere.
+
+### 4.4 Prompts (`prompts.ts`)
+
+- **Kinds:** `chooseOne`, `chooseChipFrom`, `chooseNumber`, `chooseSupplyChip`, `chooseCauldronChip`, `confirm`.
+- Prompts queue per player, and only the oldest can be answered. While one is open, the player can't take step actions.
+- The engine validates every answer, then routes it to its owner: an effect's `resolve`, a step's `onPrompt`, or a system handler (the test-tube droplet choice).
+
+### 4.5 Effects and contexts (`contexts.ts`, `kernel.ts`)
+
+- **Effects:** an `EffectDef` (recipe book, fortune card, expansion rule) has `onDraw`, `modifyPlacement`, `afterPlace`, `resolve` and named `hooks`. Every active effect's hook runs for every chip, and the hook checks the chip itself.
+- **Kernel:** content code changes the game only through contexts (`StepContext`, `EffectContext`, `DrawContext`, `PlacementContext`, `SetupContext`). These are implemented by the **kernel**, the only code that mutates state. Each mutator emits its event and applies the relevant house rule:
+  - ruby cap (`rubySupply`);
+  - book availability (`gainsRequireBookInPlay`);
+  - chip returns (`returnedChipsGoTo`);
+  - threshold combining (`thresholdCombine`);
+  - what yellow set 2 doubles (`doubleAppliesTo`);
+  - test-tube overflow and chip bonuses (`tubeOverflow`, `tubeChipsIgnoreBookAvailability`).
+- **Placement:** start = last chip index, or the rat stone, or the droplet. Distance = value × multiplier + extras, or `(value + extras) × multiplier` under the other house-rule setting. The index is capped at the board's last bubble.
+
+### 4.6 Views (`view.ts`)
+
+Built from a whitelist, so new state is hidden unless added on purpose.
+- **Hidden from everyone:** the RNG state, the seed, pack data, step data, and what was committed in lockstep (only who committed is shown).
+- **Hidden from other players:** a player's prompts, look-ahead chips and bag contents. Your own bag is shown as counts, only if `showBagContents` is on.
+
+### 4.7 Testing approach
+
+- `src/__tests__/miniBrew.ts` is a small **made-up** game. It covers every step kind, an inserted step and a wrapped step, effects with prompts, placement modifiers and test tubes. It is **not** the real rules.
+- **Property tests** (`properties.test.ts`, fast-check) play hundreds of random legal games and check after every action:
+  - the state survives a JSON round trip;
+  - chips are conserved and each chip is in exactly one place;
+  - scores never decrease;
+  - replay gives the identical state;
+  - the RNG is isolated.
+- The property tests were mutation-checked: planted bugs in the supply, in chip locations and in ID generation were each caught.
+- `fc.assert` must be **awaited** (fast-check 5 resolves asynchronously; without `await`, failures only show up as "unhandled errors" while the test reports as passed).
+- **Coverage gate:** `pnpm check` runs `vitest --coverage`. The engine must keep ≥ 90 % lines, statements and functions, and ≥ 85 % branches. Currently about 98 % lines and 98 % functions.
 
 ## 5. Network design (target, from `PLAN.md` §6)
 
@@ -91,6 +146,7 @@ Internal packages export TypeScript source directly; Vite and Vitest compile it.
 | Package boundaries | `scripts/check-boundaries.mjs` | `pnpm check:boundaries` |
 | No copyrighted photos in git | `scripts/check-repo.mjs` | `pnpm check:repo` |
 | Unit tests | Vitest (root `vitest.config.ts`, one project for packages and one for web) | `pnpm test` |
+| Engine coverage ≥ 90 % | `@vitest/coverage-v8` thresholds | `pnpm test:coverage` (part of `pnpm check`) |
 | Smoke E2E | Playwright against `vite preview` (phone + desktop) | `pnpm e2e` (local for now; joins CI in Phase 14) |
 
 **CI:** `.github/workflows/ci.yml` runs `check` and `build` on pull requests and non-main branches. `.github/workflows/deploy.yml` runs `check` and `build` on `main`, then deploys `apps/web/dist` to GitHub Pages.
@@ -113,5 +169,8 @@ Exact versions are pinned in the `package.json` files (`.npmrc` sets `save-exact
 | Playwright | 1.66.1 |
 | @fontsource (fondamento, alegreya, alegreya-sans) | 5.3.1 |
 | Zod (protocol) | 4.6.7 (added in Phase 1) |
+| Immer (engine) | 11.2.15 (Phase 2) |
+| fast-check | 5.0.1 (Phase 2; `import * as fc`, and `await fc.assert`) |
+| @vitest/coverage-v8 | 5.1.2 (Phase 2) |
 
 **GitHub Actions** (latest majors at bootstrap): `actions/checkout@v7`, `pnpm/action-setup@v6`, `actions/setup-node@v7`, `actions/configure-pages@v6`, `actions/upload-pages-artifact@v5`, `actions/deploy-pages@v5`.

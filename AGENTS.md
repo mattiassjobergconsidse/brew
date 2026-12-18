@@ -21,6 +21,7 @@ All commands run from the repo root.
 | `pnpm --filter @brew/web dev:lan` | Same, reachable from phones on your Wi-Fi (`http://<your-PC-IP>:5173/brew/`) |
 | `pnpm check` | **Must pass before you finish:** lint + typecheck + purity + boundaries + repo hygiene + unit tests |
 | `pnpm test` / `pnpm test:watch` | Unit tests (Vitest) only |
+| `pnpm test:coverage` | Tests with the engine coverage gate (part of `pnpm check`) |
 | `pnpm format` | Auto-fix formatting and import order (Biome) |
 | `pnpm build` | Production build into `apps/web/dist` |
 | `pnpm preview` | Serve the production build at http://localhost:4173/brew/ |
@@ -79,13 +80,21 @@ Also, by design (code review, not a script):
 - **TypeScript strict** with `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes` (`tsconfig.base.json`). No `any`; use `unknown` and narrow.
 - **Formatting and lint:** Biome (`biome.json`): 2-space indent, LF, 100 columns, double quotes. Run `pnpm format` before committing. Markdown is not formatted by Biome; keep docs tidy by hand.
 - **Rules data** lives in `packages/content/src/<pack>/data/`. Spec-sync tests compare it with `RULES_SPEC.md` (and the house rules with `OPEN_QUESTIONS.md`), so change the doc and the data together.
+- **Property tests** use fast-check 5: `import * as fc from "fast-check"` and always `await fc.assert(...)` inside an `async` test. Otherwise failures are reported as unhandled errors while the test shows as passed.
 - **Tests** live next to code as `*.test.ts`. Name rule tests after their rule ID, e.g. `it("R-BREW-4: explodes when whites exceed the threshold", …)`.
 - **UI strings:** Swedish is the default language. From Phase 8 on, all strings go through the i18n dictionaries (sv + en). Never hard-code new user-facing text after that.
 - **Styling:** use the design tokens (`apps/web/src/theme/tokens.css`) via Tailwind utilities (`bg-wood-900`, `text-gold-400`, `font-display`, …). No raw hex colours in components.
 - **Art:** components render through the active **art pack** (STYLE_GUIDE §2). Game code never imports SVG or image assets directly; a richer illustrated pack replaces the basic one later.
 - **Commits:** small, conventional (`feat(engine): …`, `fix(web): …`, `docs: …`, `chore: …`).
 
-## 7. How to add a content pack (from Phase 2 on)
+## 7. Engine rules of thumb
+
+- **Change state only through contexts.** Content code (steps, effects) receives a `StepContext` or an `EffectContext` and never edits `GameState` directly. If you need a new kind of change, add a method to the kernel (`packages/engine/src/kernel.ts`), so it emits an event and respects house rules.
+- **Reject a player action** by throwing `RuleViolation(code, message)`. Throw a plain `Error` only for programming mistakes.
+- **Keep it JSON.** Store anything a step or effect needs to remember in `ctx.setStepData` or `setData` as JSON.
+- **Randomness** goes through `ctx.rng` only.
+
+## 8. How to add a content pack (from Phase 2 on)
 
 1. Create `packages/content/src/<pack-id>/` exporting a `ContentPack` (`PLAN.md` §5.4).
 2. Put data tables in `data/*.ts`, transcribed from that pack's RULES_SPEC addendum (our own words only).
@@ -93,7 +102,7 @@ Also, by design (code review, not a script):
 4. Add ≥1 test per content ID, plus a simulation run (Phase 6 runner).
 5. Export the pack from `packages/content/src/index.ts`.
 
-## 8. Hard rules
+## 9. Hard rules
 
 - **Never commit `docs/images/`.** They are the owner's photos of the copyrighted physical game. `pnpm check:repo` and CI enforce it.
 - Never paste rulebook text or publisher art into the repo, and never use the published game's name or logo in the app.

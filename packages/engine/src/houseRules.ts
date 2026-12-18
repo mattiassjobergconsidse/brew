@@ -16,7 +16,7 @@ export interface HouseRules {
   /** OQ-7: what step E buys in round 9. */
   readonly finalRoundShop: "vpOnly" | "vpAndIngredients";
   /** OQ-8: test-tube droplet moving past the last tube. */
-  readonly tubeOverflow: "stop" | "wrapBonusless";
+  readonly tubeOverflow: "stop" | "overflowToCauldron";
   /** OQ-8: test-tube chip bonuses ignore whether the colour's book is in play. */
   readonly tubeChipsIgnoreBookAvailability: boolean;
   /** OQ-9: show each player their bag contents (counts only, never draw order). */
@@ -88,7 +88,7 @@ export const HOUSE_RULES_META: { readonly [K in HouseRuleKey]: HouseRuleMeta } =
     source: "OQ-7",
     shape: { kind: "enum", values: ["vpOnly", "vpAndIngredients"] },
   },
-  tubeOverflow: { source: "OQ-8", shape: { kind: "enum", values: ["stop", "wrapBonusless"] } },
+  tubeOverflow: { source: "OQ-8", shape: { kind: "enum", values: ["stop", "overflowToCauldron"] } },
   tubeChipsIgnoreBookAvailability: { source: "OQ-8", shape: BOOL },
   showBagContents: { source: "OQ-9", shape: BOOL },
   thresholdCombine: { source: "OQ-10", shape: { kind: "enum", values: ["max", "stack"] } },
@@ -118,9 +118,4 @@ export const HOUSE_RULE_KEYS = Object.keys(DEFAULT_HOUSE_RULES) as readonly Hous
 /** Fill in defaults for any option the host didn't set. */
 export function withDefaultHouseRules(partial: Partial<HouseRules> = {}): HouseRules {
   return { ...DEFAULT_HOUSE_RULES, ...partial };
-}
-
-/** Game-wide options. Phase 2 adds board side, recipe-book sets, content packs, etc. */
-export interface GameOptions {
-  readonly houseRules: HouseRules;
 }
