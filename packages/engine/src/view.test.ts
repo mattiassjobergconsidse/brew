@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { miniBrew, SETUP_2P } from "./__tests__/miniBrew";
 import { applyAction, createGame } from "./engine";
 import { buildRegistry } from "./registry";
-import { viewFor } from "./view";
+import { eventsFor, viewFor } from "./view";
 
 const REG = buildRegistry([miniBrew]);
 
@@ -74,5 +74,27 @@ describe("viewFor (redaction, PLAN.md §5.1.8)", () => {
     expect(viewFor(createGame(SETUP_2P, reg, "v"), "ann", reg).step?.data).toEqual({
       hint: "stir",
     });
+  });
+});
+
+describe("eventsFor", () => {
+  const drawn = (player: string, chip: string) =>
+    ({ type: "chipDrawn", player, chip, color: "blue", value: 1 }) as const;
+  const placed = (player: string, chip: string) =>
+    ({ type: "chipPlaced", player, chip, index: 3, distance: 1 }) as const;
+
+  it("hides other players' draws unless the chip was placed", () => {
+    const events = [drawn("ann", "c1"), placed("ann", "c1"), drawn("ann", "c2"), drawn("bo", "c3")];
+    expect(eventsFor(events, "ann")).toEqual(events.slice(0, 3));
+    expect(eventsFor(events, "bo")).toEqual([events[0], events[1], events[3]]);
+    expect(eventsFor(events, "spectator")).toEqual(events.slice(0, 2));
+  });
+
+  it("passes every other event through", () => {
+    const events = [
+      { type: "roundStarted", round: 2, startPlayer: "bo" },
+      { type: "chipReturnedToBag", player: "bo", chip: "c3" },
+    ] as const;
+    expect(eventsFor([...events], "ann")).toEqual(events);
   });
 });

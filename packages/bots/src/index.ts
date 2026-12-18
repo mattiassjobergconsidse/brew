@@ -12,7 +12,7 @@ export { junkAction } from "./fuzz";
 export { chipWorth, createHeuristicBot, explosionRisk, type HeuristicOptions } from "./heuristic";
 export { checkTransition, jsonProblem } from "./invariants";
 export { createRandomBot } from "./random";
-export { formatReport, percentile } from "./report";
+export { BUDGET, formatReport, overBudget, percentile } from "./report";
 export {
   BOT_KINDS,
   type BotKind,

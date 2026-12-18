@@ -10,6 +10,8 @@ export default defineConfig({
         "packages/content/src/**/*.ts",
         "packages/bots/src/**/*.ts",
         "packages/bots/cli/args.ts",
+        "packages/protocol/src/**/*.ts",
+        "packages/net/src/**/*.ts",
       ],
       exclude: ["**/*.test.ts", "**/__tests__/**"],
       reporter: ["text-summary", "text"],

@@ -27,6 +27,7 @@ All commands run from the repo root.
 | `pnpm preview` | Serve the production build at http://localhost:4173/brew/ |
 | `pnpm e2e` | Playwright smoke tests (builds first). One-time setup: `pnpm --filter @brew/web exec playwright install chromium` |
 | `pnpm sim --games 1000` | Bot games with every invariant checked after every action; prints win rates, scores, explosion rate, supply exhaustion and timing (`pnpm sim --help` for options; exit code 1 on a violation) |
+| `pnpm perf` | Performance budget: 200 untimed-check games, exit code 1 if the median `applyAction` ≥ 1 ms or the median game ≥ 50 ms. Run it on a quiet machine, not inside `pnpm check` |
 
 ## 3. Windows dev setup (owner's machine)
 
@@ -60,6 +61,7 @@ Allowed internal dependencies (enforced by `pnpm check:boundaries`):
 | `@brew/net` | engine, protocol |
 | `@brew/web` | engine, content, protocol, net, bots |
 
+- **Test-only exception:** `@brew/net` tests (`*.test.ts`, `__tests__/`) may import `@brew/content` and `@brew/bots`, declared as `devDependencies`, so the runtimes can be tested with real games. Runtime code may not.
 - Import other packages by name (`@brew/engine`), never by relative path.
 - Declare every internal dependency in that package's `package.json` as `"workspace:*"`, plus a matching `references` entry in its `tsconfig.json`.
 - Internal packages export TypeScript source directly (`"exports": { ".": "./src/index.ts" }`); there is no per-package build step.
@@ -103,6 +105,13 @@ Also, by design (code review, not a script):
 - **After any rule change, run a simulation:** `pnpm sim --games 1000` (standard rules) and `pnpm sim --games 500 --house-rules random --fuzz 0.2`. A violation prints the game seed (`sim#42`); `runGame(gameConfig("sim", 42, options))` reproduces it exactly. If a new rule legitimately breaks an invariant (like F08 and "exploded ⇔ over the limit"), narrow the check in `packages/bots/src/invariants.ts` and document why there.
 - **New prompts and steps need bot support:** `HeuristicBot` answers unknown topics with a generic rule per prompt kind and falls back to the first legal option for unknown steps, so games won't stall, but add a sensible rule. `sim.test.ts` fails if the bots never meet a known prompt topic.
 - **Hot paths read through Immer drafts slowly.** In the kernel, read chips with `k.chip(id)` (cached) and avoid many small splices on draft arrays; build the new array and assign it once.
+
+## 7b. Network rules of thumb (Phase 7 on)
+
+- **Every message is validated** with the Zod schemas in `@brew/protocol` before use; add a schema (and a parse test) for any new message or field, and bump `PROTOCOL_VERSION` for incompatible changes.
+- **The host is the only authority.** Clients send intents; the host applies them, so a client can never act for another seat (the host checks `action.player`).
+- **Never send the full state:** only `viewFor` per player and `eventsFor` per player. If you add an event that reveals hidden information (a draw, a card), redact it in `eventsFor` and add a test.
+- **Runtime tests use fake time and the loopback:** `ManualTimers` (`packages/net/src/__tests__/manualTimers.ts`) and `settle()` to let messages arrive; `await host.idle()` to wait for the host's queue.
 
 ## 8. How to add a content pack (from Phase 2 on)
 

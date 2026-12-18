@@ -1,9 +1,179 @@
+import { DEFAULT_HOUSE_RULES } from "@brew/engine";
 import { describe, expect, it } from "vitest";
-import { PROTOCOL_ENGINE_API, PROTOCOL_VERSION } from "./index";
+import {
+  base64url,
+  DEFAULT_LOBBY_SETTINGS,
+  isRoomId,
+  isRoomSecret,
+  joinUrl,
+  lobbyChangeSchema,
+  lobbyViewSchema,
+  newRoomId,
+  newRoomSecret,
+  normaliseRoomId,
+  PROTOCOL_ENGINE_API,
+  PROTOCOL_VERSION,
+  parseClientMessage,
+  parseHostMessage,
+  parseJoinFragment,
+  ROOM_ALPHABET,
+} from "./index";
 
-describe("@brew/protocol placeholder", () => {
-  it("has a protocol version", () => {
+const bytes = (...b: number[]) => Uint8Array.from(b);
+const counting = (n: number) => Uint8Array.from({ length: n }, (_, i) => i * 7);
+
+describe("versions", () => {
+  it("has a protocol version tied to the engine API", () => {
     expect(PROTOCOL_VERSION).toBe(1);
     expect(PROTOCOL_ENGINE_API).toBe(2);
+  });
+});
+
+describe("room codes and links (PLAN.md §6.2)", () => {
+  it("makes 10-character base32 room IDs and 22-character secrets", () => {
+    const id = newRoomId(counting);
+    expect(id).toHaveLength(10);
+    expect([...id].every((c) => ROOM_ALPHABET.includes(c))).toBe(true);
+    expect(isRoomId(id)).toBe(true);
+    const secret = newRoomSecret(counting);
+    expect(secret).toHaveLength(22);
+    expect(isRoomSecret(secret)).toBe(true);
+  });
+
+  it("encodes base64url without padding", () => {
+    expect(base64url(bytes())).toBe("");
+    expect(base64url(bytes(0xff))).toBe("_w");
+    expect(base64url(bytes(0xfb, 0xff))).toBe("-_8");
+    expect(base64url(bytes(0x4d, 0x61, 0x6e))).toBe("TWFu");
+  });
+
+  it("normalises hand-typed codes", () => {
+    expect(normaliseRoomId("abcd-efgh o1")).toBe("ABCDEFGH01");
+    expect(normaliseRoomId("il")).toBe("11");
+    expect(isRoomId("ABCDEFGHIK")).toBe(false); // I is not in the alphabet
+    expect(isRoomId("ABC")).toBe(false);
+    expect(isRoomSecret("short")).toBe(false);
+  });
+
+  it("builds and reads join links", () => {
+    const room = { roomId: "ABCDEFGH01", secret: "abcdefghijklmnopqrstuv" };
+    const url = joinUrl("https://x.github.io/brew/#/old", room);
+    expect(url).toBe("https://x.github.io/brew/#/join?r=ABCDEFGH01&k=abcdefghijklmnopqrstuv");
+    expect(parseJoinFragment(url)).toEqual(room);
+    expect(parseJoinFragment("#/join?r=abcd-efgh-01&k=abcdefghijklmnopqrstuv")).toEqual(room);
+    expect(parseJoinFragment("/join?k=abcdefghijklmnopqrstuv&r=ABCDEFGH01")).toEqual(room);
+    expect(parseJoinFragment("#/game")).toBeNull();
+    expect(parseJoinFragment("#/join?r=ABCDEFGH01")).toBeNull();
+    expect(parseJoinFragment("#/join?r=BAD&k=abcdefghijklmnopqrstuv")).toBeNull();
+    expect(parseJoinFragment("#/join")).toBeNull();
+  });
+});
+
+describe("client messages", () => {
+  const hello = { t: "hello", protocol: 1, build: "b", playerToken: "x".repeat(16), name: " Ada " };
+
+  it("accepts every kind, trimming names", () => {
+    expect(parseClientMessage(hello)).toEqual({ ...hello, name: "Ada" });
+    expect(parseClientMessage({ ...hello, color: "red" })).toMatchObject({ color: "red" });
+    for (const m of [
+      { t: "intent", seq: 1, action: { type: "step", player: "p1", name: "draw" } },
+      {
+        t: "intent",
+        seq: 2,
+        action: {
+          type: "step",
+          player: "p1",
+          name: "buy",
+          payload: [{ color: "orange", value: 1 }],
+        },
+      },
+      {
+        t: "intent",
+        seq: 3,
+        action: { type: "answerPrompt", player: "p1", prompt: "p4", answer: null },
+      },
+      { t: "intent", seq: 4, action: { type: "commit", player: "p1", payload: "draw" } },
+      { t: "lobby", change: { kind: "ready", ready: true } },
+      { t: "lobby", change: { kind: "kick", player: "p2" } },
+      { t: "lobby", change: { kind: "settings", settings: { boardSide: "testTubes" } } },
+      { t: "lockstep", round: 9, tick: 0, choice: "stop" },
+      { t: "ping", ts: 5 },
+    ])
+      expect(parseClientMessage(m), JSON.stringify(m)).toEqual(m);
+  });
+
+  it("rejects anything malformed", () => {
+    for (const m of [
+      null,
+      "hello",
+      { t: "nope" },
+      { ...hello, playerToken: "short" },
+      { ...hello, name: "" },
+      { ...hello, name: "x".repeat(21) },
+      { ...hello, color: "purple" },
+      { ...hello, extra: 1 },
+      { t: "intent", seq: 0, action: { type: "step", player: "p1", name: "draw" } },
+      {
+        t: "intent",
+        seq: 1,
+        action: { type: "step", player: "p1", name: "draw", payload: undefined, x: 1 },
+      },
+      { t: "intent", seq: 1, action: { type: "bogus", player: "p1" } },
+      { t: "intent", seq: 1, action: { type: "commit", player: "p1" } },
+      { t: "lockstep", round: 0, tick: 0, choice: "draw" },
+      { t: "lockstep", round: 1, tick: 0, choice: "maybe" },
+      { t: "lobby", change: { kind: "settings", settings: { books: { green: 5 } } } },
+      { t: "lobby", change: { kind: "seatOrder", order: Array(9).fill("p") } },
+    ])
+      expect(parseClientMessage(m), JSON.stringify(m)).toBeNull();
+  });
+});
+
+describe("host messages", () => {
+  const lobby = {
+    players: [{ id: "p1", name: "Ada", color: "red", ready: true, connected: true, host: true }],
+    settings: DEFAULT_LOBBY_SETTINGS,
+    started: false,
+    minPlayers: 2,
+    maxPlayers: 4,
+  };
+
+  it("accepts every kind", () => {
+    for (const m of [
+      { t: "welcome", seat: "p1", lobby, lastSeq: 0 },
+      { t: "welcome", seat: null, lobby, lastSeq: 3 },
+      { t: "reject", reason: "replaced" },
+      { t: "lobby", lobby },
+      {
+        t: "state",
+        version: 3,
+        view: { round: 1 },
+        events: [{ type: "gameStarted" }],
+        actions: [],
+      },
+      { t: "ack", seq: 1, ok: false, error: { code: "INVALID_PAYLOAD", message: "no" } },
+      { t: "ack", seq: 1, ok: true },
+      { t: "pong", ts: 1 },
+    ])
+      expect(parseHostMessage(m), JSON.stringify(m)).toEqual(m);
+  });
+
+  it("rejects anything malformed", () => {
+    for (const m of [
+      { t: "reject", reason: "bored" },
+      { t: "welcome", seat: "p1", lobby },
+      { t: "state", version: 1, view: [], events: [], actions: [] },
+      { t: "state", version: 1, view: {}, events: [1], actions: [] },
+      { t: "lobby", lobby: { ...lobby, started: "no" } },
+    ])
+      expect(parseHostMessage(m), JSON.stringify(m)).toBeNull();
+  });
+
+  it("lobby schemas match the defaults", () => {
+    expect(lobbyViewSchema.parse(lobby)).toEqual(lobby);
+    expect(lobbyChangeSchema.parse({ kind: "start" })).toEqual({ kind: "start" });
+    expect(
+      lobbyChangeSchema.parse({ kind: "settings", settings: { houseRules: DEFAULT_HOUSE_RULES } }),
+    ).toMatchObject({ kind: "settings" });
   });
 });

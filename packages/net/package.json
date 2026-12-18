@@ -8,6 +8,13 @@
   },
   "dependencies": {
     "@brew/engine": "workspace:*",
-    "@brew/protocol": "workspace:*"
+    "@brew/protocol": "workspace:*",
+    "@trystero-p2p/nostr": "0.27.0",
+    "@trystero-p2p/mqtt": "0.27.0"
+  },
+  "devDependencies": {
+    "@brew/content": "workspace:*",
+    "@brew/bots": "workspace:*",
+    "fake-indexeddb": "6.2.9"
   }
 }

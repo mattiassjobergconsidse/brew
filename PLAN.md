@@ -259,12 +259,15 @@ https://<user>.github.io/<repo>/#/join?r=<roomId>&k=<roomSecret>
 | { t:'ping', ts: number }
 
 // host → client
-| { t:'welcome', seat: PlayerId | null, lobby: LobbyView }
-| { t:'reject', reason: 'version' | 'full' | 'started' | 'bad-secret' }
-| { t:'state', version: number, view: PlayerView, events: GameEvent[] }
+| { t:'welcome', seat: PlayerId | null, lobby: LobbyView, lastSeq: number }
+| { t:'reject', reason: 'version' | 'full' | 'started' | 'bad-secret' | 'kicked' | 'replaced' }
+| { t:'lobby', lobby: LobbyView }           // any lobby change
+| { t:'state', version: number, view: PlayerView, events: GameEvent[], actions: ActionDescriptor[] }
 | { t:'ack', seq: number, ok: boolean, error?: EngineError }
 | { t:'pong', ts: number }
 ```
+
+Added in Phase 7 (implemented in `packages/protocol`): `welcome.lastSeq` (a reloaded client continues numbering its intents after it), the `lobby` broadcast, `state.actions` (the player's legal actions; clients can't compute them from a view), the reasons `kicked` and `replaced` (the same player connected from another device), and the host-only lobby change `kick`. `state.events` are redacted per player (`eventsFor`: others' unplaced draws are hidden).
 
 - The host sends a **full redacted view** on every change. It is a few KB at most, so there is no diff logic to get wrong. Clients drop views with an older `version`.
 - **Lockstep:** the host waits for a commit from every active player for the current `tick`, then resolves all draws in one engine action and broadcasts once. Nobody sees another player's draw before committing their own. The UI shows who has committed (not what).
@@ -471,15 +474,15 @@ The owner's copy is the **Swedish edition "Kvacksalvare"**. These facts were ver
 ---
 
 ### Phase 7 — Protocol and network runtimes
-**Status:** ⬜ · **Depends on:** 2 (can run in parallel with 3–6 against the dummy pack)
+**Status:** ✅ Done 2026-12-18 · **Depends on:** 2 (can run in parallel with 3–6 against the dummy pack)
 
-- [ ] `packages/protocol`: Zod schemas for all §6.3 messages including `lockstep`; `PROTOCOL_VERSION`; build hash injected by Vite
-- [ ] `Transport` interface: `send(peer, msg)`, `broadcast(msg)`, `onMessage`, `onPeerJoin/Leave`, `close`
-- [ ] Implementations: `LoopbackTransport` (in-memory), `BroadcastChannelTransport` (multi-tab dev and e2e), `TrysteroTransport` (strategy configurable; fallback strategy on connect timeout; room password from the secret; ICE servers from env)
-- [ ] `HostRuntime`: lobby management (incl. **seat order**), intent queue, lockstep tick collection, engine calls, persistence (IndexedDB snapshot + action log), broadcast redacted views, reconnection by token, version reject
-- [ ] `ClientRuntime`: hello/handshake, state store updates, intent sending with seq/ack, auto-reconnect with backoff, connection-status signal
-- [ ] Host restore: reload the host tab → state restored from IndexedDB → same room re-joined → clients resume
-- [ ] Tests: host + 3 clients over loopback play a bot game (incl. a lockstep round 9); drop/rejoin a client mid-game; host restart mid-game
+- [x] `packages/protocol`: Zod schemas for all §6.3 messages including `lockstep`; `PROTOCOL_VERSION`; build hash injected by Vite
+- [x] `Transport` interface: `send(peer, msg)`, `broadcast(msg)`, `onMessage`, `onPeerJoin/Leave`, `close`
+- [x] Implementations: `LoopbackTransport` (in-memory), `BroadcastChannelTransport` (multi-tab dev and e2e), `TrysteroTransport` (strategy configurable; fallback strategy on connect timeout; room password from the secret; ICE servers from env)
+- [x] `HostRuntime`: lobby management (incl. **seat order**), intent queue, lockstep tick collection, engine calls, persistence (IndexedDB snapshot + action log), broadcast redacted views, reconnection by token, version reject
+- [x] `ClientRuntime`: hello/handshake, state store updates, intent sending with seq/ack, auto-reconnect with backoff, connection-status signal
+- [x] Host restore: reload the host tab → state restored from IndexedDB → same room re-joined → clients resume
+- [x] Tests: host + 3 clients over loopback play a bot game (incl. a lockstep round 9); drop/rejoin a client mid-game; host restart mid-game
 
 **Acceptance:** an integration test plays a full game through the runtimes and transports (no UI) with disconnect/reconnect injected.
 

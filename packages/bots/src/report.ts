@@ -9,6 +9,21 @@ export function percentile(values: readonly number[], p: number): number {
   return sorted[Math.min(sorted.length, Math.max(1, rank)) - 1] as number;
 }
 
+/** PLAN.md Phase 6 performance budget, on a desktop, without invariant checks. */
+export const BUDGET = { applyActionMedianMs: 1, gameMedianMs: 50 } as const;
+
+/** Budget overruns in a timed report (empty when within budget or untimed). */
+export function overBudget(r: Pick<SimReport, "applyMs" | "gameMs">): string[] {
+  const out: string[] = [];
+  const apply = percentile(r.applyMs, 50);
+  const game = percentile(r.gameMs, 50);
+  if (r.applyMs.length > 0 && apply >= BUDGET.applyActionMedianMs)
+    out.push(`applyAction median ${apply.toFixed(3)} ms ≥ ${BUDGET.applyActionMedianMs} ms`);
+  if (r.gameMs.length > 0 && game >= BUDGET.gameMedianMs)
+    out.push(`game median ${game.toFixed(1)} ms ≥ ${BUDGET.gameMedianMs} ms`);
+  return out;
+}
+
 const pct = (n: number, of: number) => (of === 0 ? "–" : `${((100 * n) / of).toFixed(1)} %`);
 const avg = (n: number, of: number) => (of === 0 ? "–" : (n / of).toFixed(1));
 const ms = (n: number) => `${n.toFixed(n < 1 ? 3 : 1)} ms`;
@@ -48,12 +63,12 @@ export function formatReport(r: SimReport): string {
     lines.push(`Fuzz: ${r.fuzz.sent} junk actions, ${r.fuzz.accepted} accepted (legal by chance)`);
   if (r.applyMs.length > 0) {
     lines.push(
-      `applyAction: median ${ms(percentile(r.applyMs, 50))}, p99 ${ms(percentile(r.applyMs, 99))} (${r.applyMs.length} calls)`,
+      `applyAction: median ${ms(percentile(r.applyMs, 50))} (budget ${BUDGET.applyActionMedianMs} ms), p99 ${ms(percentile(r.applyMs, 99))} (${r.applyMs.length} calls)`,
     );
   }
   if (r.gameMs.length > 0) {
     lines.push(
-      `Game (engine + bots): median ${ms(percentile(r.gameMs, 50))}, p95 ${ms(percentile(r.gameMs, 95))}`,
+      `Game (engine + bots): median ${ms(percentile(r.gameMs, 50))} (budget ${BUDGET.gameMedianMs} ms), p95 ${ms(percentile(r.gameMs, 95))}`,
     );
   }
   if (r.violations.length > 0) {

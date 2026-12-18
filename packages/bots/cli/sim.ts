@@ -3,7 +3,7 @@
  * sanity report. Exits with code 1 on any invariant violation.
  */
 import { performance } from "node:perf_hooks";
-import { formatReport, runSimulation } from "../src/index";
+import { formatReport, overBudget, runSimulation } from "../src/index";
 import { parseArgs, USAGE } from "./args";
 
 function main(): number {
@@ -40,6 +40,13 @@ function main(): number {
   process.stderr.write("\n");
   console.log(formatReport(report));
   console.log(`\nTotal time: ${((performance.now() - started) / 1000).toFixed(1)} s`);
+  if (args.budget) {
+    const over = overBudget(report);
+    console.log(
+      over.length === 0 ? "Performance budget: ✔" : `Performance budget: ✘ ${over.join("; ")}`,
+    );
+    if (over.length > 0) return 1;
+  }
   return report.violationCount === 0 ? 0 : 1;
 }
 

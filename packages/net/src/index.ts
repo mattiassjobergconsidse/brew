@@ -1,4 +1,38 @@
-/** @brew/net — transports, HostRuntime, ClientRuntime. Phase 0 placeholder. */
+/** @brew/net — transports, HostRuntime and ClientRuntime (PLAN.md §6, Phase 7). */
 import { PROTOCOL_VERSION } from "@brew/protocol";
 
 export const NET_PROTOCOL_VERSION = PROTOCOL_VERSION;
+
+export { type ChannelLike, channelName, createBroadcastChannelTransport } from "./broadcastChannel";
+export {
+  type ClientOptions,
+  ClientRuntime,
+  type ClientSnapshot,
+  type ConnectionStatus,
+  type IntentResult,
+} from "./client";
+export { combineTransports } from "./combine";
+export { type HostOptions, HostRuntime, type HostStatus } from "./host";
+export { LoopbackNetwork } from "./loopback";
+export {
+  type HostGameRecord,
+  type HostPlayerRecord,
+  type HostSnapshot,
+  type HostStore,
+  IndexedDbHostStore,
+  MemoryHostStore,
+} from "./store";
+export { realTimers, type Timers } from "./timers";
+export { Emitter, type PeerId, type Transport, type Unsubscribe, wireCopy } from "./transport";
+export {
+  createTrysteroTransport,
+  DEFAULT_CONNECT_TIMEOUT_MS,
+  type JoinRoomFn,
+  type RoomLike,
+  type SignalingStrategy,
+  type TrysteroDiagnostics,
+  type TrysteroOptions,
+  type TrysteroTransport,
+  type TurnServer,
+} from "./trystero";
+export { loadDefaultStrategies } from "./trysteroStrategies";

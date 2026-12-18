@@ -21,7 +21,8 @@
     "check": "pnpm run lint && pnpm run typecheck && pnpm run check:purity && pnpm run check:boundaries && pnpm run check:repo && pnpm run test:coverage",
     "e2e": "pnpm --filter @brew/web e2e",
     "test:coverage": "vitest run --coverage",
-    "sim": "tsx packages/bots/cli/sim.ts"
+    "sim": "tsx packages/bots/cli/sim.ts",
+    "perf": "tsx packages/bots/cli/sim.ts --games 200 --no-check --budget"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",

@@ -294,3 +294,56 @@ Each session adds one entry: date, phase, what was done, deviations from the pla
 - Bot win rates are a sanity check, not a balance study: the bots are simple. The random bot losing ~96 % of seats shows the heuristics matter.
 - **Phase 7:** a host can drive bots through `legalActions` → `bot.decide` → `applyAction`, as `runGame` does. The loopback integration test can reuse `createHeuristicBot`.
 - **Phase 18 (bots fill seats):** bots read the full state today. Before using them online, decide whether they should run on `viewFor` output, so they can't see hidden information.
+
+## 2026-12-18 — Phase 7 (protocol and network runtimes)
+
+**Done**
+- **`@brew/protocol`:**
+  - Zod schemas for every §6.3 message, including `lockstep`.
+  - Lobby types (`LobbyView`, `LobbySettings`, `LobbyChange`).
+  - Room IDs, room secrets and the join link (`joinUrl`, `parseJoinFragment`, hand-typed code normalisation).
+  - The app's **build ID** is injected by Vite (`__BRYGD_BUILD__`, read through `apps/web/src/build.ts`) and checked in every hello.
+- **Protocol additions** (written into PLAN §6.3):
+  - `welcome.lastSeq`, so a reloaded client keeps numbering its moves after the last one the host has.
+  - A `lobby` broadcast, sent on every lobby change.
+  - `state.actions`: the player's legal actions, since a client can't compute them from a view.
+  - Reject reasons `kicked` and `replaced`.
+  - A host-only `kick` change.
+- **Engine:** new `eventsFor(events, viewer)`. Another player's draw is hidden unless the chip was placed, so look-ahead draws (blue set 1, F01, F09, F22) stay private. Additive; the API stays 2.
+- **`@brew/net`:**
+  - **Transports:** a `Transport` interface plus loopback, BroadcastChannel (the channel name includes the secret) and Trystero 0.27 (`@trystero-p2p/nostr` and `@trystero-p2p/mqtt`). `combineTransports` gives the host one interface over several transports.
+  - **Trystero setup:** the room password is the secret and identity is "none". The host joins every strategy; a client falls back from Nostr to MQTT after 8 s without a peer. TURN servers come from the app's environment, and `diagnostics()` is ready for Phase 8.
+  - **`HostRuntime`:**
+    - Lobby with seat order, settings, kick and start.
+    - A FIFO queue: apply → persist → redacted views → ack.
+    - Intent de-duplication by sequence number, and lockstep ticks checked by round and tick.
+    - Reclaiming a seat by token, version rejects, and a snapshot plus action log after every change (`IndexedDbHostStore`).
+    - `HostRuntime.restore` after a reload: it replays the log and checks it against the saved state.
+  - **`ClientRuntime`:**
+    - Hello with backoff, and an `act()` that resolves with the host's ack.
+    - Pending moves are re-sent after a reconnect.
+    - Ping and timeout (3 s / 12 s), and a connection status: connecting, connected, reconnecting, rejected or closed.
+- **Boundary rule:** `@brew/net` *tests* may use `@brew/content` and `@brew/bots`, declared as devDependencies. `check-boundaries.mjs` enforces it.
+
+**Acceptance** (`integration.test.ts`):
+- **A full game over the loopback:** a host and four devices, one of them the host's own UI, play to the end with heuristic bots through the runtimes, including the "stir the pot" round 9. Before every move, each client's legal actions equal the engine's. At the end, every view equals `viewFor` of the host's state, and the saved log replays to the final state.
+- **Drop and rejoin:** a client drops mid-game and taps "stop" while offline. It reconnects with its token, and the move is applied exactly once.
+- **Lost ack:** a second device takes over the seat; the first is told `replaced`, and a retried intent gets its original ack. A "reloaded" client continues the numbering.
+- **Host restart:** the host restarts mid-game from its saved snapshot. All clients resume and the game finishes.
+- A lockstep test shows that a commit reveals *who* committed, not *what*, and that stale ticks are ignored.
+- **Tests: 621** (46 new, plus protocol tests rewritten). The coverage gate now includes `packages/protocol` and `packages/net` (net ≈ 99 % lines).
+
+**Checks that the checks work** (each planted, seen to fail, then reverted):
+- Sending unredacted events.
+- No intent de-duplication.
+- No stale-tick check.
+- No "replaced" notice.
+- The client not re-sending pending moves.
+
+**Notes for Phase 8**
+- **Host page:** `createTrysteroTransport({ mode: "host", strategies: await loadDefaultStrategies(), … })`, combined with a `LoopbackNetwork` for the host's own `ClientRuntime`. Use `new HostRuntime({ …, store: new IndexedDbHostStore() })`, or `HostRuntime.restore` when `store.latest()` holds a game.
+- **Join page:** `createTrysteroTransport({ mode: "client", … })` and a `ClientRuntime`. The player token lives in localStorage; the UI renders `client.snapshot`.
+- **Building in a BroadcastChannel option:** an e2e test can run several tabs that way without WebRTC.
+- **pnpm build scripts:** pnpm 10 blocks install scripts by default, and warned about esbuild's (esbuild came in with `tsx` in Phase 6). That script only checks esbuild's native binary for the platform. `pnpm-workspace.yaml` now allows it (`onlyBuiltDependencies: [esbuild]`). Any future package that needs an install script must be added there deliberately.
+- **Flaky timing test removed from `pnpm check`:** on the owner's PC the Phase 6 stopwatch test measured a 186 ms median game (budget for the test: 150 ms). That run used coverage instrumentation, and the 45 test files ran in parallel; a plain run is ≈ 29 ms. The budget is now checked by a separate command, `pnpm perf` (200 games without invariant checks; exit code 1 over budget). `cli/perf.test.ts` now tests the budget logic deterministically.
+- **Not tested here:** Trystero over real relays and WebRTC. Unit tests use a fake `joinRoom`; the first real check is Phase 8's acceptance (two phones on the same Wi-Fi).

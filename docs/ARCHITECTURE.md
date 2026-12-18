@@ -1,7 +1,7 @@
 # ARCHITECTURE.md — living system description
 
 > Keep this file current. When structure, APIs or tool versions change, update it in the same session. Decisions with trade-offs get an ADR in `docs/adr/`.
-> **Status:** Phase 5 done: the base game is complete in the engine. A full game (9 rounds, 2–4 players, both board sides, any book sets) plays from setup to a ranked finish: the shuffled fortune deck with all 24 cards, lamps, rats, brewing (free and "stir the pot"), every recipe book, evaluation A–F with the shop, round end and game end. All 19 house rules are implemented and tested both ways. Phase 6 added bots, a simulation runner that checks every §5.5 invariant after every action, engine fuzzing and a performance budget (§4.9). Phase 7 adds the network runtimes.
+> **Status:** Phase 7 done. Phase 5 completed the base game is complete in the engine. A full game (9 rounds, 2–4 players, both board sides, any book sets) plays from setup to a ranked finish: the shuffled fortune deck with all 24 cards, lamps, rats, brewing (free and "stir the pot"), every recipe book, evaluation A–F with the shop, round end and game end. All 19 house rules are implemented and tested both ways. Phase 6 added bots, a simulation runner that checks every §5.5 invariant after every action, engine fuzzing and a performance budget (§4.9). Phase 7 added the protocol and network runtimes (§5). Phase 8 adds the lobby and join UI.
 
 ## 1. Big picture
 
@@ -29,9 +29,9 @@
 | `@brew/engine` | Pure, deterministic engine: serialisable state, seeded RNG, step pipeline, prompts, events, `viewFor` redaction, plugin API (`PLAN.md` §5) | core complete (see §4): `types.ts`, `rng.ts`, `seats.ts`, `registry.ts`, `contexts.ts`, `kernel.ts`, `engine.ts`, `prompts.ts`, `view.ts`, plus `domain.ts` and `houseRules.ts` |
 | `@brew/content` | Content packs (base first, expansions later): data tables + effect handlers | base data in `src/base/data/`; the playable **base pack** in `src/base/pack/` (a full game except the fortune deck; see §4.8) |
 | `@brew/bots` | Random and heuristic bots for tests, simulation, seat filling | `RandomBot`, `HeuristicBot`, the simulation runner, invariant checks and junk-action fuzzing; `pnpm sim` CLI in `cli/` (see §4.9) |
-| `@brew/protocol` | Zod schemas for network messages, `PlayerView` types, `PROTOCOL_VERSION` | `houseRulesSchema` + `parseHouseRules` (Zod 4) |
-| `@brew/net` | `Transport` interface + Loopback / BroadcastChannel / Trystero transports, `HostRuntime`, `ClientRuntime` | placeholder |
-| `@brew/web` | React UI, hash routing, theme, art packs, PWA | skeleton: home, join/game placeholders, `#/gallery` token check |
+| `@brew/protocol` | Zod schemas for network messages, `PlayerView` types, `PROTOCOL_VERSION` | all §6.3 messages, lobby types, room codes and join links, house rules (see §5.1) |
+| `@brew/net` | `Transport` interface + Loopback / BroadcastChannel / Trystero transports, `HostRuntime`, `ClientRuntime` | complete for Phase 7 (see §5.2); the UI comes in Phase 8 |
+| `@brew/web` | React UI, hash routing, theme, art packs, PWA | skeleton: home, join/game placeholders, `#/gallery` token check; `src/build.ts` (build ID) |
 
 The dependency rule is in `AGENTS.md` §4 and is enforced by `scripts/check-boundaries.mjs`.
 Internal packages export TypeScript source directly; Vite and Vitest compile it. `tsc -b` type-checks via project references (declarations go to the gitignored `dist-types/`).
@@ -170,14 +170,38 @@ Built from a whitelist, so new state is hidden unless added on purpose.
 - **Simulation** (`sim.ts`): `gameConfig(seed, i, options)` makes game *i* (2–4 players, random book sets, random board side, lockstep on/off, optionally every house rule random from `HOUSE_RULES_META`, a bot kind per seat). `runGame(config, options)` plays it; a random player among those who can act moves next. After every action it runs `checkTransition` (`invariants.ts`, the §5.5 invariants plus range checks), and at the end replays the log and compares. With `fuzzRate` it sends junk actions (`fuzz.ts`) in between: non-objects, prototype keys, wrong types, non-JSON values, random names and payloads; anything thrown is a violation, anything accepted is checked like a real move. `runSimulation` aggregates win rates, scores, explosion rate, supply exhaustion and timing; `formatReport` prints them.
 - **Invariant exceptions, by design:** "exploded ⇔ whites above the threshold" is skipped under F08 (a player may continue over the limit, OQ-30); "scoring position = last chip" is checked exactly only when no book changes the pot after evaluation starts (green 3 moves the last chip, purple 2 and 4 take chips out); otherwise no chip may lie beyond the scoring position.
 - **CLI:** `pnpm sim --games 1000` (`cli/sim.ts`, run with `tsx`; options in `cli/args.ts` or `pnpm sim --help`). Exit code 1 on any violation. `--no-check` times play without the checks.
-- **Performance:** profiling found Immer proxy overhead in chip reads and in round-end bag refills. The kernel now caches chip records (they never change once created) and reads pre-existing ones from the un-drafted state, draws splice the bag directly, and `returnPlacedChipsToBag` rebuilds the bag in one go. Median `applyAction` ≈ 0.07 ms; a whole bot game ≈ 28 ms (budget 50 ms). `cli/perf.test.ts` guards against regressions.
+- **Performance:** profiling found Immer proxy overhead in chip reads and in round-end bag refills. The kernel now caches chip records (they never change once created) and reads pre-existing ones from the un-drafted state, draws splice the bag directly, and `returnPlacedChipsToBag` rebuilds the bag in one go. Median `applyAction` ≈ 0.07 ms; a whole bot game ≈ 28 ms (budget 50 ms). `pnpm perf` checks the budget (exit code 1 when over). It isn't part of `pnpm check`: timing under coverage with every test file in parallel was several times slower than real play and made a stopwatch test flaky. `cli/perf.test.ts` tests the budget check itself.
 
-## 5. Network design (target, from `PLAN.md` §6)
+## 5. Network (Phase 7; design in `PLAN.md` §6)
 
-- **Star topology:** each client talks only to the host. The host's own UI uses an in-memory loopback transport.
-- **Join URL:** `#/join?r=<roomId>&k=<roomSecret>`. The secret is in the fragment, so it never reaches a server, and it doubles as the signalling password.
-- **Messages:** validated with Zod and versioned with `PROTOCOL_VERSION` plus the build hash. The host always sends a **full redacted view**, never diffs.
-- **Persistence:** the host persists a snapshot and action log after every action, so a reloaded host tab resumes the game and clients reclaim their seats by token.
+- **Star topology:** each client talks only to the host. The host's own UI is a normal `ClientRuntime` on an in-memory loopback, so host and client code paths are the same.
+- **Join URL:** `#/join?r=<roomId>&k=<roomSecret>`. The secret is in the fragment, so it never reaches a server, and it doubles as the signalling password. Helpers in `@brew/protocol` (`room.ts`): `newRoomId`, `newRoomSecret` (randomness passed in), `joinUrl`, `parseJoinFragment`, `normaliseRoomId` for hand-typed codes.
+
+### 5.1 `@brew/protocol`
+
+- Zod schemas for every message (`messages.ts`), the lobby (`lobby.ts`: `LobbyView`, `LobbySettings`, `LobbyChange`, `DEFAULT_LOBBY_SETTINGS`) and house rules. `parseClientMessage` / `parseHostMessage` return null for anything malformed; runtimes drop such messages.
+- `PROTOCOL_VERSION` plus the **build ID** (`__BRYGD_BUILD__`, injected by `apps/web/vite.config.ts`: the commit in CI, one ID per dev-server start; read through `apps/web/src/build.ts`) are checked in the hello.
+- Views and events from the host are only shape-checked at the top level (the host is the authority); actions from clients are checked by the schema and again by the engine.
+
+### 5.2 `@brew/net`
+
+| File | What |
+|---|---|
+| `transport.ts` | `Transport` (`self`, `send`, `broadcast`, `onMessage`, `onPeerJoin`, `onPeerLeave`, `peers`, `close`), `Emitter`, `wireCopy` |
+| `loopback.ts` | `LoopbackNetwork`: in-memory, async, in-order delivery as JSON copies; `disconnect`/`reconnect` for tests |
+| `broadcastChannel.ts` | Tabs of one browser; channel name includes the secret; hello/here/bye envelopes |
+| `trystero.ts` | WebRTC via Trystero 0.27 (`@trystero-p2p/*`): password = secret, `identity: "none"`, TURN from the app's env (`turnConfig`). The host joins every strategy; a client falls back to the next after `connectTimeoutMs` (default 8 s) without a peer. `diagnostics()` for Phase 8 |
+| `trysteroStrategies.ts` | `loadDefaultStrategies()`: Nostr, then MQTT, imported on demand |
+| `combine.ts` | `combineTransports([network, loopback])`: one transport for the host, peer IDs prefixed by index |
+| `host.ts` | `HostRuntime` (below) |
+| `client.ts` | `ClientRuntime` (below) |
+| `store.ts` | `HostSnapshot`; `MemoryHostStore`, `IndexedDbHostStore` (database `brygd`, store `hosts`, key `roomId`) |
+| `timers.ts` | Injectable clock and timers (`realTimers`; tests use `__tests__/manualTimers.ts`) |
+
+- **HostRuntime:** one FIFO queue (`idle()` resolves when it's empty). A hello with the wrong protocol or build is rejected with `version`; a known player token reclaims its seat (an older connection of the same player gets `replaced`); a new one gets the next ID (`p1`, `p2`, …) and a free colour, or `full`/`started`. Name, colour and ready come from each player; seat order, settings, `kick` and start only from the host's own player (`hostToken`). Start needs 2–4 players, all ready with a colour; the seed comes from `randomBytes`. Each intent: `applyAction` → persist → per-player `state` (view, redacted events, legal actions) → ack. Acks are remembered (8 per player), so a retried intent gets its original answer and is never applied twice; `welcome.lastSeq` lets a reloaded client continue numbering. `lockstep` messages are applied as `commit` actions only for the current round and tick. `HostRuntime.restore` replays the saved log and refuses a snapshot whose state doesn't match it. A failing save is reported in `status.saveError`; the game goes on.
+- **ClientRuntime:** says hello to every peer that appears and repeats it with backoff (500 ms → 8 s) until welcomed or rejected; only the welcoming peer's messages count afterwards. `act(action)` fills in the seat, sends an intent with the next sequence number and resolves with the ack (a commit becomes a `lockstep` message and resolves with the next view). Pending intents are re-sent after a reconnect. Pings every 3 s; no word from the host for 12 s, or the host's peer leaving, means `reconnecting`. `snapshot` holds status, reject reason, seat, lobby, view, version, legal actions, last events and pending count; `subscribe` for UIs.
+- **Tests:** `integration.test.ts` (Phase 7 acceptance: a 4-device bot game to the end including the lockstep round 9, drop/rejoin with a move sent while offline, a second device replacing the first, host restart from the store; every client's actions must equal `legalActions` before each move, and no client may ever see another player's unplaced draw), `runtime.test.ts` (lobby rules, rejections, acks, lockstep ticks, backoff, timeouts, persistence including IndexedDB through `fake-indexeddb`), `transports.test.ts` (all transports, Trystero with a fake `joinRoom`).
+- `@brew/net` tests may import `@brew/content` and `@brew/bots` (declared as devDependencies; runtime code may not). `scripts/check-boundaries.mjs` enforces this.
 
 ## 6. Web app
 
@@ -224,5 +248,7 @@ Exact versions are pinned in the `package.json` files (`.npmrc` sets `save-exact
 | fast-check | 5.0.1 (Phase 2; `import * as fc`, and `await fc.assert`) |
 | @vitest/coverage-v8 | 5.1.2 (Phase 2) |
 | tsx | 4.23.16 (Phase 6; runs `pnpm sim`) |
+| @trystero-p2p/nostr, @trystero-p2p/mqtt | 0.27.0 (Phase 7; Trystero split into per-strategy packages in 0.27) |
+| fake-indexeddb | 6.2.9 (Phase 7, tests only) |
 
 **GitHub Actions** (latest majors at bootstrap): `actions/checkout@v7`, `pnpm/action-setup@v6`, `actions/setup-node@v7`, `actions/configure-pages@v6`, `actions/upload-pages-artifact@v5`, `actions/deploy-pages@v5`.

@@ -9,7 +9,7 @@
 import type { ChipColor, ChipValue } from "./domain";
 import type { HouseRules } from "./houseRules";
 import type { ContentRegistry } from "./registry";
-import type { BoardSide, GameOptions, GameState, Json, PlayerId, Prompt } from "./types";
+import type { BoardSide, GameEvent, GameOptions, GameState, Json, PlayerId, Prompt } from "./types";
 
 export interface ChipView {
   readonly id: string;
@@ -162,4 +162,19 @@ export function viewFor(
     players,
     you,
   };
+}
+
+/**
+ * Events as `viewer` may see them (PLAN.md §6.3: views and events are sent per
+ * player). Other players' draws stay hidden unless the chip was placed in the
+ * same batch (a placed chip is public anyway): look-ahead draws (blue set 1,
+ * F01, F09, F22) must not reveal what someone else saw.
+ */
+export function eventsFor(
+  events: readonly GameEvent[],
+  viewer: PlayerId | "spectator",
+): GameEvent[] {
+  const placed = new Set<string>();
+  for (const e of events) if (e.type === "chipPlaced") placed.add(e.chip);
+  return events.filter((e) => e.type !== "chipDrawn" || e.player === viewer || placed.has(e.chip));
 }

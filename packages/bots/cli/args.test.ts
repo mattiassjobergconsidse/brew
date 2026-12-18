@@ -12,6 +12,7 @@ describe("pnpm sim options", () => {
       houseRules: "default",
       bots: [...BOT_KINDS],
       players: [2, 3, 4],
+      budget: false,
       help: false,
     });
   });
@@ -33,6 +34,7 @@ describe("pnpm sim options", () => {
         "bold,random",
         "--players",
         "2,4",
+        "--budget",
         "-h",
       ]),
     ).toEqual({
@@ -43,6 +45,7 @@ describe("pnpm sim options", () => {
       houseRules: "random",
       bots: ["bold", "random"],
       players: [2, 4],
+      budget: true,
       help: true,
     });
     expect(parseArgs(["--help"]).help).toBe(true);

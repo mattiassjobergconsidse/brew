@@ -2,10 +2,18 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
+/**
+ * Build ID for the network handshake (PLAN.md §6.3): a client from another
+ * build is turned away with "version" and asked to reload. CI builds use the
+ * commit; a local dev server gets one ID per start.
+ */
+const build = process.env["GITHUB_SHA"]?.slice(0, 12) ?? `dev-${Date.now().toString(36)}`;
+
 // The site is served from https://mattiassjobergconsidse.github.io/brew/
 export default defineConfig({
   base: "/brew/",
   plugins: [react(), tailwindcss()],
+  define: { __BRYGD_BUILD__: JSON.stringify(build) },
   server: { port: 5173 },
   preview: { port: 4173 },
 });

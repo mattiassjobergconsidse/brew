@@ -207,7 +207,7 @@ describe("report", () => {
     expect(text).toContain("Games: 3 (finished 3)");
     expect(text).toContain("Invariant violations: 0 ✔");
     expect(text).toMatch(/Explosion rate: \d+\.\d %/);
-    expect(text).toContain("applyAction: median 0.500 ms");
+    expect(text).toContain("applyAction: median 0.500 ms (budget 1 ms)");
     expect(text).toMatch(/Fuzz: \d+ junk actions/);
     expect(text).toContain("Game (engine + bots): median");
 

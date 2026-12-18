@@ -4,8 +4,22 @@
     "rootDir": "src",
     "outDir": "dist-types",
     "tsBuildInfoFile": "dist-types/.tsbuildinfo",
-    "types": []
+    "types": [],
+    "lib": ["ES2023", "DOM"]
   },
   "include": ["src"],
-  "references": [{ "path": "../engine" }, { "path": "../protocol" }]
+  "references": [
+    {
+      "path": "../engine"
+    },
+    {
+      "path": "../protocol"
+    },
+    {
+      "path": "../content"
+    },
+    {
+      "path": "../bots"
+    }
+  ]
 }

@@ -1,0 +1,298 @@
+/**
+ * ClientRuntime (PLAN.md §6, Phase 7): one per player device, including the
+ * host's own UI (over the loopback). It finds the host, keeps the latest
+ * lobby and game view, sends the player's moves and reconnects on its own.
+ *
+ * - **Handshake:** "hello" to every peer that appears (only the host answers),
+ *   repeated with backoff until a "welcome" (or a "reject") arrives.
+ * - **Intents** get increasing sequence numbers and stay pending until acked;
+ *   after a reconnect the pending ones are sent again (the host answers a
+ *   retry with its original ack, so nothing is applied twice).
+ * - **Lockstep:** a commit action becomes a `lockstep` message for the view's
+ *   round and tick.
+ * - **Liveness:** a ping every few seconds; no word from the host for
+ *   `hostTimeoutMs` (or the host's peer leaving) means "reconnecting".
+ */
+import type {
+  Action,
+  ActionDescriptor,
+  EngineError,
+  GameEvent,
+  PlayerColor,
+  PlayerId,
+  PlayerView,
+} from "@brew/engine";
+import {
+  type HostMessage,
+  type LobbyChange,
+  type LobbyView,
+  PROTOCOL_VERSION,
+  parseHostMessage,
+  type RejectReason,
+} from "@brew/protocol";
+import { realTimers, type Timers } from "./timers";
+import { Emitter, type PeerId, type Transport, type Unsubscribe } from "./transport";
+
+export type ConnectionStatus = "connecting" | "connected" | "reconnecting" | "rejected" | "closed";
+
+export interface ClientOptions {
+  readonly transport: Transport;
+  /** The device's secret token (kept in localStorage by the app). */
+  readonly playerToken: string;
+  readonly name: string;
+  readonly color?: PlayerColor;
+  readonly build: string;
+  readonly timers?: Timers;
+  /** Default 3 s. */
+  readonly pingIntervalMs?: number;
+  /** Default 12 s. */
+  readonly hostTimeoutMs?: number;
+  /** Hello retry backoff: first delay and cap (default 500 ms → 8 s). */
+  readonly retryMs?: { readonly first: number; readonly max: number };
+}
+
+export interface IntentResult {
+  readonly ok: boolean;
+  readonly error?: EngineError;
+}
+
+/** Everything a UI shows; replaced (not mutated) on every change. */
+export interface ClientSnapshot {
+  readonly status: ConnectionStatus;
+  readonly rejectReason: RejectReason | null;
+  readonly seat: PlayerId | null;
+  readonly lobby: LobbyView | null;
+  readonly view: PlayerView | null;
+  readonly version: number;
+  /** What this player may do now. */
+  readonly actions: readonly ActionDescriptor[];
+  /** The events of the last state change (for animations). */
+  readonly events: readonly GameEvent[];
+  /** Intents sent but not yet acknowledged. */
+  readonly pending: number;
+}
+
+interface Pending {
+  readonly seq: number;
+  readonly action: Action;
+  readonly resolve: (r: IntentResult) => void;
+}
+
+export class ClientRuntime {
+  private snap: ClientSnapshot = {
+    status: "connecting",
+    rejectReason: null,
+    seat: null,
+    lobby: null,
+    view: null,
+    version: 0,
+    actions: [],
+    events: [],
+    pending: 0,
+  };
+  private host: PeerId | null = null;
+  private seq = 0;
+  private readonly pending = new Map<number, Pending>();
+  private readonly lockstepWaiters: ((r: IntentResult) => void)[] = [];
+  private readonly changed = new Emitter<[ClientSnapshot]>();
+  private readonly unsubs: Unsubscribe[];
+  private readonly timers: Timers;
+  private retryTimer: unknown = null;
+  private retryDelay: number;
+  private readonly pingTimer: unknown;
+  private lastHeard = 0;
+
+  constructor(private readonly options: ClientOptions) {
+    this.timers = options.timers ?? realTimers;
+    this.retryDelay = options.retryMs?.first ?? 500;
+    const t = options.transport;
+    this.unsubs = [
+      t.onMessage((peer, data) => this.onMessage(peer, data)),
+      t.onPeerJoin((peer) => {
+        if (!this.host && this.active()) this.hello(peer);
+      }),
+      t.onPeerLeave((peer) => {
+        if (peer === this.host) this.lostHost();
+      }),
+    ];
+    this.pingTimer = this.timers.setInterval(() => this.tick(), options.pingIntervalMs ?? 3000);
+    this.helloAll();
+  }
+
+  // ── Public API ──────────────────────────────────────────────────────────────
+
+  get snapshot(): ClientSnapshot {
+    return this.snap;
+  }
+
+  subscribe(listener: (s: ClientSnapshot) => void): Unsubscribe {
+    return this.changed.on(listener);
+  }
+
+  /**
+   * Send a move. The player is filled in with this seat. Resolves with the
+   * host's answer (for a lockstep commit: when the next view arrives).
+   */
+  act(action: Action): Promise<IntentResult> {
+    const seat = this.snap.seat;
+    if (!seat) return Promise.resolve(notAllowed("not seated yet"));
+    const mine = { ...action, player: seat } as Action;
+    if (mine.type === "commit") return this.commitLockstep(mine.payload);
+    const seq = ++this.seq;
+    return new Promise((resolve) => {
+      this.pending.set(seq, { seq, action: mine, resolve });
+      this.update({ pending: this.pending.size });
+      this.sendToHost({ t: "intent", seq, action: mine });
+    });
+  }
+
+  lobbyChange(change: LobbyChange): void {
+    this.sendToHost({ t: "lobby", change });
+  }
+
+  close(): void {
+    if (this.snap.status === "closed") return;
+    this.stopRetry();
+    this.timers.clearInterval(this.pingTimer);
+    for (const u of this.unsubs) u();
+    for (const p of this.pending.values()) p.resolve(notAllowed("closed"));
+    this.pending.clear();
+    this.flushLockstep(notAllowed("closed"));
+    this.update({ status: "closed", pending: 0 });
+    this.changed.clear();
+  }
+
+  // ── Internals ───────────────────────────────────────────────────────────────
+
+  private active(): boolean {
+    return this.snap.status !== "rejected" && this.snap.status !== "closed";
+  }
+
+  private commitLockstep(payload: unknown): Promise<IntentResult> {
+    const view = this.snap.view;
+    if (!view?.step || (payload !== "draw" && payload !== "stop"))
+      return Promise.resolve(notAllowed("no draw-or-stop choice now"));
+    this.sendToHost({ t: "lockstep", round: view.round, tick: view.step.tick, choice: payload });
+    return new Promise((resolve) => this.lockstepWaiters.push(resolve));
+  }
+
+  private flushLockstep(result: IntentResult): void {
+    for (const w of this.lockstepWaiters.splice(0)) w(result);
+  }
+
+  private hello(peer: PeerId): void {
+    const o = this.options;
+    this.options.transport.send(peer, {
+      t: "hello",
+      protocol: PROTOCOL_VERSION,
+      build: o.build,
+      playerToken: o.playerToken,
+      name: o.name,
+      ...(o.color ? { color: o.color } : {}),
+    });
+  }
+
+  /** Say hello to everyone, and again later with backoff until someone answers. */
+  private helloAll(): void {
+    if (!this.active() || this.host) return;
+    for (const peer of this.options.transport.peers()) this.hello(peer);
+    this.retryTimer = this.timers.setTimeout(() => {
+      this.retryTimer = null;
+      this.retryDelay = Math.min(this.retryDelay * 2, this.options.retryMs?.max ?? 8000);
+      this.helloAll();
+    }, this.retryDelay);
+  }
+
+  private stopRetry(): void {
+    if (this.retryTimer !== null) this.timers.clearTimeout(this.retryTimer);
+    this.retryTimer = null;
+  }
+
+  private lostHost(): void {
+    this.host = null;
+    if (!this.active()) return;
+    this.update({ status: "reconnecting" });
+    this.retryDelay = this.options.retryMs?.first ?? 500;
+    this.stopRetry();
+    this.helloAll();
+  }
+
+  private tick(): void {
+    if (!this.host) return;
+    if (this.timers.now() - this.lastHeard > (this.options.hostTimeoutMs ?? 12_000)) {
+      this.lostHost();
+      return;
+    }
+    this.sendToHost({ t: "ping", ts: this.timers.now() });
+  }
+
+  private sendToHost(message: unknown): void {
+    if (this.host) this.options.transport.send(this.host, message);
+  }
+
+  private onMessage(peer: PeerId, data: unknown): void {
+    if (!this.active()) return;
+    const msg = parseHostMessage(data);
+    if (!msg) return;
+    if (msg.t === "welcome") {
+      this.onWelcome(peer, msg);
+      return;
+    }
+    if (msg.t === "reject") {
+      if (this.host && peer !== this.host) return;
+      this.stopRetry();
+      this.update({ status: "rejected", rejectReason: msg.reason });
+      return;
+    }
+    if (peer !== this.host) return; // Only the host's word counts.
+    this.lastHeard = this.timers.now();
+    switch (msg.t) {
+      case "lobby":
+        this.update({ lobby: msg.lobby });
+        return;
+      case "state":
+        this.onState(msg);
+        return;
+      case "ack": {
+        const p = this.pending.get(msg.seq);
+        if (!p) return;
+        this.pending.delete(msg.seq);
+        this.update({ pending: this.pending.size });
+        p.resolve(
+          msg.ok ? { ok: true } : { ok: false, ...(msg.error ? { error: msg.error } : {}) },
+        );
+        return;
+      }
+      case "pong":
+        return;
+    }
+  }
+
+  private onWelcome(peer: PeerId, msg: HostMessage & { t: "welcome" }): void {
+    this.host = peer;
+    this.lastHeard = this.timers.now();
+    this.stopRetry();
+    this.retryDelay = this.options.retryMs?.first ?? 500;
+    // Carry on numbering after the host's last seen intent (this device may have reloaded).
+    this.seq = Math.max(this.seq, msg.lastSeq);
+    this.update({ status: "connected", rejectReason: null, seat: msg.seat, lobby: msg.lobby });
+    // Re-send what wasn't acknowledged; the host answers retries with the original ack.
+    for (const p of [...this.pending.values()].sort((a, b) => a.seq - b.seq))
+      this.sendToHost({ t: "intent", seq: p.seq, action: p.action });
+  }
+
+  private onState(msg: HostMessage & { t: "state" }): void {
+    if (msg.version <= this.snap.version && this.snap.view !== null) return; // Stale.
+    this.update({ view: msg.view, version: msg.version, actions: msg.actions, events: msg.events });
+    this.flushLockstep({ ok: true });
+  }
+
+  private update(patch: Partial<ClientSnapshot>): void {
+    this.snap = { ...this.snap, ...patch };
+    this.changed.emit(this.snap);
+  }
+}
+
+function notAllowed(message: string): IntentResult {
+  return { ok: false, error: { code: "ACTION_NOT_ALLOWED", message } };
+}
