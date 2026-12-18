@@ -1,0 +1,12 @@
+{
+  "files": [],
+  "references": [
+    { "path": "packages/engine" },
+    { "path": "packages/content" },
+    { "path": "packages/bots" },
+    { "path": "packages/protocol" },
+    { "path": "packages/net" },
+    { "path": "apps/web/tsconfig.app.json" },
+    { "path": "apps/web/tsconfig.node.json" }
+  ]
+}

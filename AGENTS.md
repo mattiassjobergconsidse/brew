@@ -1,0 +1,100 @@
+# AGENTS.md — how to work in this repo
+
+Read this before changing anything. Then follow the **Agent session protocol** in `PLAN.md` §9.
+
+## 1. Read first (every session)
+
+1. `PLAN.md`: the phase list. Do the lowest-numbered phase that is not done and whose dependencies are done.
+2. `docs/ARCHITECTURE.md`: how the system fits together (keep it current).
+3. The last ~5 entries of `docs/PROGRESS.md`: what the previous session did and left for you.
+4. `docs/rules/RULES_SPEC.md`: **the** game rules and data tables (rule IDs `R-…`). `docs/rules/OPEN_QUESTIONS.md` holds the house-rule options and their defaults.
+5. `docs/design/STYLE_GUIDE.md`: the binding visual direction, before any UI work.
+
+## 2. Commands
+
+All commands run from the repo root.
+
+| Command | What it does |
+|---|---|
+| `pnpm install` | Install everything (first time and after pulling) |
+| `pnpm dev` | Dev server at http://localhost:5173/brew/ |
+| `pnpm --filter @brew/web dev:lan` | Same, reachable from phones on your Wi-Fi (`http://<your-PC-IP>:5173/brew/`) |
+| `pnpm check` | **Must pass before you finish:** lint + typecheck + purity + boundaries + repo hygiene + unit tests |
+| `pnpm test` / `pnpm test:watch` | Unit tests (Vitest) only |
+| `pnpm format` | Auto-fix formatting and import order (Biome) |
+| `pnpm build` | Production build into `apps/web/dist` |
+| `pnpm preview` | Serve the production build at http://localhost:4173/brew/ |
+| `pnpm e2e` | Playwright smoke tests (builds first). One-time setup: `pnpm --filter @brew/web exec playwright install chromium` |
+
+## 3. Windows dev setup (owner's machine)
+
+- **Node.js ≥ 22** (the owner uses Node 26 from a zip in `C:\Development\node-v26.15.1-win-x64`, on PATH; CI uses the version in `.nvmrc`).
+- **pnpm 10.28.0:** `npm install -g pnpm@10.28.0`. Node 25+ no longer ships corepack, so don't rely on `corepack enable`.
+- **PowerShell script policy:** run `Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned` once. If Node came from a downloaded zip, also unblock it: `Get-ChildItem <node folder> -Recurse | Unblock-File`. Without these, `npm`/`pnpm` fail with "running scripts is disabled".
+- **Git** is PortableGit at `C:\PortableGit\bin`. If `git` isn't found in PowerShell, add that folder to the user PATH.
+- WAMP is **not** needed; Vite serves the app. The project lives in `C:\wamp64\www\brew` only for convenience.
+- Line endings are LF everywhere (`.gitattributes`, `.editorconfig`). Set `git config core.autocrlf false` in this repo.
+
+## 4. Repository layout and dependency rule
+
+```
+packages/engine    pure game engine (state, reducer, RNG, plugin API)
+packages/content   content packs: base/, later herb-witches/, alchemists/
+packages/bots      AI players
+packages/protocol  network message schemas, PlayerView
+packages/net       transports, HostRuntime, ClientRuntime
+apps/web           React app (UI, PWA)
+scripts/           repo check scripts (plain Node, cross-platform)
+```
+
+Allowed internal dependencies (enforced by `pnpm check:boundaries`):
+
+| Package | May import |
+|---|---|
+| `@brew/engine` | nothing internal |
+| `@brew/content` | engine |
+| `@brew/bots` | engine, content |
+| `@brew/protocol` | engine |
+| `@brew/net` | engine, protocol |
+| `@brew/web` | engine, content, protocol, net, bots |
+
+- Import other packages by name (`@brew/engine`), never by relative path.
+- Declare every internal dependency in that package's `package.json` as `"workspace:*"`, plus a matching `references` entry in its `tsconfig.json`.
+- Internal packages export TypeScript source directly (`"exports": { ".": "./src/index.ts" }`); there is no per-package build step.
+
+## 5. Purity rules (engine and content)
+
+`packages/engine` and `packages/content` must be **pure and deterministic**. `pnpm check:purity` fails on:
+- `Math.random`, `crypto.getRandomValues`, `crypto.randomUUID`: use the seeded RNG stored in game state;
+- `Date.now`, `new Date`, `performance.now`: no clocks;
+- `window`, `document`, `localStorage`, `indexedDB`, `fetch(`: no DOM or I/O.
+
+Also, by design (code review, not a script):
+- Game state is plain JSON: no classes, Maps, Sets or functions inside state.
+- Effects never mutate state directly; they use the effect-context mutators (`PLAN.md` §5.4).
+- Every ambiguous rule reads its `GameOptions.houseRules` key. Never hard-code a house-rule default.
+
+## 6. Coding conventions
+
+- **TypeScript strict** with `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes` (`tsconfig.base.json`). No `any`; use `unknown` and narrow.
+- **Formatting and lint:** Biome (`biome.json`): 2-space indent, LF, 100 columns, double quotes. Run `pnpm format` before committing. Markdown is not formatted by Biome; keep docs tidy by hand.
+- **Tests** live next to code as `*.test.ts`. Name rule tests after their rule ID, e.g. `it("R-BREW-4: explodes when whites exceed the threshold", …)`.
+- **UI strings:** Swedish is the default language. From Phase 8 on, all strings go through the i18n dictionaries (sv + en). Never hard-code new user-facing text after that.
+- **Styling:** use the design tokens (`apps/web/src/theme/tokens.css`) via Tailwind utilities (`bg-wood-900`, `text-gold-400`, `font-display`, …). No raw hex colours in components.
+- **Art:** components render through the active **art pack** (STYLE_GUIDE §2). Game code never imports SVG or image assets directly; a richer illustrated pack replaces the basic one later.
+- **Commits:** small, conventional (`feat(engine): …`, `fix(web): …`, `docs: …`, `chore: …`).
+
+## 7. How to add a content pack (from Phase 2 on)
+
+1. Create `packages/content/src/<pack-id>/` exporting a `ContentPack` (`PLAN.md` §5.4).
+2. Put data tables in `data/*.ts`, transcribed from that pack's RULES_SPEC addendum (our own words only).
+3. Register effects by `(color, book)` ID; a hook returns `done` or a `Prompt`.
+4. Add ≥1 test per content ID, plus a simulation run (Phase 6 runner).
+5. Export the pack from `packages/content/src/index.ts`.
+
+## 8. Hard rules
+
+- **Never commit `docs/images/`.** They are the owner's photos of the copyrighted physical game. `pnpm check:repo` and CI enforce it.
+- Never paste rulebook text or publisher art into the repo, and never use the published game's name or logo in the app.
+- Never commit secrets (TURN credentials and the like go in GitHub secrets or local `.env` files, which are gitignored).
+- Don't change earlier phases' acceptance criteria. Propose changes in `PLAN.md` §12.

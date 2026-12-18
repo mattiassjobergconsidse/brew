@@ -1,0 +1,55 @@
+# PROGRESS.md — session log (append-only, newest at the bottom)
+
+Each session adds one entry: date, phase, what was done, deviations from the plan, known issues, tips for the next agent.
+
+---
+
+## 2026-12-16 → 2026-12-17 — Planning (before Phase 0)
+
+- Wrote `PLAN.md`: architecture (browser-tab host + WebRTC P2P on GitHub Pages), tech stack, engine and network design, phases 0–19.
+- Verified every rule and data table against the owner's physical Swedish copy (photos in the gitignored `docs/images/`):
+  - all 16 recipe-book sides, the bonus die, 4 cauldron boards, the score track, 24 fortune cards, the chips;
+  - results in `docs/rules/RULES_SPEC.md`.
+- Rule ambiguities were researched against official and community sources. The owner accepted all defaults and made them customisable house rules (`docs/rules/OPEN_QUESTIONS.md`).
+- Visual direction set and approved: `docs/design/STYLE_GUIDE.md` + `style-board.html`.
+- Repo created (`mattiassjobergconsidse/brew`, branch `main`). GitHub Pages source = GitHub Actions.
+
+## 2026-12-18 — Phase 0 (bootstrap, tooling, CI/CD, deploy skeleton)
+
+**Done**
+- pnpm workspace with `packages/{engine,content,bots,protocol,net}` and `apps/web`. Each package has a placeholder export and a test.
+- TypeScript 7 strict (`tsconfig.base.json`), project references, root `tsc -b`.
+- Biome (lint + format; Markdown excluded), `.editorconfig` (LF).
+- Repo check scripts (all three verified to fail when violated):
+  - `scripts/check-engine-purity.mjs`;
+  - `check-boundaries.mjs` (package.json deps **and** imports, including side-effect imports);
+  - `check-repo.mjs` (`docs/images/` never tracked).
+- Vitest root config with `packages` and `web` projects. 11 tests, including the hash router.
+- `apps/web`:
+  - Vite 8 + React 19 + Tailwind 4, `base: '/brew/'`;
+  - design tokens from STYLE_GUIDE §3 mapped into Tailwind;
+  - self-hosted fonts;
+  - hash router (`#/`, `#/join`, `#/game`, `#/gallery`);
+  - styled placeholder home page;
+  - a `#/gallery` page showing fonts and the colour tokens.
+- Playwright smoke tests (phone + desktop) against `vite preview`; 4 passing locally.
+- GitHub Actions: `ci.yml` (PRs and non-main branches) and `deploy.yml` (main → check, build, deploy to Pages).
+- `AGENTS.md` (+ `CLAUDE.md` pointer), `docs/ARCHITECTURE.md` with pinned versions, `docs/adr/0001-browser-host-p2p.md`.
+- Owner request recorded: the art will later move to a more lifelike, cartoonish illustrated style.
+  - STYLE_GUIDE §2 now requires **swappable art packs**.
+  - PLAN Phase 9 has an art-pack architecture task.
+  - New **Phase 19** covers the illustrated art upgrade.
+
+**Deviations / notes**
+- Tool majors are newer than the plan assumed: TypeScript 7 (native compiler), Vite 8, Vitest 5, Biome 2.6. All verified working together.
+- Biome 2.6 formats Markdown. It is excluded on purpose (`!**/*.md`), because it would rewrite PLAN.md tables and numbering.
+- Biome's `useLiteralKeys` rule is off: it conflicts with TS `noPropertyAccessFromIndexSignature` (`process.env["CI"]`).
+- The purity check also bans `new Date`, `performance.now`, `crypto.*` randomness, `localStorage`, `indexedDB` and `fetch(`, beyond the four APIs the plan lists.
+- E2E is not in CI yet (Phase 14 wires it in). `playwright.config.ts` honours `PW_CHROMIUM_EXECUTABLE` for environments without the Playwright browser download.
+- Verified in a Linux sandbox on Node 22. CI and the owner use Node 24 (`.nvmrc`).
+
+**Open for the owner**
+- Run `pnpm install` and `pnpm check` once on Windows to confirm (acceptance criterion: "green locally on Windows").
+- After the first push to `main`, check that the **Deploy to GitHub Pages** workflow succeeds and that the site shows the placeholder.
+
+**Next:** Phase 1, encoding the RULES_SPEC tables as typed data plus the house-rule schema. Phase 2 (engine core) can run in parallel.

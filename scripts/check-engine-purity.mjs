@@ -1,0 +1,30 @@
+// The engine and content packs must be pure and deterministic (PLAN.md §5.1).
+// Randomness goes through the seeded RNG in game state; time and the DOM are off limits.
+import { join } from "node:path";
+import { fail, listFiles, ROOT, read, rel, stripComments } from "./lib.mjs";
+
+const PURE_DIRS = ["packages/engine/src", "packages/content/src"];
+const BANNED = [
+  { re: /\bMath\.random\b/, why: "use the seeded RNG in game state" },
+  { re: /\bDate\.now\b/, why: "no clocks in the engine" },
+  { re: /\bnew Date\b/, why: "no clocks in the engine" },
+  { re: /\bperformance\.now\b/, why: "no clocks in the engine" },
+  { re: /\bcrypto\.(getRandomValues|randomUUID)\b/, why: "use the seeded RNG in game state" },
+  { re: /\bwindow\b/, why: "no DOM in the engine" },
+  { re: /\bdocument\b/, why: "no DOM in the engine" },
+  { re: /\blocalStorage\b|\bindexedDB\b|\bfetch\s*\(/, why: "no I/O in the engine" },
+];
+
+const problems = [];
+for (const dir of PURE_DIRS) {
+  for (const file of listFiles(join(ROOT, dir), /\.(ts|tsx|js|mjs)$/)) {
+    const lines = stripComments(read(file)).split("\n");
+    lines.forEach((line, i) => {
+      for (const { re, why } of BANNED) {
+        if (re.test(line)) problems.push(`${rel(file)}:${i + 1} matches ${re} (${why})`);
+      }
+    });
+  }
+}
+if (problems.length) fail("Engine purity check failed", problems);
+console.log("✔ Engine purity: no banned APIs in packages/engine or packages/content");

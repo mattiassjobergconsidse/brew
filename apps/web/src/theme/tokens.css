@@ -1,0 +1,58 @@
+/*
+ * Design tokens — the single source of truth for colours and fonts.
+ * Values come from docs/design/STYLE_GUIDE.md §3–§4 (approved style board).
+ * Change them here, never inline in components.
+ */
+:root {
+  /* Surroundings */
+  --wood-900: #3b2516;
+  --wood-700: #6b4428;
+  --wood-500: #9e744a;
+  --parch-100: #f6ecd6;
+  --parch-200: #ead8b4;
+  --parch-300: #d2bb98;
+  --ink-900: #3a2a1c;
+  --ink-600: #6b5640;
+  --gold-300: #f5cf7a;
+  --gold-400: #ecb254;
+  --gold-600: #b8862b;
+  --gold-800: #7a5514;
+
+  /* Cauldron */
+  --broth-100: #e3f1ea;
+  --broth-300: #a9d3c2;
+  --broth-500: #6fae98;
+  --broth-700: #3f7f6c;
+  --broth-900: #244c41;
+
+  /* Rewards */
+  --ruby: #c8102e;
+  --ruby-hi: #ff6b7d;
+
+  /* Ingredient chips */
+  --chip-white: #e9eef0;
+  --chip-orange: #e07b2a;
+  --chip-green: #4f9a4a;
+  --chip-blue: #4a86b8;
+  --chip-red: #d0333a;
+  --chip-yellow: #e8c63a;
+  --chip-purple: #a24d9a;
+  --chip-black: #2f2935;
+
+  /* Players */
+  --p-yellow: #e2b324;
+  --p-blue: #2c4fa8;
+  --p-green: #2f8a46;
+  --p-red: #c0262b;
+
+  /* Fortune card families */
+  --fort-before: #8a5bc0;
+  --fort-before-bg: #eadcf7;
+  --fort-during: #3f93cf;
+  --fort-during-bg: #dcecf7;
+
+  /* Typography */
+  --font-display: "Fondamento", "Georgia", serif;
+  --font-body: "Alegreya", "Georgia", serif;
+  --font-ui: "Alegreya Sans", "Segoe UI", system-ui, sans-serif;
+}

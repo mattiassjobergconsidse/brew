@@ -351,24 +351,24 @@ The owner's copy is the **Swedish edition "Kvacksalvare"**. These facts were ver
 ## 10. Phases
 
 ### Phase 0 — Bootstrap, tooling, CI/CD, deploy skeleton
-**Status:** ⬜ Ready to start · **Depends on:** — · Repo and Pages are set up by the owner. Git on the dev machine is PortableGit (`C:\PortableGit\bin`, may need adding to PATH). The game title stays the codename "Brygd".
+**Status:** 🟡 Implemented 2026-12-18; waiting for the owner to confirm `pnpm check` on Windows and the first Pages deploy · **Depends on:** — · Repo and Pages are set up by the owner. Git on the dev machine is PortableGit (`C:\PortableGit\bin`, may need adding to PATH). The game title stays the codename "Brygd".
 
 - [x] Repo exists (`github.com/mattiassjobergconsidse/brew`, branch `main`) with `.gitignore` (excludes `docs/images/`) and `.gitattributes` (LF line endings everywhere). Keep both; extend `.gitignore` as needed
-- [ ] Biome/editor config must use LF (`.editorconfig` with `end_of_line = lf`)
-- [ ] Verify with `git status` that **nothing under `docs/images/` is tracked**; add a CI check that fails if any file under `docs/images/` is ever committed
-- [ ] Init pnpm workspace with `packages/{engine,content,bots,protocol,net}` and `apps/web` (empty but buildable)
-- [ ] Shared `tsconfig.base.json` (strict flags from §3); per-package tsconfigs with project references
-- [ ] Biome config; script `check:engine-purity` that fails on `Math.random`, `Date.now`, `window`, `document` in `packages/engine` and `packages/content`
-- [ ] Dependency-boundary check per §4
-- [ ] Vitest workspace config; one trivial test per package
-- [ ] Vite + React + Tailwind in `apps/web` with `base: '/brew/'` (site URL: `https://mattiassjobergconsidse.github.io/brew/`; Pages source is already set to **GitHub Actions**, so use `actions/upload-pages-artifact` + `actions/deploy-pages`, not the Jekyll/static templates); hash-based routing placeholder (`#/`, `#/join`, `#/game`, `#/gallery`)
-- [ ] `apps/web/src/theme/tokens.css` with **all tokens from STYLE_GUIDE §3** and the Tailwind theme mapped to them; fonts via `@fontsource/fondamento`, `@fontsource/alegreya`, `@fontsource/alegreya-sans`
-- [ ] Placeholder home page styled per the style board (wood background, parchment panel, gold "Brygd" title), as a smoke test of tokens and fonts
-- [ ] Root scripts: `dev`, `build`, `test`, `lint`, `typecheck`, `check` (all of them), `e2e`
-- [ ] GitHub Actions: `ci.yml` (on PR: install, check, build) and `deploy.yml` (on `main`: build + deploy to Pages)
-- [ ] Create `AGENTS.md` (commands, conventions, purity rules, how to add a content pack, "read RULES_SPEC + STYLE_GUIDE first"), `docs/ARCHITECTURE.md` (initial; copy the essentials of §§2–6 and 9b), `docs/PROGRESS.md`, `docs/adr/0001-browser-host-p2p.md`
-- [ ] Record pinned tool versions in ARCHITECTURE.md
-- [ ] Document the Windows dev setup (Node LTS, corepack/pnpm, PowerShell commands) in AGENTS.md. WAMP is **not** needed: Vite's dev server serves the app. Note that phones on the LAN can reach `vite --host` for testing
+- [x] Biome/editor config must use LF (`.editorconfig` with `end_of_line = lf`)
+- [x] Verify that **nothing under `docs/images/` is tracked**; add a CI check that fails if any file under `docs/images/` is ever committed (`pnpm check:repo`)
+- [x] Init pnpm workspace with `packages/{engine,content,bots,protocol,net}` and `apps/web` (empty but buildable)
+- [x] Shared `tsconfig.base.json` (strict flags from §3); per-package tsconfigs with project references
+- [x] Biome config; script `check:engine-purity` that fails on `Math.random`, `Date.now`, `window`, `document` in `packages/engine` and `packages/content`
+- [x] Dependency-boundary check per §4
+- [x] Vitest workspace config; one trivial test per package
+- [x] Vite + React + Tailwind in `apps/web` with `base: '/brew/'` (site URL: `https://mattiassjobergconsidse.github.io/brew/`; Pages source is already set to **GitHub Actions**, so use `actions/upload-pages-artifact` + `actions/deploy-pages`, not the Jekyll/static templates); hash-based routing placeholder (`#/`, `#/join`, `#/game`, `#/gallery`)
+- [x] `apps/web/src/theme/tokens.css` with **all tokens from STYLE_GUIDE §3** and the Tailwind theme mapped to them; fonts via `@fontsource/fondamento`, `@fontsource/alegreya`, `@fontsource/alegreya-sans`
+- [x] Placeholder home page styled per the style board (wood background, parchment panel, gold "Brygd" title), as a smoke test of tokens and fonts
+- [x] Root scripts: `dev`, `build`, `test`, `lint`, `typecheck`, `check` (all of them), `e2e`
+- [x] GitHub Actions: `ci.yml` (on PR: install, check, build) and `deploy.yml` (on `main`: build + deploy to Pages)
+- [x] Create `AGENTS.md` (commands, conventions, purity rules, how to add a content pack, "read RULES_SPEC + STYLE_GUIDE first"), `docs/ARCHITECTURE.md` (initial; copy the essentials of §§2–6 and 9b), `docs/PROGRESS.md`, `docs/adr/0001-browser-host-p2p.md`
+- [x] Record pinned tool versions in ARCHITECTURE.md
+- [x] Document the Windows dev setup (Node LTS, corepack/pnpm, PowerShell commands) in AGENTS.md. WAMP is **not** needed: Vite's dev server serves the app. Note that phones on the LAN can reach `vite --host` for testing
 
 **Acceptance:** `pnpm check` and `pnpm build` are green locally (Windows) and in CI; the Pages URL shows the styled placeholder; a push to `main` redeploys; `docs/images/` is not in the repo.
 
@@ -503,6 +503,7 @@ The owner's copy is the **Swedish edition "Kvacksalvare"**. These facts were ver
 ### Phase 9 — Design system & assets (implements STYLE_GUIDE)
 **Status:** ⬜ · **Depends on:** 0, 1 · Style board ✅ approved by the owner 2026-12-17 (tone, palette, fonts, chip silhouettes per STYLE_GUIDE are fixed)
 
+- [ ] **Art-pack architecture** (STYLE_GUIDE §2): `ArtPack` interface + the default `basic` SVG pack; components render via the active pack, no direct asset imports in game code
 - [ ] `<Chip color value size>` generator: per-colour lobe silhouettes, original pictograms, numerals, ARIA labels (STYLE_GUIDE §5)
 - [ ] `<Cauldron>` generated from the track data (spiral, coin numbers, VP tags, ruby markers, ladle, player-colour rim; full and mini variants; scoring-bubble glow; white gauge)
 - [ ] `<TubeRack>` (variant), `<ScoreTrack>` (0–50, rat-tail markers from the data, seal lap), `<FortuneCard>` (violet/sky families), `<RecipeBook>` (prices + own-words effect summary, set bookmarks)
@@ -617,6 +618,19 @@ The owner's copy is the **Swedish edition "Kvacksalvare"**. These facts were ver
 - [ ] Simulation run including the pack; combined run with Herb Witches if the rules allow combining
 
 **Acceptance:** a full game with the pack plays end-to-end over the network.
+
+---
+
+### Phase 19 — Art upgrade: illustrated cartoon style
+**Status:** ⬜ · **Depends on:** 12 · **🧑 Needs:** the owner approves a new style board for the illustrated look
+
+- [ ] Produce an illustrated, more lifelike cartoon art pack (`apps/web/src/art/illustrated/`): chips, cauldron surface and rim, ladle, icons, card frames, backgrounds. Original art only (STYLE_GUIDE §1, IP rules §8)
+- [ ] The new style board (`docs/design/style-board-illustrated.html`) is approved by the owner before full production
+- [ ] Pack switch in settings (`basic` / `illustrated`); `basic` stays as the low-bandwidth / accessibility fallback
+- [ ] No game-logic or layout changes needed (if any are, fix the art-pack interface instead and record an ADR)
+- [ ] Performance: total art payload budget agreed with the owner; lazy-load per screen; mid-range Android stays smooth
+
+**Acceptance:** a full game looks right in both packs; the gallery shows every component in both.
 
 ---
 

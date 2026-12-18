@@ -1,0 +1,30 @@
+{
+  "name": "brygd",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @brew/web dev",
+    "build": "pnpm --filter @brew/web build",
+    "preview": "pnpm --filter @brew/web preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "typecheck": "tsc -b",
+    "check:purity": "node scripts/check-engine-purity.mjs",
+    "check:boundaries": "node scripts/check-boundaries.mjs",
+    "check:repo": "node scripts/check-repo.mjs",
+    "check": "pnpm run lint && pnpm run typecheck && pnpm run check:purity && pnpm run check:boundaries && pnpm run check:repo && pnpm run test",
+    "e2e": "pnpm --filter @brew/web e2e"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11",
+    "@types/node": "26.6.12",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
+  }
+}

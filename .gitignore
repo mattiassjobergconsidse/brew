@@ -3,5 +3,11 @@ docs/images/
 
 node_modules/
 dist/
+dist-types/
 coverage/
+playwright-report/
+test-results/
 .env*
+*.tsbuildinfo
+.DS_Store
+Thumbs.db

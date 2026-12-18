@@ -28,6 +28,12 @@ Don't:
 
 ## 2. Art technique (what agents can actually produce)
 
+> **Planned upgrade (owner, 2026-12-18):** the first art pass (SVG, simple shapes) is deliberately basic. A later phase will move to a **more lifelike, cartoonish illustrated style**, closer in richness to the physical game but still our own art. Every visual component must therefore be **art-swappable**:
+> - Each component (`<Chip>`, `<Cauldron>`, icons, cards, backgrounds) takes data props only and renders through an **art pack** (`apps/web/src/art/<pack>/`).
+> - Game code never imports SVG paths or image files directly; it asks the active art pack.
+> - Art packs may be pure SVG (the default `basic` pack) or raster/illustrated (PNG/WebP sprites, layered images) without any change to game or layout code.
+> - Layout uses fixed logical sizes and anchor points (e.g. the chip centre, the numeral position, the bubble centres from the track data), so new art drops into the same slots.
+
 - **SVG-first**, flat-shaded vector with one highlight and one shadow tone per shape.
 - 1.2–2 px ink outlines in `--ink-900`.
 - Paper and wood texture comes from SVG `feTurbulence` noise overlays (opacity ≤ 0.35), not bitmaps.
