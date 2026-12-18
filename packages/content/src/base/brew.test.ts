@@ -8,6 +8,7 @@ import {
   edit,
   finishRound,
   newGame,
+  pastBrewing,
   reject,
   setBag,
   stepAction,
@@ -117,9 +118,8 @@ describe("brewing (R-BREW)", () => {
     s = brew(s, "bo", ["orange-1"]);
     const { state, events } = stop(s, "bo");
     expect(events).toContainEqual({ type: "stepCompleted", step: "brew" });
-    // Phase 3 has no evaluation yet: the round ends and round 2 brews.
-    expect(state.round).toBe(2);
-    expect(state.step?.id).toBe("brew");
+    // On to evaluation.
+    expect(pastBrewing(state, 1)).toBe(true);
   });
 
   it("R-BREW-END: chips past the last bubble land on it", () => {

@@ -183,7 +183,7 @@ Spiral geometry (for the UI): 4 rings from the centre.
 
 The steps are printed left to right on the score board as A–F. "In turn order" means starting with the start player and going clockwise.
 
-- **R-EVAL-0** Each player's scoring bubble is fixed when evaluation starts. Green set 3 can still move the last chip (⚠ OQ-11).
+- **R-EVAL-0** Each player's scoring bubble is fixed when evaluation starts. (⚠ OQ-26: an empty pot scores from the bubble after its start position.) Green set 3 can still move the last chip (⚠ OQ-11).
 - **R-EVAL-A Bonus die:**
   - Among players whose pot did **not** explode, the one with the **furthest** scoring bubble rolls. "Furthest" means highest index; equal printed numbers are ranked by index. On a tie, all tied players roll.
   - Exploded players never roll.
@@ -214,7 +214,7 @@ Prices are listed as value 1 / value 2 / value 4.
 
 ### Black (always; cost 10, value 1 only)
 - **R-BOOK-BLACK-2P** Compare the number of black chips in your cauldron with your opponent's.
-  - Equal: move your droplet 1.
+  - Equal: move your droplet 1. (⚠ OQ-25: the book has no minimum, so 0 = 0 counts by default; house rule `blackTieRequiresChip`.)
   - More: move your droplet 1 **and** gain 1 ruby.
 - **R-BOOK-BLACK-34P** Compare with your left and right neighbours.
   - More than one of them: move your droplet 1.
@@ -325,7 +325,7 @@ Prices are listed as value 1 / value 2 / value 4.
 | `F19-glitter` | B | If your scoring bubble shows a ruby at round end, take 1 extra ruby |
 | `F20-lucky-streak` | B | If your scoring bubble shows a ruby at round end, gain 2 extra VP, even if your pot exploded |
 | `F21-beginners-bonus` | P | The player with the fewest VP gains a green 1 (⚠ OQ-15: ties) |
-| `F22-extra-ingredient` | B | Everyone who finished without exploding may draw up to 5 chips from their bag and, **if they want**, place 1 of them, in turn order starting with the start player. Return the rest (⚠ OQ-12: timing; wording re-checked on the card photo 2026-12-18) |
+| `F22-extra-ingredient` | B | Everyone who finished without exploding may draw up to 5 chips from their bag and, **if they want**, place 1 of them, in turn order starting with the start player. Return the rest. Fortune-card draws carry no risk: the placed chip **never explodes** the pot (OQ-24) (⚠ OQ-12: timing; wording re-checked on the card photo 2026-12-18) |
 | `F23-schadenfreude` | B | If your pot explodes this round, the player to your left gains any value-2 chip |
 | `F24-fair-trade` | P | Each player may trade 1 ruby for any value-1 chip except purple or black |
 
@@ -352,4 +352,4 @@ General rule: "any chip of value X" can only be taken in colours that exist at t
 6. Draw again, or stop.
 7. After all players stop: red-2 decisions, then F22. Then evaluation A–F.
 
-Phase 3 edge-case interpretations (OQ-21 to OQ-24, awaiting owner confirmation): blue set 2 counts placed chips only; a red chosen from a blue set 1 look-ahead is set aside under red set 2, and the unchosen chips go back first; F11 applies to the first white placed; an F22 chip is placed directly.
+Phase 3 edge-case interpretations (OQ-21 to OQ-24, awaiting owner confirmation): blue set 2 counts placed chips only; a red chosen from a blue set 1 look-ahead is set aside under red set 2, and the unchosen chips go back first; F11 applies to the first white placed; an F22 chip is placed directly and never explodes the pot.

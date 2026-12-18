@@ -13,18 +13,31 @@ export const FORTUNE_EFFECTS = {
   snapBack: "F11-snap-back",
   pumpkinParty: "F12-pumpkin-party",
   lifeOfLuxury: "F13-life-of-luxury",
+  perfectBalance: "F14-perfect-balance",
+  doubleLuck: "F15-double-luck",
+  magicPotion: "F16-magic-potion",
+  glitter: "F19-glitter",
+  luckyStreak: "F20-lucky-streak",
   extraIngredient: "F22-extra-ingredient",
 } as const;
 
 /** Round steps, in pipeline order. Gaps leave room for Phase 4/5 and expansions. */
 export const STEP = {
+  lamp: { id: "lamp", order: 10 },
   rats: { id: "rats", order: 30 },
   brew: { id: "brew", order: 40 },
   brewLockstep: { id: "brewLockstep", order: 41 },
   extraIngredientEarly: { id: "extraIngredientEarly", order: 44 },
   redDecisions: { id: "redDecisions", order: 45 },
   extraIngredient: { id: "extraIngredient", order: 46 },
+  evalStart: { id: "evalStart", order: 48 },
+  bonusDie: { id: "bonusDie", order: 50 },
+  chipEffects: { id: "chipEffects", order: 60 },
+  rubyBubble: { id: "rubyBubble", order: 70 },
+  scoreAndShop: { id: "scoreAndShop", order: 80 },
+  spendRubies: { id: "spendRubies", order: 90 },
   roundEnd: { id: "roundEnd", order: 900 },
+  gameEnd: { id: "gameEnd", order: 950 },
 } as const;
 
 /** Player-data keys (PlayerState.data). */
@@ -35,12 +48,24 @@ export const DATA = {
   ratTails: "ratTails",
   /** Rat tails given up this round (written by fortune card F07, Phase 5). */
   ratTailsForgone: "ratTailsForgone",
+  /** Scoring position fixed when evaluation starts (R-EVAL-0). */
+  scoring: "scoring",
+} as const;
+
+/** Game-data keys (GameState.data). */
+export const GAME_DATA = {
+  /** Final ranking, written by the gameEnd step (R-END-3). */
+  result: "result",
 } as const;
 
 /** Named effect hooks the base pack calls. */
 export const HOOK = {
   /** Once per player when brewing starts (F13 raises the threshold). */
   brewStart: "brewStart",
+  /** Step B: evaluation-time books (green, purple, black), once per player in turn order. */
+  evaluate: "evaluate",
+  /** Round end, before chips go back to the bags (F14, F16). */
+  roundEnd: "roundEnd",
 } as const;
 
 /** Step action and commit names (UIs and bots use these). */
@@ -53,6 +78,17 @@ export const ACTION = {
   placeSetAside: "placeSetAside",
   keepSetAside: "keepSetAside",
   extraDraw: "extraDraw",
+  /** Exploded players choose step D (VP) or step E (buy) (R-EVAL-DE). */
+  chooseVP: "chooseVP",
+  chooseShop: "chooseShop",
+  /** Step E: payload = list of 0–2 chip kinds `{ color, value }`. */
+  buy: "buy",
+  /** Final round with house rule finalRoundShop "vpAndIngredients": coins → VP instead of buying. */
+  coinsToVP: "coinsToVP",
+  /** Step F (R-EVAL-F). */
+  buyDroplet: "buyDroplet",
+  refillFlask: "refillFlask",
+  doneRubies: "doneRubies",
 } as const;
 
 /** Prompt topics. */
@@ -60,4 +96,10 @@ export const TOPIC = {
   blue1Choose: "blue-1/choose",
   yellow1ReturnWhite: "yellow-1/returnWhite",
   extraIngredientChoose: "F22/choose",
+  green2Pick: "green-2/pick",
+  green4Pay: "green-4/pay",
+  purple1Tier: "purple-1/tier",
+  purple2Exchange: "purple-2/exchange",
+  purple4Tier: "purple-4/tier",
+  purple4Chip: "purple-4/chip",
 } as const;

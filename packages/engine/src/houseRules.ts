@@ -41,6 +41,8 @@ export interface HouseRules {
   readonly fortuneUpgradeWhites: boolean;
   /** Rulebook: who rolls the bonus die on a tie. */
   readonly bonusDieTieBreak: "allRoll" | "closestStartRolls";
+  /** OQ-25: black 2-player side: an equal count earns the droplet step only if you have a black chip. */
+  readonly blackTieRequiresChip: boolean;
 }
 
 export type HouseRuleKey = keyof HouseRules;
@@ -64,6 +66,7 @@ export const DEFAULT_HOUSE_RULES: HouseRules = {
   lockstepRounds1to8: false,
   fortuneUpgradeWhites: false,
   bonusDieTieBreak: "allRoll",
+  blackTieRequiresChip: false,
 };
 
 /** How each option's value is shaped: drives validation (protocol) and the lobby UI (Phase 8). */
@@ -110,6 +113,7 @@ export const HOUSE_RULES_META: { readonly [K in HouseRuleKey]: HouseRuleMeta } =
     source: "rulebook",
     shape: { kind: "enum", values: ["allRoll", "closestStartRolls"] },
   },
+  blackTieRequiresChip: { source: "OQ-25", shape: BOOL },
 };
 
 /** All option keys, in the order of the OPEN_QUESTIONS table. */

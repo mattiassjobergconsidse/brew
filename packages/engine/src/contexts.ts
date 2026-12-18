@@ -101,7 +101,13 @@ export interface PlayerApi {
    * after-place effects, then the explosion check (R-BREW-4), which sets
    * `exploded`, emits `potExploded` and runs the `potExploded` hook.
    */
-  placeChip(chip: ChipId): PlacedChip;
+  /**
+   * `noExplosion`: skip the explosion check for this chip (fortune cards that
+   * draw chips "do not involve any risk", e.g. F22).
+   */
+  placeChip(chip: ChipId, options?: { noExplosion?: boolean }): PlacedChip;
+  /** Move a chip already in the cauldron forward (green set 3), capped at the last bubble. */
+  moveCauldronChip(chip: ChipId, steps: number): void;
   returnChipToBag(chip: ChipId): void;
   /** Give a chip back (house rule `returnedChipsGoTo`: supply or out of the game). */
   returnChipToSupply(chip: ChipId): void;

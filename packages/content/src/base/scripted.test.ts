@@ -24,7 +24,14 @@ import {
 } from "@brew/engine";
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { PLAYERS, REGISTRY, setBag, setupFor, withRoundEffects } from "./__tests__/harness";
+import {
+  PLAYERS,
+  pastBrewing,
+  REGISTRY,
+  setBag,
+  setupFor,
+  withRoundEffects,
+} from "./__tests__/harness";
 import { SUPPLY } from "./data/supply";
 import { FORTUNE_EFFECTS } from "./pack/ids";
 import { basePack } from "./pack/index";
@@ -89,7 +96,7 @@ function playBrewing(setup: GameSetup, seed: string, registry: ContentRegistry) 
   let state = createGame(setup, registry, seed);
   const log: Action[] = [];
   const events: GameEvent[] = [];
-  for (let guard = 0; guard < 500 && state.round === 1; guard++) {
+  for (let guard = 0; guard < 500 && !pastBrewing(state, 1); guard++) {
     const action = nextScripted(state, registry);
     if (!action) throw new Error("script stuck");
     const r = applyAction(state, action, registry);
@@ -117,11 +124,14 @@ describe("Phase 3 acceptance: a scripted brewing phase", () => {
         expect(a.log).toEqual(b.log);
         expect(replay(setup, "acceptance", a.log, BASE_ONLY)).toEqual(a.state);
 
-        // Everybody brewed, and the game is waiting in round 2's brewing.
+        // Everybody brewed, and the game has moved on to evaluation.
         const placed = a.events.filter((e) => e.type === "chipPlaced");
         expect(new Set(placed.map((e) => e.type === "chipPlaced" && e.player)).size).toBe(players);
-        expect(a.state.round).toBe(2);
-        expect(a.state.step?.id).toBe(lockstep ? "brewLockstep" : "brew");
+        expect(a.events).toContainEqual({
+          type: "stepCompleted",
+          step: lockstep ? "brewLockstep" : "brew",
+        });
+        expect(pastBrewing(a.state, 1)).toBe(true);
         expect(chipCensus(a.state)).toEqual(a.state.initialSupply);
 
         // A different seed gives a different brew.
@@ -170,13 +180,19 @@ const ALL_KINDS = Object.entries(SUPPLY).flatMap(([color, values]) =>
   Object.keys(values).map((v) => `${color}-${v}`),
 );
 
+// After brewing, F22's risk-free chip (OQ-24) may push whites past the threshold
+// without an explosion, so the exploded ⇔ whites invariant holds while brewing only.
+const BREWING_STEPS = new Set(["brew", "brewLockstep"]);
+
 function checkInvariants(before: GameState, after: GameState): void {
   expect(JSON.parse(JSON.stringify(after))).toEqual(after);
   expect(chipCensus(after)).toEqual(after.initialSupply);
   expect(chipLocationsConsistent(after)).toBe(true);
+  const brewing = BREWING_STEPS.has(after.step?.id ?? "");
   for (const p of Object.values(after.players)) {
     expect(p.lookahead.length === 0 || p.prompts.length > 0).toBe(true);
-    if (p.cauldron.length === 0) continue;
+    // Evaluation may change the pot (purple set 4 swaps chips), so check while brewing.
+    if (p.cauldron.length === 0 || !brewing) continue;
     // Exploded ⇔ whites above the threshold (R-BREW-4), while chips are in the pot.
     const total = whites(after, p.id);
     const limit = Math.max(7, ...Object.values(p.thresholds));
@@ -197,7 +213,7 @@ function checkInvariants(before: GameState, after: GameState): void {
   }
 }
 
-describe("random brewing (property)", () => {
+describe("random play through whole games (property)", () => {
   it("keeps every invariant and replays identically", async () => {
     await fc.assert(
       fc.asyncProperty(
@@ -247,7 +263,7 @@ describe("random brewing (property)", () => {
           const start = state;
           const pick = mulberry32(c.pickSeed);
           const log: Action[] = [];
-          for (let n = 0; n < 400 && state.round <= 2; n++) {
+          for (let n = 0; n < 3000 && state.status === "playing"; n++) {
             const actors = state.seatOrder
               .map((p) => [p, legalActions(state, p, REGISTRY)] as const)
               .filter(([, ds]) => ds.length > 0);
@@ -261,6 +277,7 @@ describe("random brewing (property)", () => {
             state = r.state;
             log.push(action);
           }
+          expect(state.status).toBe("finished");
           // Replay from the rigged start state.
           let again = start;
           for (const a of log) {
@@ -271,7 +288,8 @@ describe("random brewing (property)", () => {
           expect(again).toEqual(state);
         },
       ),
-      { numRuns: 60 },
+      { numRuns: 25 },
     );
-  });
+    // Whole games are slow with coverage on (and slower on Windows): don't use the 5 s default.
+  }, 60_000);
 });

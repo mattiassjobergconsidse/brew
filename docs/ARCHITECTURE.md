@@ -1,7 +1,7 @@
 # ARCHITECTURE.md — living system description
 
 > Keep this file current. When structure, APIs or tool versions change, update it in the same session. Decisions with trade-offs get an ADR in `docs/adr/`.
-> **Status:** Phase 3 done: the base pack sets up a game, places rats and runs the whole brewing phase (free and "stir the pot"), all placement-time recipe books (blue, red, yellow sets 1–4), red set 2's after-brew decisions and the brewing fortune cards. Phase 4 adds evaluation, the shop and the game end.
+> **Status:** Phase 4 done: a full base game (9 rounds, 2–4 players, both board sides) plays from setup to a ranked finish through the engine API: lamps, rats, brewing (free and "stir the pot"), every recipe book (all sets), evaluation A–F with the shop, round end and game end. Phase 5 adds the fortune deck.
 
 ## 1. Big picture
 
@@ -27,7 +27,7 @@
 | Package | Role | Status |
 |---|---|---|
 | `@brew/engine` | Pure, deterministic engine: serialisable state, seeded RNG, step pipeline, prompts, events, `viewFor` redaction, plugin API (`PLAN.md` §5) | core complete (see §4): `types.ts`, `rng.ts`, `seats.ts`, `registry.ts`, `contexts.ts`, `kernel.ts`, `engine.ts`, `prompts.ts`, `view.ts`, plus `domain.ts` and `houseRules.ts` |
-| `@brew/content` | Content packs (base first, expansions later): data tables + effect handlers | base data in `src/base/data/`; the playable **base pack** in `src/base/pack/` (setup, rats, brewing, post-brew steps, book and fortune effects; see §4.8) |
+| `@brew/content` | Content packs (base first, expansions later): data tables + effect handlers | base data in `src/base/data/`; the playable **base pack** in `src/base/pack/` (a full game except the fortune deck; see §4.8) |
 | `@brew/bots` | Random and heuristic bots for tests, simulation, seat filling | placeholder |
 | `@brew/protocol` | Zod schemas for network messages, `PlayerView` types, `PROTOCOL_VERSION` | `houseRulesSchema` + `parseHouseRules` (Zod 4) |
 | `@brew/net` | `Transport` interface + Loopback / BroadcastChannel / Trystero transports, `HostRuntime`, `ClientRuntime` | placeholder |
@@ -106,6 +106,7 @@ replay(setup, seed, actionLog, registry);                        // rebuild a ga
 - **Placement order** (`placeChip`): placement modifiers → place → every effect's `afterPlace` → **explosion check** (white total > threshold: sets `exploded`, emits `potExploded`, runs the named hook `potExploded`) → named hook `chipSettled`. The explosion check is in the kernel, not in a step, because chips are also placed inside prompt answers (blue set 1, F22) where no step sees them.
 - **`placeDrawnChip(id)`** runs the on-draw hooks for a chip already in the look-ahead area, then places it unless a hook prevented it (so a red chosen from blue set 1's look-ahead is still set aside under red set 2). `drawAndPlace()` = `drawChip()` + `placeDrawnChip()`.
 - **`runHook(name, player, arg)`** is available on step contexts too, so steps can call named effect hooks (the brew step calls `brewStart`).
+- **`moveCauldronChip(id, steps)`** (Phase 4, additive) moves a placed chip forward (green set 3) and emits `chipMoved`.
 
 ### 4.6 Views (`view.ts`)
 
@@ -127,23 +128,31 @@ Built from a whitelist, so new state is hidden unless added on purpose.
 - `src/phase3.test.ts` tests the Phase 3 engine additions directly against the mini game.
 - **Coverage gate:** `pnpm check` runs `vitest --coverage`. The engine must keep ≥ 90 % lines, statements and functions, and ≥ 85 % branches. Currently about 98 % lines and 98 % functions.
 
-### 4.8 The base pack (`packages/content/src/base/pack/`, Phase 3)
+### 4.8 The base pack (`packages/content/src/base/pack/`, Phases 3–4)
 
 | Order | Step | Kind | What it does |
 |---|---|---|---|
+| 10 | `lamp` | auto | R-ROUND-LAMP: round 6 white 1 for everyone; `lamp` events for the UI |
 | 20 | *(Phase 5: fortune card)* | | |
 | 30 | `rats` | auto | From round 2: rat stones (R-RAT), F03 doubles tails, F07 hook via player data `ratTailsForgone` |
 | 40 | `brew` | simultaneous | Free brewing: `draw`, `stop`, side actions `useFlask`, `snapBack` (F11), `returnSetAside` |
 | 41 | `brewLockstep` | lockstep | "Stir the pot" (last round, or house rule `lockstepRounds1to8`): commits `draw`/`stop`; same side actions |
 | 44 / 46 | `extraIngredientEarly` / `extraIngredient` | sequential | F22, before or after the red decisions (house rule `extraIngredientTiming`): `extraDraw` 0–5, then an optional pick |
 | 45 | `redDecisions` | simultaneous | Red set 2: `placeSetAside`, `returnSetAside`, `keepSetAside` |
-| 50–899 | *(Phase 4: evaluation A–F)* | | |
-| 900 | `roundEnd` | auto | Placed chips back to the bags (Phase 4 adds F14/F16 and lamps) |
+| 48 | `evalStart` | auto | R-EVAL-0: fixes each player's scoring position (player data `scoring`) |
+| 50 | `bonusDie` | auto | A: furthest unexploded pot(s) and ladle reachers roll (house rule `bonusDieTieBreak`; F15 twice) |
+| 60 | `chipEffects` | sequential | B: named hook `evaluate` on the black, green and purple books; prompts hold the turn |
+| 70 | `rubyBubble` | auto | C: ruby bubble → ruby (F19 +1 ruby, F20 +2 VP) |
+| 80 | `scoreAndShop` | sequential | D + E per player: VP, then `buy` (0–2 chips, different colours); exploded pots `chooseVP`/`chooseShop`; final round: coins → VP |
+| 90 | `spendRubies` | simultaneous | F: `buyDroplet`, `refillFlask`, `doneRubies` (not in the final round) |
+| 900 | `roundEnd` | auto | Named hook `roundEnd` (F14, F16), then placed chips back to the bags |
+| 950 | `gameEnd` | auto | Final round only: rubies → VP, ranking in game data `result` and a `gameResult` event |
 
-- **Effects:** `base-brew` (core bookkeeping: which white the flask/F11 may return, the "set aside since last placement" flag for yellow set 1), one effect per recipe book with the book's ID (`blue-1`, …; green, purple and black are empty until Phase 4), and the brewing fortune cards F03, F11, F12, F13, F22.
-- **Per-player data** (`PlayerState.data`, typed helpers in `playerData.ts`): `brew` (flask/F11 offer, first white, flags), `blue2` (protection span and `protected`, read in Phase 4), `ratTails`, `ratTailsForgone`.
+- **Effects:** `base-brew` (core bookkeeping: which white the flask/F11 may return, the "set aside since last placement" flag for yellow set 1), one effect per recipe book with the book's ID (`blue-1`, `green-3`, `black-34p`, …; evaluation-time books in `effects/evaluation.ts`), and the fortune cards that act during a round: F03, F11, F12, F13, F14, F15, F16, F19, F20, F22.
+- **Shop helpers** (exported for UI and bots): `bookFor`, `shopPrice`, `affordablePurchases`, `scoringSpaceOf`, `bonusDieRollers`.
+- **Per-player data** (`PlayerState.data`, typed helpers in `playerData.ts`): `brew` (flask/F11 offer, first white, flags), `blue2` (protection span and `protected`), `scoring` (last index, start, must choose D or E), `ratTails`, `ratTailsForgone`.
 - **IDs** of steps, effects, actions, prompt topics and data keys live in `pack/ids.ts`. They are stored in game state, so renaming one needs a state migration.
-- **Tests:** rule tests per area (`setup`, `rats`, `brew`, `books`, `lockstep`, `postBrew`), the Phase 3 acceptance test and a random-play property test (`scripted.test.ts`). The harness (`__tests__/harness.ts`) can **rig draws**: it searches for an RNG state whose next picks select the chips a test names, so scripted tests draw exactly the chips they want by the engine's own rules. A test-only pack (`test-hooks`) stands in for the fortune deck.
+- **Tests:** rule tests per area (`setup`, `rats`, `brew`, `books`, `lockstep`, `postBrew`, `evaluation`), the Phase 3 acceptance test and a random-play property test over whole games (`scripted.test.ts`), and the Phase 4 acceptance test (`fullGame.test.ts`: complete games for 2–4 players on both board sides). The harness (`__tests__/harness.ts`) can **rig draws**: it searches for an RNG state whose next picks select the chips a test names, so scripted tests draw exactly the chips they want by the engine's own rules. A test-only pack (`test-hooks`) stands in for the fortune deck and can set scores/droplets at a round's start. `playRound`, `finishRound`, `playUntil` and `stopAll` play through evaluation with plain choices.
 
 ## 5. Network design (target, from `PLAN.md` §6)
 

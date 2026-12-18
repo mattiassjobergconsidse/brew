@@ -1,5 +1,5 @@
 /**
- * Fortune cards that act during brewing (RULES_SPEC §10). Phase 5 adds the
+ * Fortune cards that act during brewing, evaluation or round end (RULES_SPEC §10). Phase 5 adds the
  * fortune deck and the remaining cards; these are turned on with
  * `addRoundEffect(id)` for the round their card is revealed.
  *
@@ -33,13 +33,47 @@ const lifeOfLuxury: EffectDef = {
   },
 };
 
+/** F14: at round end, whites exactly 7 → droplet 1. */
+const perfectBalance: EffectDef = {
+  id: FORTUNE_EFFECTS.perfectBalance,
+  hooks: {
+    [HOOK.roundEnd](ctx) {
+      if (ctx.whiteTotal() === 7) ctx.moveDroplet(1);
+    },
+  },
+};
+
+/** F15: bonus-die rollers roll twice (read by the bonusDie step). */
+const doubleLuck: EffectDef = { id: FORTUNE_EFFECTS.doubleLuck };
+
+/** F16: at round end every flask is refilled for free. */
+const magicPotion: EffectDef = {
+  id: FORTUNE_EFFECTS.magicPotion,
+  hooks: {
+    [HOOK.roundEnd](ctx) {
+      ctx.setFlask(true);
+    },
+  },
+};
+
+/** F19: scoring bubble with a ruby → one extra ruby (rubyBubble step). */
+const glitter: EffectDef = { id: FORTUNE_EFFECTS.glitter };
+
+/** F20: scoring bubble with a ruby → 2 extra VP, even if exploded (rubyBubble step). */
+const luckyStreak: EffectDef = { id: FORTUNE_EFFECTS.luckyStreak };
+
 /** F22: after brewing, unexploded players may draw up to 5 and place one (extraIngredient step). */
 const extraIngredient: EffectDef = { id: FORTUNE_EFFECTS.extraIngredient };
 
-export const FORTUNE_BREW_EFFECTS: readonly EffectDef[] = [
+export const FORTUNE_ROUND_EFFECTS: readonly EffectDef[] = [
   ratInvasion,
   snapBack,
   pumpkinParty,
   lifeOfLuxury,
+  perfectBalance,
+  doubleLuck,
+  magicPotion,
+  glitter,
+  luckyStreak,
   extraIngredient,
 ];

@@ -26,13 +26,21 @@ describe("base pack setup (R-SETUP)", () => {
     expect([reg.minPlayers, reg.maxPlayers]).toEqual([2, 4]);
     expect(Object.values(reg.supply).reduce((a, b) => a + b, 0)).toBe(216);
     expect(reg.pipeline.map((s) => s.id)).toEqual([
+      "lamp",
       "rats",
       "brew",
       "brewLockstep",
       "extraIngredientEarly",
       "redDecisions",
       "extraIngredient",
+      "evalStart",
+      "bonusDie",
+      "chipEffects",
+      "rubyBubble",
+      "scoreAndShop",
+      "spendRubies",
       "roundEnd",
+      "gameEnd",
     ]);
   });
 

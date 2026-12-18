@@ -283,6 +283,13 @@ export type GameEvent =
       readonly index: number;
       readonly distance: number;
     }
+  | {
+      readonly type: "chipMoved";
+      readonly player: PlayerId;
+      readonly chip: ChipId;
+      readonly from: number;
+      readonly to: number;
+    }
   | { readonly type: "chipReturnedToBag"; readonly player: PlayerId; readonly chip: ChipId }
   | { readonly type: "chipSetAside"; readonly player: PlayerId; readonly chip: ChipId }
   | {

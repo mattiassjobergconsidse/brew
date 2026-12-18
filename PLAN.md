@@ -428,17 +428,17 @@ The owner's copy is the **Swedish edition "Kvacksalvare"**. These facts were ver
 ---
 
 ### Phase 4 — Base game: evaluation, shop, round loop, end game
-**Status:** ⬜ · **Depends on:** 3
+**Status:** ✅ Done 2026-12-18 · **Depends on:** 3
 
-- [ ] Lamp effects per R-ROUND-LAMP (yellow round 2, purple round 3, white 1 in round 6, round 9 rules)
-- [ ] Step A bonus die per R-EVAL-A (faces 1VP, 1VP, 2VP, ruby, droplet, orange chip; furthest non-exploded by index, ties all roll, ladle reachers roll, F15 rolls twice)
-- [ ] Step B evaluation effects for **all sets**: black (2p and 3–4p sides), green 1–4 (green-3: 6/11/21, move by the green total; OQ-11), purple 1–4, in turn order
-- [ ] Step C ruby (incl. F19); step D VP (incl. F20); explosion choice D **or** E (R-EVAL-DE; blue-2 protection overrides it)
-- [ ] Step E shop in turn order: 1 chip, or 2 of different colours; set prices; only books in play; supply-limited; leftover coins lost
-- [ ] Step F ruby spending (droplet / flask refill, repeatable); test-tube droplet choice in the variant
-- [ ] Round end: round-end fortune cards (F14, F16), chips back to bags, rat stones cleared, start player rotates left
-- [ ] Game end per R-END (round 9 conversion per OQ-7, tie-break on the furthest last-round cauldron)
-- [ ] Full-game scripted tests (2, 3, 4 players; standard and test-tube sides)
+- [x] Lamp effects per R-ROUND-LAMP (yellow round 2, purple round 3, white 1 in round 6, round 9 rules)
+- [x] Step A bonus die per R-EVAL-A (faces 1VP, 1VP, 2VP, ruby, droplet, orange chip; furthest non-exploded by index, ties all roll, ladle reachers roll, F15 rolls twice)
+- [x] Step B evaluation effects for **all sets**: black (2p and 3–4p sides), green 1–4 (green-3: 6/11/21, move by the green total; OQ-11), purple 1–4, in turn order
+- [x] Step C ruby (incl. F19); step D VP (incl. F20); explosion choice D **or** E (R-EVAL-DE; blue-2 protection overrides it)
+- [x] Step E shop in turn order: 1 chip, or 2 of different colours; set prices; only books in play; supply-limited; leftover coins lost
+- [x] Step F ruby spending (droplet / flask refill, repeatable); test-tube droplet choice in the variant
+- [x] Round end: round-end fortune cards (F14, F16), chips back to bags, rat stones cleared, start player rotates left
+- [x] Game end per R-END (round 9 conversion per OQ-7, tie-break on the furthest last-round cauldron)
+- [x] Full-game scripted tests (2, 3, 4 players; standard and test-tube sides)
 
 **Acceptance:** a full base game is playable end-to-end via the engine API in tests.
 
@@ -670,3 +670,7 @@ The owner's copy is the **Swedish edition "Kvacksalvare"**. These facts were ver
   - **Pulled forward:** a minimal `roundEnd` step (placed chips back to the bags) so rounds chain while there is no evaluation yet; Phase 4 extends it (F14, F16, lamps). F22's draw-up-to-5-and-pick flow is done, which covers that card's part of Phase 5's "draw N and return" item.
   - **Phase 5 must:** have F07 grant its rubies itself and write player data `ratTailsForgone` (the rats step reads it); F08 needs its own brewing hook (not built yet).
   - **New open questions:** OQ-21 to OQ-24 (edge cases found while building brewing) are implemented with proposed defaults and await the owner's confirmation (`OPEN_QUESTIONS.md`).
+- **2026-12-18 (Phase 4):**
+  - **New house rule** `blackTieRequiresChip` (OQ-25, default `false` = the book's literal text: 0 = 0 counts as equal on the black 2-player side). Added in the engine, protocol and OPEN_QUESTIONS together.
+  - **New open question** OQ-26 (empty cauldron's scoring bubble), implemented with a proposed default.
+  - **Phase 5 must:** add the fortune step at order 20 (before rats at 30); F23 still needs its own hook (the left neighbour gains a value-2 chip on explosion: use the `potExploded` hook). F14, F15, F16, F19 and F20 are done as round effects.

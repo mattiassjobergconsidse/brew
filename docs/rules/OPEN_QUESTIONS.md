@@ -1,5 +1,9 @@
 # OPEN_QUESTIONS.md — rule ambiguities (all resolved)
 
+> **2026-12-18 (after Phase 4):** the owner accepted the defaults of OQ-21 to OQ-24. Online research found no official rulings for OQ-21 to OQ-23, but a rulebook clarification for OQ-24: chips drawn by fortune cards carry no risk, so an F22 chip no longer explodes the pot.
+>
+> **2026-12-18 (Phase 4):** OQ-25 (black chips 0 = 0, now a house rule) and OQ-26 (empty cauldron) added.
+>
 > **2026-12-18:** OQ-21 to OQ-24 are new edge cases found while building brewing (Phase 3). They are implemented with the default shown and await the owner's confirmation; none is a house-rule option yet.
 >
 > **2026-12-17: the owner accepted all proposed defaults.** Every OQ below that isn't a fixed component fact (OQ-1, OQ-2, OQ-4, OQ-19) becomes a **house-rule option**: the engine implements it as a `GameOptions` flag with the listed default, and the host can change it in the lobby (see PLAN Phase 8, "House rules"). Option keys are listed in the table at the end of this file.
@@ -29,10 +33,12 @@ Until resolved, the engine implements each as a `GameOptions` flag using the **p
 | OQ-19 ✅ | Blue set 4 price (R-BOOK-BLUE-4) | The printed book says 5/10/19; the quick-reference text says 5/10/20 | — | **Resolved by the owner 2026-12-17: 5/10/20** |
 | OQ-20 ✅ | F01 lucky deal: upgrading whites | Can a white chip be swapped for a higher white? | Owner decision | No: only coloured ingredients can be upgraded, and pumpkins have no higher value (community consensus; the Herb Witches rulebook says such upgrades don't apply to pumpkins) |
 | OQ-18 ✅ | Lockstep in rounds 1–8 | The rulebook allows it optionally | Owner decision | Lobby setting, default **off** (round 9 is always lockstep) |
-| OQ-21 🧑 | Blue set 2 "the next 1/2/4 chips" (R-BOOK-BLUE-2) | Do drawn chips that aren't placed count (a red set aside by red set 2, chips looked at and returned by blue set 1)? | Owner confirm | **Implemented (Phase 3):** only **placed** chips count; explosions only happen on placement anyway |
-| OQ-22 🧑 | Blue set 1 with other books (R-BOOK-BLUE-1) | (a) Under red set 2, is a red chosen from the look-ahead set aside? (b) Are the unchosen chips returned before the chosen one's own effect (e.g. another blue look-ahead)? | Owner confirm | **Implemented (Phase 3):** (a) yes, "its own effect triggers", and set-aside is red 2's effect; (b) yes, return first, then place |
-| OQ-23 🧑 | F11 "first white chip you draw" | Does a white that is only looked at (blue set 1) and returned use it up? Can it be used later in the round? | Owner confirm | **Implemented (Phase 3):** it applies to the first white **placed** this round, right after it is drawn (like the flask) |
-| OQ-24 🧑 | F22 placement | Is the chosen chip placed directly ("into the pot") even under red set 2? Can the flask save an F22 white? | Owner confirm | **Implemented (Phase 3):** placed directly (red 2 doesn't set it aside); it can explode the pot; no flask (the flask belongs to brewing) |
+| OQ-21 ✅ | Blue set 2 "the next 1/2/4 chips" (R-BOOK-BLUE-2) | Do drawn chips that aren't placed count (a red set aside by red set 2, chips looked at and returned by blue set 1)? | Owner accepted default 2026-12-18 | **Implemented:** only **placed** chips count. Research: the Swedish quick reference says "next time you *place* a chip"; the English almanac says "next drawn chips", and one forum answer reads that as counting set-aside reds. No official ruling found |
+| OQ-22 ✅ | Blue set 1 with other books (R-BOOK-BLUE-1) | (a) Under red set 2, is a red chosen from the look-ahead set aside? (b) Are the unchosen chips returned before the chosen one's own effect? | Owner accepted default 2026-12-18 | **Implemented:** (a) yes, (b) yes. Research: the almanac only says a chosen chip's own bonus "can also be carried out immediately"; nothing found on these interactions |
+| OQ-23 ✅ | F11 "first white chip you draw" | Does a white that is only looked at and returned use it up? Can it be used later? | Owner accepted default 2026-12-18 | **Implemented:** the first white **placed**, right after it is drawn. Research: the English card reads "In this round, you may put the first white chip you draw back into the bag"; no ruling found on timing |
+| OQ-24 ✅ | F22 placement | Is the chosen chip placed directly, even under red set 2? Can it explode the pot? Can the flask save it? | Owner accepted default 2026-12-18; **explosion part corrected** after research | **Implemented:** placed directly (red 2 doesn't set it aside); **it never explodes the pot**: the rulebook's fortune-card clarification says card draws "do not involve any risk" (changed 2026-12-18; it could explode before); no flask |
+| OQ-25 🧑 | Black, 2-player side (R-BOOK-BLACK-2P) | "Equal number of black chips → droplet +1": does 0 = 0 count? | Owner decision | **Implemented (Phase 4) as house rule `blackTieRequiresChip`, default `false`:** the book's text has no minimum, so 0 = 0 counts. Turn it on to require at least one black chip |
+| OQ-26 🧑 | Empty cauldron | A player who stops before placing any chip: where is the scoring bubble? | Owner confirm | **Implemented (Phase 4):** the bubble right after the start position (droplet, or rat stone if placed), as if the start marker were the last chip |
 
 ---
 
@@ -104,6 +110,7 @@ Black: 2-player side 10 ✅, 3–4-player side 10 ✅. Orange: 3 ✅.
 | OQ-18 | `lockstepRounds1to8` | boolean | `false` |
 | OQ-20 | `fortuneUpgradeWhites` | boolean | `false` |
 | (rulebook) | `bonusDieTieBreak` | `'allRoll' \| 'closestStartRolls'` | `'allRoll'` |
+| OQ-25 | `blackTieRequiresChip` | boolean | `false` |
 
 OQ-13 (lilac = purple) is a translation fact, not an option.
 

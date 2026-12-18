@@ -8,6 +8,7 @@ import {
   edit,
   finishRound,
   newGame,
+  pastBrewing,
   reject,
   rigDraws,
   setBag,
@@ -73,7 +74,7 @@ describe('"stir the pot" (R-BREW-SYNC)', () => {
     s = act(s, commit("bo", "draw")).state;
     expect(s.players["bo"]?.cauldron).toHaveLength(2);
     s = act(s, commit("bo", "stop")).state;
-    expect(s.round).toBe(2);
+    expect(pastBrewing(s, 1)).toBe(true);
   });
 
   it("step actions draw and stop aren't allowed; commits must be offered options", () => {

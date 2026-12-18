@@ -12,6 +12,17 @@ export * from "./pack/ids";
 export { BASE_SUPPLY, basePack, bookEffectsFor } from "./pack/index";
 export * from "./pack/playerData";
 export { isLockstepRound } from "./pack/steps/brew";
+export {
+  affordablePurchases,
+  bonusDieRollers,
+  bookFor,
+  COINS_PER_VP,
+  type GameResultEntry,
+  RUBIES_PER_USE,
+  type ShopChip,
+  scoringSpaceOf,
+  shopPrice,
+} from "./pack/steps/evaluation";
 export { EXTRA_INGREDIENT_MAX } from "./pack/steps/postBrew";
 export { ratTailsThisRound } from "./pack/steps/rats";
 export * from "./rules/ratTails";

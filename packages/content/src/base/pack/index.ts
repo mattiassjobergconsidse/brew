@@ -1,6 +1,6 @@
 /**
- * The base-game content pack. Phase 3 covers setup, rats and brewing; Phase 4
- * adds evaluation, the shop and the game end; Phase 5 the fortune deck.
+ * The base-game content pack: setup, lamps, rats, brewing, evaluation A–F,
+ * round end and game end. The fortune deck arrives in Phase 5.
  */
 import {
   type ChipKey,
@@ -17,8 +17,18 @@ import { LAST_BUBBLE_INDEX } from "../data/track";
 import { TUBES } from "../data/tubes";
 import { BOOK_EFFECTS } from "./effects/books";
 import { coreEffect } from "./effects/core";
-import { FORTUNE_BREW_EFFECTS } from "./effects/fortunes";
+import { FORTUNE_ROUND_EFFECTS } from "./effects/fortunes";
 import { brewLockstepStep, brewStep } from "./steps/brew";
+import {
+  bonusDieStep,
+  chipEffectsStep,
+  evalStartStep,
+  gameEndStep,
+  lampStep,
+  rubyBubbleStep,
+  scoreAndShopStep,
+  spendRubiesStep,
+} from "./steps/evaluation";
 import {
   extraIngredientEarlyStep,
   extraIngredientStepDef,
@@ -72,15 +82,23 @@ export const basePack: ContentPack = {
   supply: BASE_SUPPLY,
   colorAvailableFrom: COLOR_AVAILABLE_FROM,
   board: { trackLastIndex: LAST_BUBBLE_INDEX, tubes: TUBES },
-  effects: [coreEffect, ...BOOK_EFFECTS, ...FORTUNE_BREW_EFFECTS],
+  effects: [coreEffect, ...BOOK_EFFECTS, ...FORTUNE_ROUND_EFFECTS],
   steps: [
+    lampStep,
     ratsStep,
     brewStep,
     brewLockstepStep,
     extraIngredientEarlyStep,
     redDecisionsStep,
     extraIngredientStepDef,
+    evalStartStep,
+    bonusDieStep,
+    chipEffectsStep,
+    rubyBubbleStep,
+    scoreAndShopStep,
+    spendRubiesStep,
     roundEndStep,
+    gameEndStep,
   ],
   setup,
 };

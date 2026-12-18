@@ -5,8 +5,10 @@
  *   once; evaluation waits for everyone.
  * - `extraIngredient` (F22): in turn order, each unexploded player may draw up
  *   to 5 chips and, if they want, place one of them; the rest go back to the
- *   bag. House rule `extraIngredientTiming` (OQ-12) runs it before or after
- *   the red decisions, so there are two copies of the step.
+ *   bag. Fortune-card draws carry no risk (rulebook clarification), so the
+ *   placed chip never explodes the pot (OQ-24). House rule
+ *   `extraIngredientTiming` (OQ-12) runs it before or after the red
+ *   decisions, so there are two copies of the step.
  */
 import {
   type ChipId,
@@ -118,8 +120,9 @@ function extraIngredientStep(
       const p = ctx.player(player);
       const chips = (prompt.data as { chips: ChipId[] }).chips;
       for (const id of chips) if (id !== answer) p.returnChipToBag(id);
-      // "Place it in your pot": a direct placement, so red set 2 doesn't set it aside.
-      if (typeof answer === "string") p.placeChip(answer);
+      // "Place it in your pot": a direct placement, so red set 2 doesn't set it
+      // aside, and risk-free: no explosion (OQ-24).
+      if (typeof answer === "string") p.placeChip(answer, { noExplosion: true });
     },
   };
 }

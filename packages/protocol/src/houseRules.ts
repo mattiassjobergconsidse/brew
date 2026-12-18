@@ -25,6 +25,7 @@ export const houseRulesSchema = z
     lockstepRounds1to8: z.boolean(),
     fortuneUpgradeWhites: z.boolean(),
     bonusDieTieBreak: z.enum(["allRoll", "closestStartRolls"]),
+    blackTieRequiresChip: z.boolean(),
   })
   .strict() satisfies z.ZodType<HouseRules>;
 

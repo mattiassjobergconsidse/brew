@@ -360,7 +360,7 @@ class PlayerOps implements PlayerApi {
     return this.placeChip(id);
   }
 
-  placeChip(chipId: ChipId): PlacedChip {
+  placeChip(chipId: ChipId, options: { noExplosion?: boolean } = {}): PlacedChip {
     const chip = this.k.chip(chipId);
     const start = this.lastPosition();
     this.detach(chipId);
@@ -393,7 +393,7 @@ class PlayerOps implements PlayerApi {
 
     // Explosion check (R-BREW-4) after the after-place effects, so threshold
     // changes from this chip (yellow set 3) already count.
-    if (!this.p.exploded) {
+    if (!this.p.exploded && !options.noExplosion) {
       const whiteTotal = this.whiteTotal();
       const threshold = this.threshold();
       if (whiteTotal > threshold) {
@@ -404,6 +404,17 @@ class PlayerOps implements PlayerApi {
     }
     this.k.runHook("chipSettled", this.id, chipId);
     return placed;
+  }
+
+  moveCauldronChip(chip: ChipId, steps: number): void {
+    const i = this.p.cauldron.findIndex((c) => c.chip === chip);
+    const placed = this.p.cauldron[i];
+    if (!placed) throw new Error(`chip ${chip} is not in ${this.id}'s cauldron`);
+    const from = placed.index;
+    const to = Math.min(from + Math.max(0, steps), this.k.registry.board.trackLastIndex);
+    if (to === from) return;
+    this.p.cauldron[i] = { chip, index: to };
+    this.k.emit({ type: "chipMoved", player: this.id, chip, from, to });
   }
 
   returnChipToBag(chip: ChipId): void {

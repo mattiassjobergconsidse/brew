@@ -67,3 +67,21 @@ export function numberData(p: PlayerApi, key: string): number {
   const v = p.getData(key);
   return typeof v === "number" ? v : 0;
 }
+
+/** Where a player's pot scores this round (R-EVAL-0), fixed when evaluation starts. */
+export interface ScoringData {
+  /** Index of the last placed chip, or the start position for an empty pot (OQ-26). */
+  readonly last: number;
+  /** Where the first chip counted from (rat stone or droplet); for bonus-die ties. */
+  readonly start: number;
+  /** Exploded pot without blue set 2 protection: step D **or** E (R-EVAL-DE). */
+  readonly mustChoose: boolean;
+}
+
+export function scoringData(p: PlayerApi): ScoringData {
+  return read(p, DATA.scoring, { last: 0, start: 0, mustChoose: false });
+}
+
+export function setScoringData(p: PlayerApi, patch: Partial<ScoringData>): void {
+  p.setData(DATA.scoring, { ...scoringData(p), ...patch } as unknown as Json);
+}

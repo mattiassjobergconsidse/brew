@@ -163,3 +163,49 @@ Each session adds one entry: date, phase, what was done, deviations from the pla
 - Blue set 2's protection is player data `blue2.protected` (`blue2Data(p).protected`).
 - Fill in the empty book effects (`green-*`, `purple-*`, `black-*`) with a named hook, e.g. `evaluate`, and call it from step B with `ctx.runHook`.
 - Use the harness in `packages/content/src/base/__tests__/harness.ts`: `setBag`, `rigDraws`, `draw`, `finishRound`, `withRoundEffects`.
+
+## 2026-12-18 — Phase 4 (base game: evaluation, shop, round loop, end game)
+
+**Done**
+- **Evaluation A–F** as base-pack steps (orders 48–90, see ARCHITECTURE §4.8):
+  - fixed scoring positions;
+  - bonus die: furthest unexploded pot(s) plus ladle reachers; house rule `bonusDieTieBreak`; F15 rolls twice;
+  - step B in turn order through the named hook `evaluate`;
+  - ruby bubble with F19/F20;
+  - D + E per player: VP, then the shop. Exploded pots choose D or E unless blue set 2 protected them. In the final round, coins become VP (house rule `finalRoundShop`);
+  - F: droplet steps and flask refills for 2 rubies; on the test-tube side the player picks the droplet.
+- **Every evaluation book** (all sets): black (2- and 3–4-player sides), green 1–4, purple 1–4, with prompts for every choice (green 2 colour, green 4 rubies, purple 1 tier, purple 2 exchange, purple 4 tier and chip).
+- **Lamps** (round 6 white 1; announcements for yellow/purple), **round end** (F14, F16 via the `roundEnd` hook) and **game end** (rubies → VP, ranking with the furthest-pot tie-break, shared places). The ranking is in game data `result` plus a `gameResult` event.
+- **Engine:** `moveCauldronChip` (green set 3) with a `chipMoved` event. Additive; API version stays 2.
+- **Tests: 383 in total** (53 new: 48 in content, 3 in the engine, 2 from the new house rule's sync and validation tests).
+  - Named rule tests for every R-EVAL rule, every evaluation book and the lamps.
+  - **Phase 4 acceptance:** complete games for 2, 3 and 4 players on both board sides, played by a script through `legalActions`. They finish with a ranking, are deterministic and replay exactly; half the seats play boldly, so pots explode.
+  - The random-play property test now plays **whole games** (40 per run), checking the invariants after every action.
+- **Planted-bug check:** six bugs, all caught (shop allowing two of a colour, exploded pots getting D and E, exploded pots rolling, rubies → VP without paying, green counting every green, purple 4 not returning the old chip).
+
+**Deviations and decisions**
+- **Re-checked on your quick-reference photos:**
+  - Purple sets 2 and 4 match the spec (returned chips go to the general supply; lower tiers allowed).
+  - The black 2-player side says "equal number → droplet" with no minimum. That became house rule `blackTieRequiresChip` (OQ-25, default off = literal text).
+  - Blue set 2 says "the next time you *place* a chip", which supports OQ-21.
+- **D and E run per player in one sequential step** (VP, then shop, then the next player), because an exploded pot chooses between them. The order of VP gains doesn't affect anything, and the shop is still in turn order.
+- **Bought chips go into the bag immediately** rather than at round end. Nothing draws between step E and the round end, so it makes no difference.
+- **Step F is skipped in the final round;** the game end converts rubies to VP (R-END-2).
+- **OQ-26 (new):** an empty pot scores from the bubble after its start position.
+
+**Known gaps (Phase 5)**
+- The fortune deck (step at order 20) and the cards not yet built: F01, F02, F04–F10, F17, F18, F21, F23, F24. F23 can use the `potExploded` hook.
+- Setup presets ("first game", sets 2/3/4) and the full house-rule coverage item.
+
+**Tips for Phase 5**
+- `addRoundEffect(id)` turns a card on for the round. The effects in `pack/effects/fortunes.ts` show the patterns: a marker read by a step, a `modifyPlacement`, a `brewStart` hook, a `roundEnd` hook.
+- F07 must write player data `ratTailsForgone` (the rats step reads it) and grant its rubies itself; `ratTailsThisRound(game, player)` gives the count.
+- The full-game script in `fullGame.test.ts` is a good starting point for Phase 6 bots.
+
+## 2026-12-18 — After Phase 4: open questions OQ-21 to OQ-24
+
+- The owner accepted the defaults of OQ-21 to OQ-24 and asked for an online check.
+- **OQ-24 corrected:** the English rulebook's fortune-card clarification says chips drawn by a card carry no risk. The F22 chip is therefore now placed with the new engine option `placeChip(chip, { noExplosion: true })` (additive, API stays 2); before, it could explode the pot. Tests updated; the random-play invariant "exploded ⇔ whites above the threshold" now applies during brewing only.
+- **OQ-21 to OQ-23:** no official rulings found, so the defaults stay. Of note for OQ-21: the English almanac says "drawn chips" where the Swedish quick reference says "place". The owner can make it a house rule if wanted.
+- Also removed an unused helper in `effects/evaluation.ts` (a Biome warning).
+- **Test timeout fix:** the whole-game property test took over 5 s (Vitest's default limit) on the owner's Windows PC with coverage on. It now has an explicit 60 s limit and plays 25 games per run (was 40); the full-game acceptance tests have a 30 s limit. Tip for agents: give any test that plays whole games an explicit timeout.

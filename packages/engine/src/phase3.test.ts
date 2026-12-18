@@ -1,5 +1,5 @@
 /**
- * Engine features added in Phase 3 (ENGINE_API_VERSION 2): the explosion check
+ * Engine features added in Phases 3 and 4 (ENGINE_API_VERSION 2): the explosion check
  * in placement, named hooks it calls, `placeDrawnChip`, `runHook` on step
  * contexts, the step `sync` hook, and lockstep side actions and tick resolution.
  */
@@ -122,6 +122,27 @@ describe("explosion check in placement (R-BREW-4)", () => {
   });
 });
 
+describe("placeChip with noExplosion", () => {
+  it("skips the explosion check for that chip only", () => {
+    const { state: start, ids } = annBag(createGame(SETUP, REG, "x"), [
+      ["white", 2],
+      ["white", 2],
+      ["white", 2],
+      ["white", 2],
+      ["white", 1],
+    ]);
+    const { state, events } = mutate(start, (k) => {
+      const ann = k.player("ann");
+      for (const id of ids.slice(0, 3)) ann.placeChip(id);
+      ann.placeChip(ids[3] as string, { noExplosion: true }); // whites 8: no explosion
+      expect(ann.state.exploded).toBe(false);
+      ann.placeChip(ids[4] as string); // whites 9: the normal check fires
+    });
+    expect(state.players["ann"]?.exploded).toBe(true);
+    expect(events.filter((e) => e.type === "potExploded")).toHaveLength(1);
+  });
+});
+
 describe("placeDrawnChip", () => {
   it("places a look-ahead chip after running on-draw hooks", () => {
     const { state: start, ids } = annBag(createGame(SETUP, REG, "x"), [["orange", 1]]);
@@ -241,5 +262,32 @@ describe("sync and tick resolution", () => {
     expect(s.step?.players["ann"]?.done).toBe(true);
     expect(s.step?.tick).toBe(2);
     expect(s.players["bo"]?.cauldron).toHaveLength(2);
+  });
+});
+
+describe("moveCauldronChip (Phase 4)", () => {
+  it("moves a placed chip forward, capped at the last bubble, with an event", () => {
+    const { state: start, ids } = annBag(createGame(SETUP, REG, "x"), [["white", 1]]);
+    const { state, events } = mutate(start, (k) => {
+      const ann = k.player("ann");
+      ann.placeChip(ids[0] as string);
+      ann.moveCauldronChip(ids[0] as string, 5);
+      ann.moveCauldronChip(ids[0] as string, 100);
+      ann.moveCauldronChip(ids[0] as string, 3); // already at the end: no event
+    });
+    expect(state.players["ann"]?.cauldron).toEqual([{ chip: ids[0], index: 20 }]);
+    expect(events.filter((e) => e.type === "chipMoved")).toEqual([
+      { type: "chipMoved", player: "ann", chip: ids[0], from: 1, to: 6 },
+      { type: "chipMoved", player: "ann", chip: ids[0], from: 6, to: 20 },
+    ]);
+  });
+
+  it("refuses chips that aren't in the cauldron", () => {
+    const { state: start, ids } = annBag(createGame(SETUP, REG, "x"), [["white", 1]]);
+    expect(() =>
+      mutate(start, (k) => {
+        k.player("ann").moveCauldronChip(ids[0] as string, 1);
+      }),
+    ).toThrow(/cauldron/);
   });
 });

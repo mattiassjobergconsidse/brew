@@ -17,8 +17,10 @@ import {
   type GameSetup,
   type GameState,
   type HouseRules,
+  type Json,
   legalActions,
   type PlayerId,
+  type Prompt,
   parseChipKey,
   Rng,
   type RngState,
@@ -31,7 +33,7 @@ import { basePack } from "../pack/index";
 /**
  * Test-only pack standing in for the fortune deck (Phase 5): at round start it
  * turns on the round effects and F07 rat-tail choices stored in game data
- * under "test.round".
+ * under "test.round", and can raise scores (for rat tests).
  */
 export const testHooksPack: ContentPack = {
   id: "test-hooks",
@@ -42,11 +44,17 @@ export const testHooksPack: ContentPack = {
       order: 20,
       kind: "auto",
       enter(ctx) {
-        const plan = (ctx.getData("test.round") ?? {}) as Record<
-          string,
-          { effects?: string[]; forgo?: Record<string, number> }
-        >;
+        const plan = (ctx.getData("test.round") ?? {}) as Record<string, RoundPlan>;
         const round = plan[String(ctx.round)];
+        // Tests only: set scores before the rats step (real scores change through VP gains).
+        for (const [player, score] of Object.entries(round?.scores ?? {})) {
+          const p = ctx.player(player);
+          p.gainVP(score - p.state.score);
+        }
+        for (const [player, droplet] of Object.entries(round?.droplets ?? {})) {
+          const p = ctx.player(player);
+          p.moveDroplet(droplet - p.state.droplet);
+        }
         for (const id of round?.effects ?? []) ctx.addRoundEffect(id);
         for (const [player, n] of Object.entries(round?.forgo ?? {})) {
           ctx.player(player).setData(DATA.ratTailsForgone, n);
@@ -244,36 +252,127 @@ export function withRoundEffects(state: GameState, ...effects: string[]): GameSt
   });
 }
 
+/** A plain answer for any prompt: decline where possible, else the first option. */
+export function defaultAnswer(prompt: Prompt): Json {
+  switch (prompt.kind) {
+    case "confirm":
+      return false;
+    case "chooseNumber":
+      return prompt.min;
+    case "chooseOne":
+      return 0;
+    default:
+      return null;
+  }
+}
+
+/** Steps after brewing: evaluation has begun (or the round is over). */
+const POST_BREW = new Set([
+  "evalStart",
+  "bonusDie",
+  "chipEffects",
+  "rubyBubble",
+  "scoreAndShop",
+  "spendRubies",
+  "roundEnd",
+  "gameEnd",
+]);
+
+/** Brewing is over for everyone: the game is in evaluation or a later round. */
+export function pastBrewing(state: GameState, round: number): boolean {
+  return state.round > round || state.status === "finished" || POST_BREW.has(state.step?.id ?? "");
+}
+
+/** One plain action for whoever can act first (seat order), or null if nobody can. */
+export function plainAction(state: GameState): Action | null {
+  for (const id of state.seatOrder) {
+    const prompt = state.players[id]?.prompts[0];
+    if (prompt)
+      return { type: "answerPrompt", player: id, prompt: prompt.id, answer: defaultAnswer(prompt) };
+    const names = actionNames(state, id);
+    if (names.length === 0) continue;
+    if (state.step?.id === "brewLockstep") return { type: "commit", player: id, payload: "stop" };
+    if (names.includes("stop")) return stepAction(id, "stop");
+    if (names.includes("keepSetAside")) return stepAction(id, "keepSetAside");
+    if (names.includes("extraDraw")) return stepAction(id, "extraDraw", 0);
+    if (names.includes("chooseVP")) return stepAction(id, "chooseVP");
+    if (names.includes("buy")) return stepAction(id, "buy", []);
+    if (names.includes("doneRubies")) return stepAction(id, "doneRubies");
+    throw new Error(`plainAction: no plain choice among ${names.join(", ")} for ${id}`);
+  }
+  return null;
+}
+
+export interface RoundPlan {
+  readonly effects?: string[];
+  readonly forgo?: Record<string, number>;
+  /** Raise scores to these values at the next round's start (before the rats). */
+  readonly scores?: Record<string, number>;
+  /** Move droplets forward to these positions at the next round's start. */
+  readonly droplets?: Record<string, number>;
+}
+
 /**
- * Finish the current round: every player still brewing stops, set-aside chips
- * are kept, F22 is skipped. `next` plans fortune effects / F07 choices for the
- * round that starts. Returns the state waiting in the next round's brewing.
+ * Finish the current round with plain choices (`plainAction`): stop brewing,
+ * keep set-aside chips, skip F22, take VP when exploded, buy nothing, keep
+ * rubies. `next` plans the round that starts. Returns the state waiting in the
+ * next round's first interactive step, and every event on the way.
  */
-export function finishRound(
-  state: GameState,
-  next: { effects?: string[]; forgo?: Record<string, number> } = {},
-): GameState {
+export function playRound(state: GameState, next: RoundPlan = {}): Played {
   let s = edit(state, (d) => {
     const plan = (d.data["test.round"] ?? {}) as Record<string, unknown>;
     d.data["test.round"] = { ...plan, [String(d.round + 1)]: next } as never;
   });
+  const events: GameEvent[] = [];
   const startRound = s.round;
-  for (let guard = 0; guard < 100 && s.round === startRound && s.status === "playing"; guard++) {
-    const stepId = s.step?.id;
-    for (const id of s.seatOrder) {
-      const names = actionNames(s, id);
-      if (names.length === 0) continue;
-      const prompt = s.players[id]?.prompts[0];
-      if (prompt) s = answer(s, id, prompt.kind === "confirm" ? false : null).state;
-      else if (stepId === "brew") s = stop(s, id).state;
-      else if (stepId === "brewLockstep")
-        s = act(s, { type: "commit", player: id, payload: "stop" }).state;
-      else if (stepId === "redDecisions") s = act(s, stepAction(id, "keepSetAside")).state;
-      else if (stepId?.startsWith("extraIngredient"))
-        s = act(s, stepAction(id, "extraDraw", 0)).state;
-      break;
-    }
+  for (let guard = 0; guard < 200 && s.round === startRound && s.status === "playing"; guard++) {
+    const action = plainAction(s);
+    if (!action) break;
+    const r = act(s, action);
+    s = r.state;
+    events.push(...r.events);
   }
-  if (s.round === startRound) throw new Error("finishRound: round did not end");
+  if (s.round === startRound && s.status === "playing")
+    throw new Error("playRound: round did not end");
+  return { state: s, events };
+}
+
+export function finishRound(state: GameState, next: RoundPlan = {}): GameState {
+  return playRound(state, next).state;
+}
+
+/** Everyone still brewing stops (free mode). Returns the state and all events. */
+export function stopAll(state: GameState): Played {
+  let s = state;
+  const events: GameEvent[] = [];
+  for (const id of s.seatOrder) {
+    if (s.step?.id !== "brew" || !actionNames(s, id).includes("stop")) continue;
+    const r = stop(s, id);
+    s = r.state;
+    events.push(...r.events);
+  }
+  return { state: s, events };
+}
+
+/** Take plain actions until `until(state)` holds. */
+export function playUntil(state: GameState, until: (s: GameState) => boolean): Played {
+  let s = state;
+  const events: GameEvent[] = [];
+  for (let guard = 0; guard < 500 && !until(s); guard++) {
+    const action = plainAction(s);
+    if (!action) throw new Error("playUntil: nobody can act");
+    const r = act(s, action);
+    s = r.state;
+    events.push(...r.events);
+  }
+  if (!until(s)) throw new Error("playUntil: condition never held");
+  return { state: s, events };
+}
+
+/** Brew these chips for a player in order (replacing their bag). */
+export function brewChips(state: GameState, player: PlayerId, kinds: string[]): GameState {
+  const bag = setBag(state, player, kinds);
+  let s = bag.state;
+  for (const id of bag.ids) s = draw(s, player, id).state;
   return s;
 }

@@ -1,13 +1,13 @@
 /**
  * Recipe-book effects (RULES_SPEC §8, R-BOOK). Effect IDs equal the BookId
  * ("blue-1", "black-34p", …). Placement-time books (blue, red, yellow) are
- * implemented here; evaluation-time books (green, purple, black) get their
- * hooks in Phase 4, so they are registered empty for now.
+ * here; evaluation-time books (green, purple, black) are in `evaluation.ts`.
  */
 import type { ChipId, ChipRef, EffectContext, EffectDef } from "@brew/engine";
 import { TRACK } from "../../data/track";
 import { TOPIC } from "../ids";
 import { blue2Data, brewData, setBlue2Data, setBrewData } from "../playerData";
+import { EVALUATION_BOOK_EFFECTS } from "./evaluation";
 
 /** Chip records of the player's cauldron, in placement order. */
 function cauldronChips(ctx: EffectContext): ChipRef[] {
@@ -181,14 +181,14 @@ const yellow4: EffectDef = {
   },
 };
 
-// ── Evaluation-time books (hooks arrive in Phase 4) ───────────────────────────
+// ── All books ─────────────────────────────────────────────────────────────────
 
-const placeholder = (id: string): EffectDef => ({ id });
+/** R-BOOK-ORANGE: no effect (registered so the book shows as in play). */
+const orange: EffectDef = { id: "orange" };
 
 export const BOOK_EFFECTS: readonly EffectDef[] = [
-  placeholder("orange"),
-  placeholder("black-2p"),
-  placeholder("black-34p"),
+  orange,
+  ...EVALUATION_BOOK_EFFECTS.slice(0, 2),
   blue1,
   blue2,
   blue3,
@@ -201,12 +201,5 @@ export const BOOK_EFFECTS: readonly EffectDef[] = [
   yellow2,
   yellow3,
   yellow4,
-  placeholder("green-1"),
-  placeholder("green-2"),
-  placeholder("green-3"),
-  placeholder("green-4"),
-  placeholder("purple-1"),
-  placeholder("purple-2"),
-  placeholder("purple-3"),
-  placeholder("purple-4"),
+  ...EVALUATION_BOOK_EFFECTS.slice(2),
 ];

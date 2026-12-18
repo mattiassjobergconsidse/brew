@@ -9,6 +9,7 @@ import {
   edit,
   finishRound,
   newGame,
+  pastBrewing,
   reject,
   rigDraws,
   setBag,
@@ -55,7 +56,7 @@ describe("red set 2 decisions after brewing (R-BOOK-RED-2)", () => {
       distance: 2,
     });
     // Nothing left to decide: the round moves on.
-    expect(s.round).toBe(2);
+    expect(pastBrewing(s, 1)).toBe(true);
   });
 
   it("an exploded player decides too", () => {
@@ -63,13 +64,13 @@ describe("red set 2 decisions after brewing (R-BOOK-RED-2)", () => {
     expect(state.players["ann"]?.exploded).toBe(true);
     expect(state.step?.id).toBe("redDecisions");
     const s = act(state, stepAction("ann", "placeSetAside", ids[0])).state;
-    expect(s.round).toBe(2);
+    expect(pastBrewing(s, 1)).toBe(true);
   });
 
   it("kept chips stay aside through round end and can be placed in a later round", () => {
     const { state, ids } = afterBrewing(["red-1"]);
-    let s = act(state, stepAction("ann", "keepSetAside")).state;
-    expect(s.round).toBe(2);
+    let s = finishRound(act(state, stepAction("ann", "keepSetAside")).state);
+    expect(pastBrewing(s, 1)).toBe(true);
     expect(s.players["ann"]?.setAside).toEqual([ids[0]]);
     expect(s.players["ann"]?.bag).not.toContain(ids[0]);
     // Round 2: brew a white, stop; the kept red can be placed now.
@@ -78,7 +79,8 @@ describe("red set 2 decisions after brewing (R-BOOK-RED-2)", () => {
     s = stop(stop(s, "ann").state, "bo").state;
     expect(s.step?.id).toBe("redDecisions");
     s = act(s, stepAction("ann", "placeSetAside", ids[0])).state;
-    expect(s.round).toBe(3);
+    expect(s.players["ann"]?.setAside).toEqual([]);
+    expect(pastBrewing(s, 2)).toBe(true);
   });
 
   it("set-aside chips may go back to the bag", () => {
@@ -86,7 +88,7 @@ describe("red set 2 decisions after brewing (R-BOOK-RED-2)", () => {
     let s = act(state, stepAction("ann", "returnSetAside", ids[0])).state;
     expect(s.players["ann"]?.setAside).toEqual([ids[1]]);
     s = act(s, stepAction("ann", "keepSetAside")).state;
-    expect(s.round).toBe(2);
+    expect(pastBrewing(s, 1)).toBe(true);
     expect(s.players["ann"]?.bag).toContain(ids[0]);
   });
 
@@ -96,7 +98,7 @@ describe("red set 2 decisions after brewing (R-BOOK-RED-2)", () => {
     let s = act(state, stepAction("bo", "keepSetAside")).state;
     expect(s.step?.id).toBe("redDecisions");
     s = act(s, stepAction("ann", "placeSetAside", ids[0])).state;
-    expect(s.round).toBe(2);
+    expect(pastBrewing(s, 1)).toBe(true);
     expect(s.players["bo"]?.setAside).toEqual(boIds);
   });
 
@@ -141,7 +143,7 @@ describe("F22 extra ingredient", () => {
     expect(s.players["ann"]?.bag).toEqual([bag.ids[1], bag.ids[3]]);
     // Bo's turn; drawing nothing ends it.
     s = act(s, stepAction("bo", "extraDraw", 0)).state;
-    expect(s.round).toBe(2);
+    expect(pastBrewing(s, 1)).toBe(true);
   });
 
   it("placing is optional", () => {
@@ -153,7 +155,7 @@ describe("F22 extra ingredient", () => {
     expect(cauldron(s, "ann")).toEqual([]);
   });
 
-  it("exploded players are skipped; a placed white can explode the pot", () => {
+  it("exploded players are skipped; the placed chip never explodes the pot (OQ-24)", () => {
     let s = f22();
     // Only 4 white 3s exist (R-COMP-2), so mix values.
     const ann = setBag(s, "ann", ["white-3", "white-2", "white-3"]);
@@ -166,9 +168,12 @@ describe("F22 extra ingredient", () => {
     expect(s.players["bo"]?.exploded).toBe(true);
     expect(s.step?.involved).toEqual(["ann"]);
     s = act(s, stepAction("ann", "extraDraw", 1)).state;
+    // Whites 3 + 2 + 3 = 8 would explode, but fortune-card draws carry no risk.
     const { state, events } = answer(s, "ann", ann.ids[2]);
-    expect(events.some((e) => e.type === "potExploded")).toBe(true);
-    expect(state.round).toBe(2);
+    expect(events.some((e) => e.type === "chipPlaced" && e.chip === ann.ids[2])).toBe(true);
+    expect(events.some((e) => e.type === "potExploded")).toBe(false);
+    expect(state.players["ann"]?.exploded).toBe(false);
+    expect(pastBrewing(state, 1)).toBe(true);
   });
 
   it("OQ-12: house rule extraIngredientTiming runs it before or after the red decisions", () => {
@@ -186,7 +191,7 @@ describe("F22 extra ingredient", () => {
 
   it("is skipped without the card", () => {
     const s = stop(stop(newGame(), "ann").state, "bo").state;
-    expect(s.round).toBe(2);
+    expect(pastBrewing(s, 1)).toBe(true);
   });
 
   it("rejects unknown actions", () => {
