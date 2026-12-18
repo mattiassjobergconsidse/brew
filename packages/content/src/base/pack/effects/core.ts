@@ -4,8 +4,8 @@
  * yellow set 1 reads.
  */
 import type { ChipId, EffectDef, Json } from "@brew/engine";
-import { CORE_EFFECT } from "../ids";
-import { brewData, setBrewData } from "../playerData";
+import { CORE_EFFECT, HOOK } from "../ids";
+import { brewData, EMPTY_BLUE2, EMPTY_BREW, setBlue2Data, setBrewData } from "../playerData";
 
 export const coreEffect: EffectDef = {
   id: CORE_EFFECT,
@@ -14,6 +14,13 @@ export const coreEffect: EffectDef = {
     setBrewData(ctx, { offer: null });
   },
   hooks: {
+    [HOOK.brewRestart](ctx) {
+      // F08 start over: forget this brew's offers, protection span and pending doubling.
+      setBrewData(ctx, EMPTY_BREW);
+      setBlue2Data(ctx, EMPTY_BLUE2);
+      const m = ctx.state.nextDistanceMultiplier;
+      if (m !== 1) ctx.multiplyNextDistance(1 / m);
+    },
     chipSettled(ctx, arg?: Json) {
       const id = arg as ChipId;
       const chip = ctx.game.chip(id);

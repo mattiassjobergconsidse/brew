@@ -29,7 +29,7 @@ export interface HouseRules {
   readonly extraIngredientTiming: "afterRedDecisions" | "beforeRedDecisions";
   /** OQ-14: the first 5 chips drawn under "second chance" can't explode the pot. */
   readonly secondChanceFirstFiveSafe: boolean;
-  /** OQ-15: on "fewest …" fortune cards, all tied players gain. */
+  /** OQ-15: on a tie for the fewest VP (F21), all tied players gain; off = nobody does. */
   readonly fortuneTiesAllGain: boolean;
   /** OQ-16: what yellow set 2 doubles. */
   readonly doubleAppliesTo: "printedValue" | "totalDistance";

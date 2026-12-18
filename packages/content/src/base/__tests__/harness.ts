@@ -27,33 +27,61 @@ import {
   type SetColor,
   seedRng,
 } from "@brew/engine";
-import { DATA } from "../pack/ids";
+import type { FortuneId } from "../data/fortunes";
+import { fortuneStepWith } from "../pack/fortune";
+import { DATA, STEP } from "../pack/ids";
 import { basePack } from "../pack/index";
 
+/** Plans for a round, read by the test-only pack at that round's start. */
+function planFor(ctx: { round: number; getData(key: string): unknown }): RoundPlan | undefined {
+  return ((ctx.getData("test.round") ?? {}) as Record<string, RoundPlan>)[String(ctx.round)];
+}
+
 /**
- * Test-only pack standing in for the fortune deck (Phase 5): at round start it
- * turns on the round effects and F07 rat-tail choices stored in game data
- * under "test.round", and can raise scores (for rat tests).
+ * Test-only pack. At a round's start (order 15) it can raise scores and move
+ * droplets, set F07 rat-tail choices and turn round effects on. It also
+ * replaces the fortune step: tests reveal exactly the card they plan
+ * (`fortune`), or none, instead of the shuffled deck.
  */
 export const testHooksPack: ContentPack = {
   id: "test-hooks",
   requires: ["base"],
+  stepPatches: [
+    {
+      kind: "replace",
+      id: STEP.fortune.id,
+      step: fortuneStepWith((ctx) => planFor(ctx)?.fortune ?? null),
+    },
+  ],
   steps: [
     {
       id: "testRoundStart",
-      order: 20,
+      order: 15,
       kind: "auto",
       enter(ctx) {
-        const plan = (ctx.getData("test.round") ?? {}) as Record<string, RoundPlan>;
-        const round = plan[String(ctx.round)];
+        const round = planFor(ctx);
         // Tests only: set scores before the rats step (real scores change through VP gains).
         for (const [player, score] of Object.entries(round?.scores ?? {})) {
           const p = ctx.player(player);
           p.gainVP(score - p.state.score);
         }
+        for (const [player, rubies] of Object.entries(round?.rubies ?? {})) {
+          const p = ctx.player(player);
+          if (rubies > p.state.rubies) p.gainRubies(rubies - p.state.rubies);
+          else p.spendRubies(p.state.rubies - rubies);
+        }
         for (const [player, droplet] of Object.entries(round?.droplets ?? {})) {
           const p = ctx.player(player);
           p.moveDroplet(droplet - p.state.droplet);
+        }
+        for (const [player, kinds] of Object.entries(round?.bags ?? {})) {
+          const p = ctx.player(player);
+          for (const id of [...p.state.bag]) p.returnChipToSupply(id);
+          for (const kind of kinds) {
+            const { color, value } = parseChipKey(kind as never);
+            if (p.gainChip(color, value, { ignoreAvailability: true }) === null)
+              throw new Error(`test plan: supply has no ${kind}`);
+          }
         }
         for (const id of round?.effects ?? []) ctx.addRoundEffect(id);
         for (const [player, n] of Object.entries(round?.forgo ?? {})) {
@@ -304,12 +332,18 @@ export function plainAction(state: GameState): Action | null {
 }
 
 export interface RoundPlan {
+  /** Reveal this fortune card at the round's start. */
+  readonly fortune?: FortuneId;
   readonly effects?: string[];
   readonly forgo?: Record<string, number>;
   /** Raise scores to these values at the next round's start (before the rats). */
   readonly scores?: Record<string, number>;
+  /** Set ruby counts at the next round's start. */
+  readonly rubies?: Record<string, number>;
   /** Move droplets forward to these positions at the next round's start. */
   readonly droplets?: Record<string, number>;
+  /** Replace these players' bags at the next round's start (before the fortune card). */
+  readonly bags?: Record<string, string[]>;
 }
 
 /**

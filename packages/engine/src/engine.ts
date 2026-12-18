@@ -69,8 +69,8 @@ function newPlayer(id: PlayerId, name: string, color: PlayerState["color"]): Pla
 
 /**
  * Start a new game. Throws on an invalid setup (a lobby bug, not a player
- * error): wrong player count, duplicate IDs, unknown start player, or packs
- * that don't match the registry.
+ * error): wrong player count, duplicate IDs, unknown start player, book sets
+ * other than 1–4, or packs that don't match the registry.
  */
 export function createGame(setup: GameSetup, registry: ContentRegistry, seed: string): GameState {
   return createGameWithEvents(setup, registry, seed).state;
@@ -93,6 +93,12 @@ export function createGameWithEvents(
     throw new RangeError("player colours must be unique");
   if (setup.startPlayer !== undefined && !ids.includes(setup.startPlayer)) {
     throw new RangeError(`unknown start player ${setup.startPlayer}`);
+  }
+  for (const [color, set] of Object.entries(setup.options?.books ?? {})) {
+    if (!(SET_COLORS as readonly string[]).includes(color))
+      throw new RangeError(`books: ${color} has no set choice`);
+    if (![1, 2, 3, 4].includes(set as number))
+      throw new RangeError(`books: ${color} must be set 1, 2, 3 or 4, got ${String(set)}`);
   }
   if (setup.packs.join(",") !== registry.packIds.join(",")) {
     throw new RangeError(

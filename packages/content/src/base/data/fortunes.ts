@@ -29,7 +29,7 @@ export type FortuneId =
   | "F20-lucky-streak"
   | "F21-beginners-bonus"
   | "F22-extra-ingredient"
-  | "F23-schadenfreude"
+  | "F23-explosion-gift"
   | "F24-fair-trade";
 
 export interface FortuneCard {
@@ -93,7 +93,7 @@ export const FORTUNES: readonly FortuneCard[] = [
     summary: "Unexploded players draw up to 5 and may place one.",
   },
   {
-    id: "F23-schadenfreude",
+    id: "F23-explosion-gift",
     timing: B,
     summary: "If you explode, your left neighbour gains any value-2 chip.",
   },

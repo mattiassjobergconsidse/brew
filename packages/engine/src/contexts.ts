@@ -44,7 +44,9 @@ export interface GameApi {
   chip(id: ChipId): ChipRef;
   /** Chips of this kind left in the supply. */
   supplyCount(color: ChipColor, value: ChipValue): number;
-  /** Whether a colour may be gained/bought this round (book availability + house rule). */
+  /** Whether the colour's recipe book is on the table this round (yellow from round 2, …). Shops use this. */
+  bookInPlay(color: ChipColor): boolean;
+  /** Whether a colour may be **gained for free** this round: `bookInPlay`, unless house rule `gainsRequireBookInPlay` is off. */
   colorAvailable(color: ChipColor): boolean;
   /** Turn an effect on for this round only (fortune cards). */
   addRoundEffect(effect: string): void;
@@ -104,8 +106,13 @@ export interface PlayerApi {
   /**
    * `noExplosion`: skip the explosion check for this chip (fortune cards that
    * draw chips "do not involve any risk", e.g. F22).
+   * `skipChipEffects`: no placement modifiers and no after-place effects for
+   * this chip ("the action of the chip placed with the card is not carried out", F22).
    */
-  placeChip(chip: ChipId, options?: { noExplosion?: boolean }): PlacedChip;
+  placeChip(
+    chip: ChipId,
+    options?: { noExplosion?: boolean; skipChipEffects?: boolean },
+  ): PlacedChip;
   /** Move a chip already in the cauldron forward (green set 3), capped at the last bubble. */
   moveCauldronChip(chip: ChipId, steps: number): void;
   returnChipToBag(chip: ChipId): void;

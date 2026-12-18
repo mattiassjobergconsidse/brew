@@ -1,6 +1,6 @@
 /**
- * The base-game content pack: setup, lamps, rats, brewing, evaluation A–F,
- * round end and game end. The fortune deck arrives in Phase 5.
+ * The base-game content pack: setup (with the shuffled fortune deck), lamps,
+ * fortune cards, rats, brewing, evaluation A–F, round end and game end.
  */
 import {
   type ChipKey,
@@ -18,6 +18,7 @@ import { TUBES } from "../data/tubes";
 import { BOOK_EFFECTS } from "./effects/books";
 import { coreEffect } from "./effects/core";
 import { FORTUNE_ROUND_EFFECTS } from "./effects/fortunes";
+import { fortuneStep, shuffleFortuneDeck } from "./fortune";
 import { brewLockstepStep, brewStep } from "./steps/brew";
 import {
   bonusDieStep,
@@ -30,6 +31,7 @@ import {
   spendRubiesStep,
 } from "./steps/evaluation";
 import {
+  explosionGiftStep,
   extraIngredientEarlyStep,
   extraIngredientStepDef,
   redDecisionsStep,
@@ -72,6 +74,8 @@ function setup(ctx: SetupContext): void {
     }
     p.gainRubies(STARTING_RUBIES);
   }
+  // R-SETUP-1: the fortune deck.
+  shuffleFortuneDeck(ctx);
 }
 
 export const basePack: ContentPack = {
@@ -85,12 +89,14 @@ export const basePack: ContentPack = {
   effects: [coreEffect, ...BOOK_EFFECTS, ...FORTUNE_ROUND_EFFECTS],
   steps: [
     lampStep,
+    fortuneStep,
     ratsStep,
     brewStep,
     brewLockstepStep,
     extraIngredientEarlyStep,
     redDecisionsStep,
     extraIngredientStepDef,
+    explosionGiftStep,
     evalStartStep,
     bonusDieStep,
     chipEffectsStep,

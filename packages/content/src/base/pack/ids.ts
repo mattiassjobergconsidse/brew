@@ -7,9 +7,14 @@
 /** The base pack's always-on brewing bookkeeping (flask offers, F11, yellow-1). */
 export const CORE_EFFECT = "base-brew" as const;
 
-/** Fortune cards that change brewing (RULES_SPEC §10). The rest arrive in Phase 5. */
+/**
+ * Fortune cards that stay active for the round (RULES_SPEC §10): every blue
+ * card, plus F03 (purple, but it changes the rats step). The effect ID equals
+ * the card ID.
+ */
 export const FORTUNE_EFFECTS = {
   ratInvasion: "F03-rat-invasion",
+  secondChance: "F08-second-chance",
   snapBack: "F11-snap-back",
   pumpkinParty: "F12-pumpkin-party",
   lifeOfLuxury: "F13-life-of-luxury",
@@ -19,17 +24,20 @@ export const FORTUNE_EFFECTS = {
   glitter: "F19-glitter",
   luckyStreak: "F20-lucky-streak",
   extraIngredient: "F22-extra-ingredient",
+  explosionGift: "F23-explosion-gift",
 } as const;
 
 /** Round steps, in pipeline order. Gaps leave room for Phase 4/5 and expansions. */
 export const STEP = {
   lamp: { id: "lamp", order: 10 },
+  fortune: { id: "fortune", order: 20 },
   rats: { id: "rats", order: 30 },
   brew: { id: "brew", order: 40 },
   brewLockstep: { id: "brewLockstep", order: 41 },
   extraIngredientEarly: { id: "extraIngredientEarly", order: 44 },
   redDecisions: { id: "redDecisions", order: 45 },
   extraIngredient: { id: "extraIngredient", order: 46 },
+  explosionGift: { id: "explosionGift", order: 47 },
   evalStart: { id: "evalStart", order: 48 },
   bonusDie: { id: "bonusDie", order: 50 },
   chipEffects: { id: "chipEffects", order: 60 },
@@ -50,12 +58,20 @@ export const DATA = {
   ratTailsForgone: "ratTailsForgone",
   /** Scoring position fixed when evaluation starts (R-EVAL-0). */
   scoring: "scoring",
+  /** F08: placements counted this round and whether the decision was made. */
+  secondChance: "secondChance",
 } as const;
 
 /** Game-data keys (GameState.data). */
 export const GAME_DATA = {
   /** Final ranking, written by the gameEnd step (R-END-3). */
   result: "result",
+  /** The fortune deck: `{ deck: FortuneId[], next: number }` (R-SETUP-1). */
+  fortune: "fortune",
+  /** The card revealed this round (null if none). */
+  fortuneCurrent: "fortuneCurrent",
+  /** F23: players owed a value-2 chip this round, one entry per explosion. */
+  explosionGift: "explosionGift",
 } as const;
 
 /** Named effect hooks the base pack calls. */
@@ -66,6 +82,8 @@ export const HOOK = {
   evaluate: "evaluate",
   /** Round end, before chips go back to the bags (F14, F16). */
   roundEnd: "roundEnd",
+  /** F08: a player started brewing over (chips are already back in the bag). */
+  brewRestart: "brewRestart",
 } as const;
 
 /** Step action and commit names (UIs and bots use these). */
@@ -96,6 +114,8 @@ export const TOPIC = {
   blue1Choose: "blue-1/choose",
   yellow1ReturnWhite: "yellow-1/returnWhite",
   extraIngredientChoose: "F22/choose",
+  fortune: (card: string, question: string) => `${card}/${question}`,
+  secondChanceDecide: "F08-second-chance/decide",
   green2Pick: "green-2/pick",
   green4Pay: "green-4/pay",
   purple1Tier: "purple-1/tier",

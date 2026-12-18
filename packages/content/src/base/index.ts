@@ -8,9 +8,18 @@ export * from "./data/rewards";
 export * from "./data/supply";
 export * from "./data/track";
 export * from "./data/tubes";
+export { ALL_KINDS, type ChipKind, gainableKinds, nextValue } from "./pack/chips";
+export {
+  currentFortune,
+  FORTUNE_HANDLER_IDS,
+  fortuneStep,
+  fortuneStepWith,
+  revealFortune,
+} from "./pack/fortune";
 export * from "./pack/ids";
 export { BASE_SUPPLY, basePack, bookEffectsFor } from "./pack/index";
 export * from "./pack/playerData";
+export { BOOK_PRESETS, type BookChoice, booksFor, type PresetId } from "./pack/presets";
 export { isLockstepRound } from "./pack/steps/brew";
 export {
   affordablePurchases,

@@ -5,11 +5,18 @@ export default defineConfig({
   test: {
     coverage: {
       provider: "v8",
-      include: ["packages/engine/src/**/*.ts"],
+      include: ["packages/engine/src/**/*.ts", "packages/content/src/**/*.ts"],
       exclude: ["**/*.test.ts", "**/__tests__/**"],
       reporter: ["text-summary", "text"],
-      // PLAN.md Phase 2 acceptance: ≥ 90 % line coverage on the engine core.
-      thresholds: { lines: 90, statements: 90, functions: 90, branches: 85 },
+      thresholds: {
+        // PLAN.md Phase 2 acceptance: ≥ 90 % line coverage on the engine core.
+        lines: 90,
+        statements: 90,
+        functions: 90,
+        branches: 85,
+        // PLAN.md Phase 5 acceptance: no untested content. Every content function runs in a test.
+        "packages/content/src/**/*.ts": { functions: 100, lines: 95, statements: 95, branches: 85 },
+      },
     },
     projects: [
       {

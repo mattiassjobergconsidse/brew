@@ -311,7 +311,7 @@ Prices are listed as value 1 / value 2 / value 4.
 | `F05-rats-blessing` | P | Each player chooses: any value-4 chip, **or** 1 VP per rat tail they receive this round |
 | `F06-hard-choice` | P | Each player chooses: a black chip, **or** any value-2 chip, **or** 3 rubies |
 | `F07-good-start` | P | Each player chooses: use the rat stone normally, **or** forgo 1–3 of their rat tails for the same number of rubies |
-| `F08-second-chance` | B | After placing your first 5 chips, you may either continue or start over from the beginning (only once). Start over = return the placed chips to the bag. The first 5 chips can't explode the pot (official clarification; ⚠ OQ-14 for the remaining details) |
+| `F08-second-chance` | B | After placing your first 5 chips, you may either continue or start over from the beginning (only once). Start over = return the placed chips to the bag. The first 5 chips can't explode the pot (official clarification; ⚠ OQ-14 for the remaining details). Even if the whites go over the limit among them, they don't explode the pot; the choice still comes after chip 5, and continuing over the limit explodes on the next placed chip (OQ-30) |
 | `F09-least-gets-most` | P | Everyone draws 5 chips. The player(s) with the lowest total value get a blue 2; everyone else gets 1 ruby. Return the chips to the bag |
 | `F10-pot-fills` | P | Each player moves their droplet 1 |
 | `F11-snap-back` | B | This round you may return the **first** white chip you draw to the bag |
@@ -325,11 +325,11 @@ Prices are listed as value 1 / value 2 / value 4.
 | `F19-glitter` | B | If your scoring bubble shows a ruby at round end, take 1 extra ruby |
 | `F20-lucky-streak` | B | If your scoring bubble shows a ruby at round end, gain 2 extra VP, even if your pot exploded |
 | `F21-beginners-bonus` | P | The player with the fewest VP gains a green 1 (⚠ OQ-15: ties) |
-| `F22-extra-ingredient` | B | Everyone who finished without exploding may draw up to 5 chips from their bag and, **if they want**, place 1 of them, in turn order starting with the start player. Return the rest. Fortune-card draws carry no risk: the placed chip **never explodes** the pot (OQ-24) (⚠ OQ-12: timing; wording re-checked on the card photo 2026-12-18) |
-| `F23-schadenfreude` | B | If your pot explodes this round, the player to your left gains any value-2 chip |
+| `F22-extra-ingredient` | B | Everyone who finished without exploding may draw up to 5 chips from their bag and, **if they want**, place 1 of them, in turn order starting with the start player. Return the rest. Fortune-card draws carry no risk: the placed chip **never explodes** the pot, and **its own action is not carried out** (OQ-24) (⚠ OQ-12: timing; wording re-checked on the card photo 2026-12-18) |
+| `F23-explosion-gift` | B | If your pot explodes this round, the player to your left gains any value-2 chip (OQ-27: paid after brewing, once per explosion; OQ-29: never a white chip) |
 | `F24-fair-trade` | P | Each player may trade 1 ruby for any value-1 chip except purple or black |
 
-General rule: "any chip of value X" can only be taken in colours that exist at that value, whose book is in play, and which are still in the supply (⚠ OQ-3).
+General rule: "any chip of value X" can only be taken in colours that exist at that value, whose book is in play, and which are still in the supply (⚠ OQ-3), and never white: white chips are set aside at setup, not put in the supply piles (OQ-29).
 
 ---
 

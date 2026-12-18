@@ -92,17 +92,20 @@ export function bonusDieRollers(ctx: GameApi): PlayerId[] {
   return candidates.filter((id) => rollers.includes(id) || ladle.includes(id));
 }
 
+/** Roll the bonus die for a player and apply the face (also used by fortune card F17). */
+export function rollBonusDie(ctx: GameApi, player: PlayerId): void {
+  const face = ctx.rng.int(BONUS_DIE_FACES.length);
+  ctx.emit({ type: "custom", name: "bonusDieRolled", player, data: { face } });
+  ctx.player(player).applyReward(BONUS_DIE_FACES[face] as (typeof BONUS_DIE_FACES)[number]);
+}
+
 export const bonusDieStep: StepDef = {
   ...STEP.bonusDie,
   kind: "auto",
   enter(ctx) {
     const rolls = hasRoundEffect(ctx, FORTUNE_EFFECTS.doubleLuck) ? 2 : 1;
     for (const id of bonusDieRollers(ctx)) {
-      for (let r = 0; r < rolls; r++) {
-        const face = ctx.rng.int(BONUS_DIE_FACES.length);
-        ctx.emit({ type: "custom", name: "bonusDieRolled", player: id, data: { face } });
-        ctx.player(id).applyReward(BONUS_DIE_FACES[face] as (typeof BONUS_DIE_FACES)[number]);
-      }
+      for (let r = 0; r < rolls; r++) rollBonusDie(ctx, id);
     }
   },
 };
@@ -154,7 +157,8 @@ export interface ShopChip {
 export function shopPrice(ctx: GameApi, chip: ShopChip): number | null {
   const price = bookFor(ctx, chip.color)?.prices[chip.value];
   if (price === undefined) return null;
-  if (!ctx.colorAvailable(chip.color) || ctx.supplyCount(chip.color, chip.value) <= 0) return null;
+  // Buying always needs the book on the table (house rule gainsRequireBookInPlay is for free gains).
+  if (!ctx.bookInPlay(chip.color) || ctx.supplyCount(chip.color, chip.value) <= 0) return null;
   return price;
 }
 

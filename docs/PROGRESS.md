@@ -209,3 +209,46 @@ Each session adds one entry: date, phase, what was done, deviations from the pla
 - **OQ-21 to OQ-23:** no official rulings found, so the defaults stay. Of note for OQ-21: the English almanac says "drawn chips" where the Swedish quick reference says "place". The owner can make it a house rule if wanted.
 - Also removed an unused helper in `effects/evaluation.ts` (a Biome warning).
 - **Test timeout fix:** the whole-game property test took over 5 s (Vitest's default limit) on the owner's Windows PC with coverage on. It now has an explicit 60 s limit and plays 25 games per run (was 40); the full-game acceptance tests have a 30 s limit. Tip for agents: give any test that plays whole games an explicit timeout.
+
+## 2026-12-18 — Phase 5 (base game: fortune deck, set presets, variant)
+
+**Done**
+- **The fortune deck:** setup shuffles all 24 cards; the `fortune` step (order 20) reveals one per round.
+  - Purple cards resolve at once, with questions every player answers at the same time (F01, F02, F05, F06, F07, F18, F24 ask; F04, F09, F10, F17, F21 don't).
+  - Blue cards, and F03, become round effects. New: F08 "second chance" (continue or start over after 5 chips; the first five can't explode) and F23 (paid out in a new `schadenfreude` step after brewing).
+- **Shared "draw N, look, return" helpers** (`pack/chips.ts`) for F01, F09 and F22, plus `gainableKinds` for every "any chip" choice (OQ-3).
+- **Book presets:** "first game" (all set 1), sets 2/3/4, and custom per colour. The engine now rejects sets outside 1–4; the black side still follows the player count.
+- **Test-tube variant:** fully covered by tests, including every tube's reward and both OQ-8 house rules.
+- **All 19 house rules** have a test of the default **and** the alternative value, in one table (`houseRules.test.ts`), with a guard that fails if a new key arrives without cases.
+- **Acceptance:**
+  - The coverage gate now includes `packages/content`, with **100 % of functions** required. It found three untested paths, which now have tests.
+  - `contentIds.test.ts` checks that every effect, step and fortune card is named in a test, and fails on a made-up ID.
+- **Tests: 482 in total** (98 new: 97 in content, 1 in the engine). The random-play property test now also reveals random fortune cards in rounds 2–9.
+- **Planted-bug check:** six bugs, all caught (F23 paying the wrong neighbour, F07 not lowering the rat stone, F24 free trades, F08 start-over keeping chips, F09 rewarding the highest total, F01 offering unupgradable chips).
+
+**Bugs found and fixed**
+- **The shop used the free-gain check:** with house rule `gainsRequireBookInPlay` off, the shop would have sold yellow chips in round 1. New engine method `bookInPlay` (the book is on the table) is used by the shop; `colorAvailable` stays for free gains.
+- **The deck shuffle was thrown away** (`Rng.shuffle` returns a new array). Caught by the deck test before it shipped.
+- **The scripted full games always declined supply-chip choices,** which is illegal for mandatory ones (F05, F06, F23). They hadn't hit such a card yet; the scripts now pick a valid chip.
+
+**Decisions (new open questions, implemented with proposed defaults)**
+- OQ-27: F23 pays out after brewing, once per explosion.
+- OQ-28: F01 gives the green 1 only when nothing can be upgraded.
+- OQ-29: "any chip" includes whites unless the card excludes them.
+- OQ-30: under F08, whites going over the limit early bring the choice at once.
+- House rule `fortuneTiesAllGain` applies to F21 only (F04 and F09 say "player(s)").
+
+**Tips for Phase 6**
+- `fullGame.test.ts` has a working scripted strategy over `legalActions`, including answers for every prompt kind; a good start for the bots.
+- Card prompts arrive in the `fortune` step; bots must answer them before anything else (the engine enforces this).
+
+## 2026-12-18 — After Phase 5: research on OQ-27 to OQ-30
+
+- The owner accepted the defaults of OQ-27 to OQ-30 and asked for an online check. Results:
+  - **OQ-28 confirmed** by the English card text ("If you can't make a trade, take 1 green 1-chip").
+  - **OQ-29 corrected:** white chips are set aside at setup, not put in the supply piles, so "any chip" gains (F06, F23, F24, F05) never offer whites. `gainableKinds` excludes white.
+  - **OQ-30 corrected:** the official clarification says fortune-card draws "cannot cause the pot to explode, even if the white chips in the pot exceed the explosion limit". F08's choice now always comes after chip 5. Continuing over the limit explodes on the next placed chip; stopping or starting over doesn't.
+  - **OQ-27:** nothing official found; the default stays.
+  - **OQ-24 extended:** the same clarification says the F22 chip's own action is not carried out. New engine option `placeChip(chip, { skipChipEffects: true })` (additive, API stays 2); F22 uses it.
+- **Renamed** the F23 working ID from "schadenfreude" to `F23-explosion-gift` (step `explosionGift`, game data `explosionGift`). The old name was a loanword, not the card's printed name; printed names stay out of the app. No saved games exist yet, so no migration is needed.
+- New tests (white chips never offered; F22 chip without its action; F08 over the limit), each checked by undoing its fix. 484 tests.

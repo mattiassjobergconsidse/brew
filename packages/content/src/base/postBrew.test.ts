@@ -176,6 +176,30 @@ describe("F22 extra ingredient", () => {
     expect(pastBrewing(state, 1)).toBe(true);
   });
 
+  it("the placed chip's own action is not carried out (OQ-24)", () => {
+    // Blue set 1 would look ahead; red set 1 would move extra past an orange.
+    let s = withRoundEffects(
+      newGame({ books: { blue: 1, red: 1 } }),
+      FORTUNE_EFFECTS.extraIngredient,
+    );
+    const bag = setBag(s, "ann", ["orange-1", "blue-2", "red-1"]);
+    s = draw(bag.state, "ann", bag.ids[0] as string).state;
+    s = stop(stop(s, "ann").state, "bo").state;
+    s = rigDraws(s, [
+      { player: "ann", chip: bag.ids[1] as string },
+      { player: "ann", chip: bag.ids[2] as string },
+    ]);
+    s = act(s, stepAction("ann", "extraDraw", 2)).state;
+    const blue = answer(s, "ann", bag.ids[1]).state;
+    expect(cauldron(blue, "ann")).toEqual([
+      ["orange-1", 1],
+      ["blue-2", 3],
+    ]);
+    expect(blue.players["ann"]?.prompts).toEqual([]);
+    const red = answer(s, "ann", bag.ids[2]).state;
+    expect(cauldron(red, "ann").at(-1)).toEqual(["red-1", 2]); // no +1 for the orange
+  });
+
   it("OQ-12: house rule extraIngredientTiming runs it before or after the red decisions", () => {
     for (const [timing, first] of [
       ["afterRedDecisions", "redDecisions"],

@@ -445,13 +445,13 @@ The owner's copy is the **Swedish edition "Kvacksalvare"**. These facts were ver
 ---
 
 ### Phase 5 — Base game: fortune deck, set presets, variant
-**Status:** ⬜ · **Depends on:** 4
+**Status:** ✅ Done 2026-12-18 · **Depends on:** 4
 
-- [ ] All 24 fortune cards (RULES_SPEC §10) with ≥1 test each; P cards resolve at round start (simultaneous player choices), B cards hook into brewing or round end
-- [ ] "Draw N and return" mini-actions (F01, F09, F22) as reusable engine sub-flows
-- [ ] Setup presets: "First game" (all set 1), sets 2/3/4, and custom per colour; validation (black side chosen automatically by player count)
-- [ ] Test-tube variant (R-VAR-TUBE) fully wired, including OQ-8 defaults
-- [ ] Every house-rule key implemented in the engine, with ≥1 test for **both** its default and its alternative value
+- [x] All 24 fortune cards (RULES_SPEC §10) with ≥1 test each; P cards resolve at round start (simultaneous player choices), B cards hook into brewing or round end
+- [x] "Draw N and return" mini-actions (F01, F09, F22) as reusable engine sub-flows
+- [x] Setup presets: "First game" (all set 1), sets 2/3/4, and custom per colour; validation (black side chosen automatically by player count)
+- [x] Test-tube variant (R-VAR-TUBE) fully wired, including OQ-8 defaults
+- [x] Every house-rule key implemented in the engine, with ≥1 test for **both** its default and its alternative value
 
 **Acceptance:** every content ID in the base pack is covered by ≥1 test; the coverage report lists no untested content.
 
@@ -674,3 +674,8 @@ The owner's copy is the **Swedish edition "Kvacksalvare"**. These facts were ver
   - **New house rule** `blackTieRequiresChip` (OQ-25, default `false` = the book's literal text: 0 = 0 counts as equal on the black 2-player side). Added in the engine, protocol and OPEN_QUESTIONS together.
   - **New open question** OQ-26 (empty cauldron's scoring bubble), implemented with a proposed default.
   - **Phase 5 must:** add the fortune step at order 20 (before rats at 30); F23 still needs its own hook (the left neighbour gains a value-2 chip on explosion: use the `potExploded` hook). F14, F15, F16, F19 and F20 are done as round effects.
+- **2026-12-18 (Phase 5):**
+  - **"Draw N and return" sub-flows** live in the content package (`pack/chips.ts`: `drawToLookahead`, `returnLookahead`) rather than the engine; F01, F09 and F22 share them. The engine already has every primitive they need.
+  - **Engine additions (additive, API stays 2):** `bookInPlay(color)` (shops always need the book on the table; house rule `gainsRequireBookInPlay` now only affects free gains, which fixes a latent bug), book-set validation in `createGame`.
+  - **Coverage gate extended:** `packages/content` must have 100 % function coverage (plus 95 % lines/statements, 85 % branches) in `pnpm check`.
+  - **New open questions** OQ-27 to OQ-30 (fortune-card edge cases), implemented with proposed defaults.

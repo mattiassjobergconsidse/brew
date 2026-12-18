@@ -96,6 +96,8 @@ Also, by design (code review, not a script):
 - **Don't check explosions yourself.** The kernel does it on every placement (`potExploded` event and hook). Steps mark exploded players done in their `sync` hook.
 - **Words the purity check bans** match anywhere in engine/content source, comments included: e.g. `window`, `document`, `fetch(`. Pick another word (blue set 2's "window" is a "protection span").
 - **Scripted rule tests:** use `packages/content/src/base/__tests__/harness.ts`. `setBag` gives a player exact chips, `rigDraws` makes the engine draw them in the order you name (`brewChips` does both), `stopAll` ends brewing, `playUntil`/`finishRound` play on with plain choices.
+- **Every content function must run in a test** (coverage threshold on `packages/content`), and every effect, step and fortune-card ID must be named in a test (`contentIds.test.ts`). New content comes with its tests.
+- **Fortune cards in tests:** plan them with `playRound(state, { fortune: "F05-rats-blessing", scores, rubies, droplets, bags })`; the test-only pack reveals exactly that card at the next round's start.
 - **Rigging draws pins the RNG.** After `rigDraws`/`brewChips`, later random events (the bonus die) come from the rigged state; reseed with `edit(s, d => { d.rng = seedRng("…") })` if a test needs variety.
 
 ## 8. How to add a content pack (from Phase 2 on)

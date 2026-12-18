@@ -5,19 +5,23 @@
  *   once; evaluation waits for everyone.
  * - `extraIngredient` (F22): in turn order, each unexploded player may draw up
  *   to 5 chips and, if they want, place one of them; the rest go back to the
- *   bag. Fortune-card draws carry no risk (rulebook clarification), so the
- *   placed chip never explodes the pot (OQ-24). House rule
+ *   bag. Fortune-card draws carry no risk (rulebook clarification): the
+ *   placed chip never explodes the pot and its own action isn't carried out
+ *   (OQ-24). House rule
  *   `extraIngredientTiming` (OQ-12) runs it before or after the red
  *   decisions, so there are two copies of the step.
  */
 import {
+  type ChipColor,
   type ChipId,
+  type ChipValue,
   type PlayerId,
   RuleViolation,
   type StepContext,
   type StepDef,
 } from "@brew/engine";
-import { ACTION, FORTUNE_EFFECTS, STEP, TOPIC } from "../ids";
+import { drawToLookahead, gainableKinds, returnLookahead } from "../chips";
+import { ACTION, FORTUNE_EFFECTS, GAME_DATA, STEP, TOPIC } from "../ids";
 
 // ── Red set 2 decisions ───────────────────────────────────────────────────────
 
@@ -101,11 +105,7 @@ function extraIngredientStep(
       const max = Math.min(EXTRA_INGREDIENT_MAX, p.state.bag.length);
       if (typeof payload !== "number" || !Number.isInteger(payload) || payload < 0 || payload > max)
         throw new RuleViolation("INVALID_PAYLOAD", `draw 0–${max} chips`);
-      const drawn: ChipId[] = [];
-      for (let i = 0; i < payload; i++) {
-        const id = p.drawChip();
-        if (id !== null) drawn.push(id);
-      }
+      const drawn = drawToLookahead(p, payload);
       if (drawn.length > 0) {
         ctx.prompt(
           player,
@@ -116,13 +116,14 @@ function extraIngredientStep(
       }
       ctx.markDone(player);
     },
-    onPrompt(ctx, player, prompt, answer) {
+    onPrompt(ctx, player, _prompt, answer) {
       const p = ctx.player(player);
-      const chips = (prompt.data as { chips: ChipId[] }).chips;
-      for (const id of chips) if (id !== answer) p.returnChipToBag(id);
+      returnLookahead(p, typeof answer === "string" ? answer : null);
       // "Place it in your pot": a direct placement, so red set 2 doesn't set it
-      // aside, and risk-free: no explosion (OQ-24).
-      if (typeof answer === "string") p.placeChip(answer, { noExplosion: true });
+      // aside; risk-free (no explosion), and the chip's own action is not
+      // carried out (rulebook clarification, OQ-24).
+      if (typeof answer === "string")
+        p.placeChip(answer, { noExplosion: true, skipChipEffects: true });
     },
   };
 }
@@ -135,3 +136,38 @@ export const extraIngredientStepDef = extraIngredientStep(
   STEP.extraIngredient,
   "afterRedDecisions",
 );
+
+// ── F23 explosion gift ─────────────────────────────────────────────────────────
+
+/**
+ * F23: after brewing, each player whose right neighbour exploded gains any
+ * value-2 chip (once per explosion). Paid out here rather than mid-brew so no
+ * bag changes while players are still drawing.
+ */
+export const explosionGiftStep: StepDef = {
+  ...STEP.explosionGift,
+  kind: "auto",
+  appliesTo: (ctx) =>
+    ((ctx.getData(GAME_DATA.explosionGift) as string[] | undefined) ?? []).length > 0,
+  enter(ctx) {
+    const owed = (ctx.getData(GAME_DATA.explosionGift) as string[] | undefined) ?? [];
+    ctx.setData(GAME_DATA.explosionGift, []);
+    for (const player of owed) {
+      const kinds = gainableKinds(ctx, { values: [2] });
+      if (kinds.length === 0) continue;
+      ctx.prompt(
+        player,
+        {
+          kind: "chooseSupplyChip",
+          filter: { values: [2], colors: kinds.map((k) => k.color) },
+          optional: false,
+        },
+        TOPIC.fortune(FORTUNE_EFFECTS.explosionGift, "chip"),
+      );
+    }
+  },
+  onPrompt(ctx, player, _prompt, answer) {
+    const { color, value } = answer as { color: ChipColor; value: ChipValue };
+    ctx.player(player).gainChip(color, value);
+  },
+};

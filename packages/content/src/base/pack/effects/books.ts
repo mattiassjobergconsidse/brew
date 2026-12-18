@@ -5,7 +5,7 @@
  */
 import type { ChipId, ChipRef, EffectContext, EffectDef } from "@brew/engine";
 import { TRACK } from "../../data/track";
-import { TOPIC } from "../ids";
+import { HOOK, TOPIC } from "../ids";
 import { blue2Data, brewData, setBlue2Data, setBrewData } from "../playerData";
 import { EVALUATION_BOOK_EFFECTS } from "./evaluation";
 
@@ -168,6 +168,12 @@ const yellow3: EffectDef = {
     if (chip.color !== "yellow") return;
     const yellows = countColor(ctx, "yellow");
     ctx.setThreshold("yellow-3", yellows >= 3 ? 9 : 8);
+  },
+  hooks: {
+    // F08 start over: the yellows went back to the bag (7 is neutral).
+    [HOOK.brewRestart](ctx) {
+      if (ctx.state.thresholds["yellow-3"] !== undefined) ctx.setThreshold("yellow-3", 7);
+    },
   },
 };
 

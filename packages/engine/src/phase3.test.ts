@@ -291,3 +291,37 @@ describe("moveCauldronChip (Phase 4)", () => {
     ).toThrow(/cauldron/);
   });
 });
+
+describe("setup validation: book sets (Phase 5)", () => {
+  it("accepts sets 1–4 and rejects anything else", () => {
+    expect(() =>
+      createGame({ ...SETUP, options: { books: { green: 4, purple: 2 } } }, REG, "x"),
+    ).not.toThrow();
+    expect(() =>
+      createGame({ ...SETUP, options: { books: { green: 5 as never } } }, REG, "x"),
+    ).toThrow(/set 1, 2, 3 or 4/);
+    expect(() =>
+      createGame({ ...SETUP, options: { books: { orange: 1 } as never } }, REG, "x"),
+    ).toThrow(/no set choice/);
+  });
+});
+
+describe("placeChip with skipChipEffects", () => {
+  it("runs no placement modifiers and no after-place effects for that chip", () => {
+    const { state: start, ids } = annBag(createGame(SETUP, REG, "x"), [
+      ["orange", 1],
+      ["blue", 1],
+    ]);
+    const { state } = mutate(start, (k) => {
+      const ann = k.player("ann");
+      // Mini brew's orangeBoost adds 1 and its blue chips ask a question.
+      ann.placeChip(ids[0] as string, { skipChipEffects: true });
+      ann.placeChip(ids[1] as string, { skipChipEffects: true });
+    });
+    expect(state.players["ann"]?.cauldron).toEqual([
+      { chip: ids[0], index: 1 },
+      { chip: ids[1], index: 2 },
+    ]);
+    expect(state.players["ann"]?.prompts).toEqual([]);
+  });
+});

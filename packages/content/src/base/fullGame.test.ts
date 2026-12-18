@@ -34,6 +34,21 @@ function whites(state: GameState, player: PlayerId): number {
   }, 0);
 }
 
+/** The first chip kind in the supply that the prompt's filter allows. */
+function supplyPick(state: GameState, p: Prompt & { kind: "chooseSupplyChip" }): Json {
+  for (const [key, count] of Object.entries(state.supply)) {
+    const [color, v] = key.split("-");
+    const value = Number(v);
+    if (
+      count > 0 &&
+      (!p.filter.colors || p.filter.colors.includes(color as never)) &&
+      (!p.filter.values || p.filter.values.includes(value as never))
+    )
+      return { color: color as string, value };
+  }
+  return null;
+}
+
 /** A sensible answer: take what's offered, the top tier, the most. */
 function promptAnswer(state: GameState, player: PlayerId, p: Prompt): Json {
   switch (p.kind) {
@@ -57,7 +72,7 @@ function promptAnswer(state: GameState, player: PlayerId, p: Prompt): Json {
       return match?.chip ?? null;
     }
     case "chooseSupplyChip":
-      return null;
+      return supplyPick(state, p);
   }
 }
 

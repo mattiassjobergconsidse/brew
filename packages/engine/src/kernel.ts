@@ -104,9 +104,13 @@ export class Kernel implements GameApi {
     return this.draft.supply[chipKey(color, value)] ?? 0;
   }
 
+  bookInPlay(color: ChipColor): boolean {
+    return this.draft.round >= (this.registry.colorAvailableFrom[color] ?? 1);
+  }
+
   colorAvailable(color: ChipColor): boolean {
     if (!this.houseRules.gainsRequireBookInPlay) return true;
-    return this.draft.round >= (this.registry.colorAvailableFrom[color] ?? 1);
+    return this.bookInPlay(color);
   }
 
   addRoundEffect(effect: string): void {
@@ -360,13 +364,16 @@ class PlayerOps implements PlayerApi {
     return this.placeChip(id);
   }
 
-  placeChip(chipId: ChipId, options: { noExplosion?: boolean } = {}): PlacedChip {
+  placeChip(
+    chipId: ChipId,
+    options: { noExplosion?: boolean; skipChipEffects?: boolean } = {},
+  ): PlacedChip {
     const chip = this.k.chip(chipId);
     const start = this.lastPosition();
     this.detach(chipId);
 
     let extra = 0;
-    for (const def of this.k.activeEffectDefs()) {
+    for (const def of options.skipChipEffects ? [] : this.k.activeEffectDefs()) {
       if (!def.modifyPlacement) continue;
       const ctx = Object.assign(this.k.effectContext(def.id, this.id), {
         moveExtra: (steps: number) => {
@@ -387,7 +394,7 @@ class PlayerOps implements PlayerApi {
     this.p.cauldron.push(placed);
     this.k.emit({ type: "chipPlaced", player: this.id, chip: chipId, index, distance });
 
-    for (const def of this.k.activeEffectDefs()) {
+    for (const def of options.skipChipEffects ? [] : this.k.activeEffectDefs()) {
       def.afterPlace?.(this.k.effectContext(def.id, this.id), chip, index);
     }
 
@@ -569,6 +576,9 @@ class StepOps implements StepContext {
   }
   supplyCount(color: ChipColor, value: ChipValue): number {
     return this.k.supplyCount(color, value);
+  }
+  bookInPlay(color: ChipColor): boolean {
+    return this.k.bookInPlay(color);
   }
   colorAvailable(color: ChipColor): boolean {
     return this.k.colorAvailable(color);

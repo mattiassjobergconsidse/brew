@@ -25,6 +25,7 @@ import {
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
+  edit,
   PLAYERS,
   pastBrewing,
   REGISTRY,
@@ -32,6 +33,7 @@ import {
   setupFor,
   withRoundEffects,
 } from "./__tests__/harness";
+import { FORTUNES } from "./data/fortunes";
 import { SUPPLY } from "./data/supply";
 import { FORTUNE_EFFECTS } from "./pack/ids";
 import { basePack } from "./pack/index";
@@ -43,6 +45,23 @@ function whites(state: GameState, player: PlayerId): number {
     const c = state.chips[chip];
     return c?.color === "white" ? n + c.value : n;
   }, 0);
+}
+
+/** The first kind in the supply matching a prompt filter (card and effect choices). */
+function firstSupplyKind(
+  state: GameState,
+  filter: { colors?: readonly string[]; values?: readonly number[] },
+): Json {
+  for (const [key, n] of Object.entries(state.supply)) {
+    const [color, v] = key.split("-");
+    if (
+      n > 0 &&
+      (!filter.colors || filter.colors.includes(color as string)) &&
+      (!filter.values || filter.values.includes(Number(v)))
+    )
+      return { color: color as string, value: Number(v) };
+  }
+  return null;
 }
 
 /** A cautious brewer: draws until the whites reach 5, uses the flask on a 4+ total. */
@@ -57,7 +76,11 @@ function scriptedAction(state: GameState, player: PlayerId, d: ActionDescriptor)
           ? true
           : p.kind === "chooseNumber"
             ? p.min
-            : 0;
+            : p.kind === "chooseSupplyChip"
+              ? firstSupplyKind(state, p.filter)
+              : p.kind === "chooseCauldronChip"
+                ? null
+                : 0;
     return { type: "answerPrompt", player, prompt: p.id, answer };
   }
   if (d.type === "commit") {
@@ -154,7 +177,12 @@ function mulberry32(seed: number): (n: number) => number {
   };
 }
 
-function randomAction(player: PlayerId, d: ActionDescriptor, pick: (n: number) => number): Action {
+function randomAction(
+  state: GameState,
+  player: PlayerId,
+  d: ActionDescriptor,
+  pick: (n: number) => number,
+): Action {
   if (d.type === "answerPrompt") {
     const p = d.prompt;
     let answer: Json = 0;
@@ -162,7 +190,21 @@ function randomAction(player: PlayerId, d: ActionDescriptor, pick: (n: number) =
     else if (p.kind === "confirm") answer = pick(2) === 1;
     else if (p.kind === "chooseOne") answer = pick(p.options.length);
     else if (p.kind === "chooseNumber") answer = p.min + pick(p.max - p.min + 1);
-    else answer = null;
+    else if (p.kind === "chooseSupplyChip") {
+      const kinds = Object.entries(state.supply)
+        .filter(([, n]) => n > 0)
+        .map(([k]) => k.split("-"))
+        .filter(
+          ([c, v]) =>
+            (!p.filter.colors || p.filter.colors.includes(c as never)) &&
+            (!p.filter.values || p.filter.values.includes(Number(v) as never)),
+        )
+        .map(([c, v]) => ({ color: c as string, value: Number(v) }));
+      answer =
+        (p.optional ? [...kinds, null] : kinds)[
+          pick(p.optional ? kinds.length + 1 : kinds.length)
+        ] ?? null;
+    } else answer = null;
     return { type: "answerPrompt", player, prompt: p.id, answer };
   }
   if (d.type === "commit") {
@@ -231,6 +273,10 @@ describe("random play through whole games (property)", () => {
           ]),
           extra: fc.array(fc.constantFrom(...ALL_KINDS), { maxLength: 8 }),
           pickSeed: fc.integer(),
+          fortunes: fc.array(fc.constantFrom(...FORTUNES.map((f) => f.id)), {
+            minLength: 8,
+            maxLength: 8,
+          }),
         }),
         async (c) => {
           const books = Object.fromEntries(SET_COLORS.map((col, i) => [col, c.books[i]]));
@@ -260,6 +306,12 @@ describe("random play through whole games (property)", () => {
             state = setBag(state, id, kinds).state;
           }
           state = withRoundEffects(state, ...c.effects);
+          // A fortune card in rounds 2–9 (the test pack reveals planned cards).
+          state = edit(state, (d) => {
+            d.data["test.round"] = Object.fromEntries(
+              c.fortunes.map((fortune, i) => [String(i + 2), { fortune }]),
+            ) as never;
+          });
           const start = state;
           const pick = mulberry32(c.pickSeed);
           const log: Action[] = [];
@@ -270,7 +322,7 @@ describe("random play through whole games (property)", () => {
             if (actors.length === 0) throw new Error("nobody can act");
             const [player, ds] = actors[pick(actors.length)] as (typeof actors)[number];
             const d = ds[pick(ds.length)] as ActionDescriptor;
-            const action = randomAction(player, d, pick);
+            const action = randomAction(state, player, d, pick);
             const r = applyAction(state, action, REGISTRY);
             if (!r.ok) throw new Error(`${r.error.code}: ${r.error.message}`);
             checkInvariants(state, r.state);

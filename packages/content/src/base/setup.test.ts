@@ -27,12 +27,14 @@ describe("base pack setup (R-SETUP)", () => {
     expect(Object.values(reg.supply).reduce((a, b) => a + b, 0)).toBe(216);
     expect(reg.pipeline.map((s) => s.id)).toEqual([
       "lamp",
+      "fortune",
       "rats",
       "brew",
       "brewLockstep",
       "extraIngredientEarly",
       "redDecisions",
       "extraIngredient",
+      "explosionGift",
       "evalStart",
       "bonusDie",
       "chipEffects",

@@ -1,7 +1,7 @@
 # ARCHITECTURE.md — living system description
 
 > Keep this file current. When structure, APIs or tool versions change, update it in the same session. Decisions with trade-offs get an ADR in `docs/adr/`.
-> **Status:** Phase 4 done: a full base game (9 rounds, 2–4 players, both board sides) plays from setup to a ranked finish through the engine API: lamps, rats, brewing (free and "stir the pot"), every recipe book (all sets), evaluation A–F with the shop, round end and game end. Phase 5 adds the fortune deck.
+> **Status:** Phase 5 done: the base game is complete in the engine. A full game (9 rounds, 2–4 players, both board sides, any book sets) plays from setup to a ranked finish: the shuffled fortune deck with all 24 cards, lamps, rats, brewing (free and "stir the pot"), every recipe book, evaluation A–F with the shop, round end and game end. All 19 house rules are implemented and tested both ways. Phase 6 adds bots and simulation.
 
 ## 1. Big picture
 
@@ -107,6 +107,9 @@ replay(setup, seed, actionLog, registry);                        // rebuild a ga
 - **`placeDrawnChip(id)`** runs the on-draw hooks for a chip already in the look-ahead area, then places it unless a hook prevented it (so a red chosen from blue set 1's look-ahead is still set aside under red set 2). `drawAndPlace()` = `drawChip()` + `placeDrawnChip()`.
 - **`runHook(name, player, arg)`** is available on step contexts too, so steps can call named effect hooks (the brew step calls `brewStart`).
 - **`moveCauldronChip(id, steps)`** (Phase 4, additive) moves a placed chip forward (green set 3) and emits `chipMoved`.
+- **`placeChip(id, { noExplosion, skipChipEffects })`**: `noExplosion` skips the explosion check for that chip; `skipChipEffects` runs no placement modifiers or after-place effects for it. F22 uses both (fortune-card draws carry no risk, and the placed chip's own action isn't carried out).
+- **`bookInPlay(color)`** vs **`colorAvailable(color)`** (Phase 5): the first says whether the book is on the table (the shop uses it); the second whether a colour may be *gained for free* (house rule `gainsRequireBookInPlay`).
+- **`createGame`** rejects book sets other than 1–4.
 
 ### 4.6 Views (`view.ts`)
 
@@ -126,19 +129,20 @@ Built from a whitelist, so new state is hidden unless added on purpose.
 - The property tests were mutation-checked: planted bugs in the supply, in chip locations and in ID generation were each caught.
 - `fc.assert` must be **awaited** (fast-check 5 resolves asynchronously; without `await`, failures only show up as "unhandled errors" while the test reports as passed).
 - `src/phase3.test.ts` tests the Phase 3 engine additions directly against the mini game.
-- **Coverage gate:** `pnpm check` runs `vitest --coverage`. The engine must keep ≥ 90 % lines, statements and functions, and ≥ 85 % branches. Currently about 98 % lines and 98 % functions.
+- **Coverage gate:** `pnpm check` runs `vitest --coverage`. Since Phase 5 the content package is included too, with 100 % function coverage required, and `contentIds.test.ts` checks that every effect, step and fortune card is named in a test. The engine must keep ≥ 90 % lines, statements and functions, and ≥ 85 % branches. Currently about 98 % lines and 98 % functions.
 
 ### 4.8 The base pack (`packages/content/src/base/pack/`, Phases 3–4)
 
 | Order | Step | Kind | What it does |
 |---|---|---|---|
 | 10 | `lamp` | auto | R-ROUND-LAMP: round 6 white 1 for everyone; `lamp` events for the UI |
-| 20 | *(Phase 5: fortune card)* | | |
+| 20 | `fortune` | auto | Reveals the next card (`fortuneRevealed` event). Purple cards resolve here, with prompts every player answers at once; blue cards (and F03) become round effects |
 | 30 | `rats` | auto | From round 2: rat stones (R-RAT), F03 doubles tails, F07 hook via player data `ratTailsForgone` |
 | 40 | `brew` | simultaneous | Free brewing: `draw`, `stop`, side actions `useFlask`, `snapBack` (F11), `returnSetAside` |
 | 41 | `brewLockstep` | lockstep | "Stir the pot" (last round, or house rule `lockstepRounds1to8`): commits `draw`/`stop`; same side actions |
 | 44 / 46 | `extraIngredientEarly` / `extraIngredient` | sequential | F22, before or after the red decisions (house rule `extraIngredientTiming`): `extraDraw` 0–5, then an optional pick |
 | 45 | `redDecisions` | simultaneous | Red set 2: `placeSetAside`, `returnSetAside`, `keepSetAside` |
+| 47 | `explosionGift` | auto | F23: each explosion's left neighbour picks a value-2 chip |
 | 48 | `evalStart` | auto | R-EVAL-0: fixes each player's scoring position (player data `scoring`) |
 | 50 | `bonusDie` | auto | A: furthest unexploded pot(s) and ladle reachers roll (house rule `bonusDieTieBreak`; F15 twice) |
 | 60 | `chipEffects` | sequential | B: named hook `evaluate` on the black, green and purple books; prompts hold the turn |
@@ -150,9 +154,11 @@ Built from a whitelist, so new state is hidden unless added on purpose.
 
 - **Effects:** `base-brew` (core bookkeeping: which white the flask/F11 may return, the "set aside since last placement" flag for yellow set 1), one effect per recipe book with the book's ID (`blue-1`, `green-3`, `black-34p`, …; evaluation-time books in `effects/evaluation.ts`), and the fortune cards that act during a round: F03, F11, F12, F13, F14, F15, F16, F19, F20, F22.
 - **Shop helpers** (exported for UI and bots): `bookFor`, `shopPrice`, `affordablePurchases`, `scoringSpaceOf`, `bonusDieRollers`.
+- **Fortune deck** (`pack/fortune.ts`): setup shuffles the 24 cards into game data `fortune`; one handler per card (`FORTUNE_HANDLER_IDS`). `fortuneStepWith(pick)` builds the step with another card source (tests use it). Shared chip helpers in `pack/chips.ts`: `gainableKinds` (OQ-3; never white, OQ-29), `nextValue`, `drawToLookahead`, `returnLookahead`.
+- **Book presets** (`pack/presets.ts`): `BOOK_PRESETS` (first game = all set 1; sets 2, 3, 4) and `booksFor(preset, custom)`.
 - **Per-player data** (`PlayerState.data`, typed helpers in `playerData.ts`): `brew` (flask/F11 offer, first white, flags), `blue2` (protection span and `protected`), `scoring` (last index, start, must choose D or E), `ratTails`, `ratTailsForgone`.
 - **IDs** of steps, effects, actions, prompt topics and data keys live in `pack/ids.ts`. They are stored in game state, so renaming one needs a state migration.
-- **Tests:** rule tests per area (`setup`, `rats`, `brew`, `books`, `lockstep`, `postBrew`, `evaluation`), the Phase 3 acceptance test and a random-play property test over whole games (`scripted.test.ts`), and the Phase 4 acceptance test (`fullGame.test.ts`: complete games for 2–4 players on both board sides). The harness (`__tests__/harness.ts`) can **rig draws**: it searches for an RNG state whose next picks select the chips a test names, so scripted tests draw exactly the chips they want by the engine's own rules. A test-only pack (`test-hooks`) stands in for the fortune deck and can set scores/droplets at a round's start. `playRound`, `finishRound`, `playUntil` and `stopAll` play through evaluation with plain choices.
+- **Tests:** rule tests per area (`setup`, `rats`, `brew`, `books`, `lockstep`, `postBrew`, `evaluation`), the Phase 3 acceptance test and a random-play property test over whole games (`scripted.test.ts`), and the Phase 4 acceptance test (`fullGame.test.ts`: complete games for 2–4 players on both board sides). The harness (`__tests__/harness.ts`) can **rig draws**: it searches for an RNG state whose next picks select the chips a test names, so scripted tests draw exactly the chips they want by the engine's own rules. A test-only pack (`test-hooks`) replaces the fortune step so tests reveal exactly the card they plan, and can set scores, rubies, droplets and bags at a round's start (`RoundPlan`). `playRound`, `finishRound`, `playUntil` and `stopAll` play through evaluation with plain choices.
 
 ## 5. Network design (target, from `PLAN.md` §6)
 
