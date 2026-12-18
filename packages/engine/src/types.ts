@@ -343,7 +343,9 @@ export type EngineErrorCode =
   | "NO_SUCH_PROMPT"
   | "INVALID_ANSWER"
   | "ACTION_NOT_ALLOWED"
-  | "INVALID_PAYLOAD";
+  | "INVALID_PAYLOAD"
+  /** The action itself is malformed (wrong shape or non-JSON values). */
+  | "MALFORMED_ACTION";
 
 export interface EngineError {
   readonly code: EngineErrorCode;

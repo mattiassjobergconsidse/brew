@@ -5,7 +5,12 @@ export default defineConfig({
   test: {
     coverage: {
       provider: "v8",
-      include: ["packages/engine/src/**/*.ts", "packages/content/src/**/*.ts"],
+      include: [
+        "packages/engine/src/**/*.ts",
+        "packages/content/src/**/*.ts",
+        "packages/bots/src/**/*.ts",
+        "packages/bots/cli/args.ts",
+      ],
       exclude: ["**/*.test.ts", "**/__tests__/**"],
       reporter: ["text-summary", "text"],
       thresholds: {
@@ -22,7 +27,7 @@ export default defineConfig({
       {
         test: {
           name: "packages",
-          include: ["packages/*/src/**/*.test.ts"],
+          include: ["packages/*/src/**/*.test.ts", "packages/*/cli/**/*.test.ts"],
           environment: "node",
         },
       },

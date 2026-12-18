@@ -458,13 +458,13 @@ The owner's copy is the **Swedish edition "Kvacksalvare"**. These facts were ver
 ---
 
 ### Phase 6 — Bots, simulation and engine hardening
-**Status:** ⬜ · **Depends on:** 5
+**Status:** ✅ Done 2026-12-18 · **Depends on:** 5
 
-- [ ] `packages/bots`: `RandomBot` (random legal actions) and `HeuristicBot` (stops when explosion risk > X, buys by a simple value table, answers every prompt kind)
-- [ ] Simulation runner: N thousand seeded games with mixed bots, random sets, player counts 2–4, both board sides, lockstep on/off. Asserts all §5.5 invariants after every action
-- [ ] Fuzz: random (also illegal) actions must yield `EngineError`, never throw or corrupt state
-- [ ] Performance budget: `applyAction` < 1 ms median on a desktop; a full simulated game < 50 ms
-- [ ] CLI script `pnpm sim --games 1000` printing win rates, average scores, explosion rate and supply exhaustion frequency (sanity check)
+- [x] `packages/bots`: `RandomBot` (random legal actions) and `HeuristicBot` (stops when explosion risk > X, buys by a simple value table, answers every prompt kind)
+- [x] Simulation runner: N thousand seeded games with mixed bots, random sets, player counts 2–4, both board sides, lockstep on/off. Asserts all §5.5 invariants after every action
+- [x] Fuzz: random (also illegal) actions must yield `EngineError`, never throw or corrupt state
+- [x] Performance budget: `applyAction` < 1 ms median on a desktop; a full simulated game < 50 ms
+- [x] CLI script `pnpm sim --games 1000` printing win rates, average scores, explosion rate and supply exhaustion frequency (sanity check)
 
 **Acceptance:** 10,000 simulated games run with zero invariant violations (a smaller count in CI and the full count locally is acceptable).
 

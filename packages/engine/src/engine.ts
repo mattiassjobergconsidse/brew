@@ -369,9 +369,13 @@ export function applyAction(
   action: Action,
   registry: ContentRegistry,
 ): ActionResult {
+  // Actions may come off the network: check the shape before trusting any field.
+  const malformed = actionShapeError(action);
+  if (malformed !== null)
+    return { ok: false, error: { code: "MALFORMED_ACTION", message: malformed } };
   if (state.status === "finished")
     return { ok: false, error: { code: "GAME_FINISHED", message: "the game is over" } };
-  if (!state.players[action.player]) {
+  if (!Object.hasOwn(state.players, action.player)) {
     return {
       ok: false,
       error: { code: "UNKNOWN_PLAYER", message: `unknown player ${action.player}` },
@@ -392,13 +396,59 @@ export function applyAction(
   }
 }
 
+/** Largest JSON nesting depth accepted in an action. */
+const MAX_JSON_DEPTH = 8;
+
+/** True for plain JSON values (no undefined, functions, NaN, class instances or deep nesting). */
+export function isJsonValue(value: unknown, depth = 0): boolean {
+  if (depth > MAX_JSON_DEPTH) return false;
+  if (value === null || typeof value === "string" || typeof value === "boolean") return true;
+  if (typeof value === "number") return Number.isFinite(value);
+  if (Array.isArray(value)) return value.every((v) => isJsonValue(v, depth + 1));
+  if (typeof value !== "object") return false;
+  const proto = Object.getPrototypeOf(value);
+  if (proto !== Object.prototype && proto !== null) return false;
+  return Object.values(value).every((v) => isJsonValue(v, depth + 1));
+}
+
+/** Why `action` isn't a well-formed Action, or null if it is. */
+function actionShapeError(action: unknown): string | null {
+  if (typeof action !== "object" || action === null || Array.isArray(action))
+    return "an action must be an object";
+  const a = action as {
+    player?: unknown;
+    type?: unknown;
+    prompt?: unknown;
+    answer?: unknown;
+    name?: unknown;
+    payload?: unknown;
+  };
+  if (typeof a.player !== "string") return "action.player must be a string";
+  switch (a.type) {
+    case "answerPrompt":
+      if (typeof a.prompt !== "string") return "action.prompt must be a string";
+      if (!isJsonValue(a.answer)) return "action.answer must be a JSON value";
+      return null;
+    case "step":
+      if (typeof a.name !== "string") return "action.name must be a string";
+      if (a.payload !== undefined && !isJsonValue(a.payload))
+        return "action.payload must be a JSON value";
+      return null;
+    case "commit":
+      if (!isJsonValue(a.payload)) return "action.payload must be a JSON value";
+      return null;
+    default:
+      return `unknown action type ${JSON.stringify(String(a.type))}`;
+  }
+}
+
 /** What `player` may do now. The first open prompt always comes first. */
 export function legalActions(
   state: GameState,
   player: PlayerId,
   registry: ContentRegistry,
 ): ActionDescriptor[] {
-  if (state.status === "finished") return [];
+  if (state.status === "finished" || !Object.hasOwn(state.players, player)) return [];
   const p = state.players[player];
   if (!p) return [];
   const head = p.prompts[0];

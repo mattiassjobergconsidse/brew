@@ -1,7 +1,7 @@
 # ARCHITECTURE.md — living system description
 
 > Keep this file current. When structure, APIs or tool versions change, update it in the same session. Decisions with trade-offs get an ADR in `docs/adr/`.
-> **Status:** Phase 5 done: the base game is complete in the engine. A full game (9 rounds, 2–4 players, both board sides, any book sets) plays from setup to a ranked finish: the shuffled fortune deck with all 24 cards, lamps, rats, brewing (free and "stir the pot"), every recipe book, evaluation A–F with the shop, round end and game end. All 19 house rules are implemented and tested both ways. Phase 6 adds bots and simulation.
+> **Status:** Phase 5 done: the base game is complete in the engine. A full game (9 rounds, 2–4 players, both board sides, any book sets) plays from setup to a ranked finish: the shuffled fortune deck with all 24 cards, lamps, rats, brewing (free and "stir the pot"), every recipe book, evaluation A–F with the shop, round end and game end. All 19 house rules are implemented and tested both ways. Phase 6 added bots, a simulation runner that checks every §5.5 invariant after every action, engine fuzzing and a performance budget (§4.9). Phase 7 adds the network runtimes.
 
 ## 1. Big picture
 
@@ -28,7 +28,7 @@
 |---|---|---|
 | `@brew/engine` | Pure, deterministic engine: serialisable state, seeded RNG, step pipeline, prompts, events, `viewFor` redaction, plugin API (`PLAN.md` §5) | core complete (see §4): `types.ts`, `rng.ts`, `seats.ts`, `registry.ts`, `contexts.ts`, `kernel.ts`, `engine.ts`, `prompts.ts`, `view.ts`, plus `domain.ts` and `houseRules.ts` |
 | `@brew/content` | Content packs (base first, expansions later): data tables + effect handlers | base data in `src/base/data/`; the playable **base pack** in `src/base/pack/` (a full game except the fortune deck; see §4.8) |
-| `@brew/bots` | Random and heuristic bots for tests, simulation, seat filling | placeholder |
+| `@brew/bots` | Random and heuristic bots for tests, simulation, seat filling | `RandomBot`, `HeuristicBot`, the simulation runner, invariant checks and junk-action fuzzing; `pnpm sim` CLI in `cli/` (see §4.9) |
 | `@brew/protocol` | Zod schemas for network messages, `PlayerView` types, `PROTOCOL_VERSION` | `houseRulesSchema` + `parseHouseRules` (Zod 4) |
 | `@brew/net` | `Transport` interface + Loopback / BroadcastChannel / Trystero transports, `HostRuntime`, `ClientRuntime` | placeholder |
 | `@brew/web` | React UI, hash routing, theme, art packs, PWA | skeleton: home, join/game placeholders, `#/gallery` token check |
@@ -64,6 +64,8 @@ replay(setup, seed, actionLog, registry);                        // rebuild a ga
 
 - **Pure:** no call mutates its input. States are frozen (Immer), and a rejected action returns an error with nothing changed.
 - `ENGINE_API_VERSION = 2` (Phase 3: explosion check in placement, `placeDrawnChip`, `runHook` on step contexts, step `sync`, lockstep side actions).
+- **Actions from outside are untrusted** (Phase 6). `applyAction` first checks the action's shape (an object with a string `player`, a known `type`, the right fields, JSON-only values via `isJsonValue`, nesting ≤ 8) and returns `MALFORMED_ACTION` otherwise. Player IDs are looked up as own keys only, so `"__proto__"` or `"constructor"` is `UNKNOWN_PLAYER`. A rejected action never throws.
+- **Read-only helpers** (Phase 6, for UIs and bots): `whiteTotal(state, player)`, `explosionThreshold(state, player)` and `combineThresholds(settings, rule)`; the kernel uses the same function, so they always agree.
 
 ### 4.2 State (all plain JSON; `types.ts`)
 
@@ -129,7 +131,7 @@ Built from a whitelist, so new state is hidden unless added on purpose.
 - The property tests were mutation-checked: planted bugs in the supply, in chip locations and in ID generation were each caught.
 - `fc.assert` must be **awaited** (fast-check 5 resolves asynchronously; without `await`, failures only show up as "unhandled errors" while the test reports as passed).
 - `src/phase3.test.ts` tests the Phase 3 engine additions directly against the mini game.
-- **Coverage gate:** `pnpm check` runs `vitest --coverage`. Since Phase 5 the content package is included too, with 100 % function coverage required, and `contentIds.test.ts` checks that every effect, step and fortune card is named in a test. The engine must keep ≥ 90 % lines, statements and functions, and ≥ 85 % branches. Currently about 98 % lines and 98 % functions.
+- **Coverage gate:** `pnpm check` runs `vitest --coverage`. Since Phase 5 the content package is included too, with 100 % function coverage required, and `contentIds.test.ts` checks that every effect, step and fortune card is named in a test. The engine must keep ≥ 90 % lines, statements and functions, and ≥ 85 % branches. Currently about 99 % lines and 99 % functions. Since Phase 6 the bots package is included too.
 
 ### 4.8 The base pack (`packages/content/src/base/pack/`, Phases 3–4)
 
@@ -160,6 +162,16 @@ Built from a whitelist, so new state is hidden unless added on purpose.
 - **IDs** of steps, effects, actions, prompt topics and data keys live in `pack/ids.ts`. They are stored in game state, so renaming one needs a state migration.
 - **Tests:** rule tests per area (`setup`, `rats`, `brew`, `books`, `lockstep`, `postBrew`, `evaluation`), the Phase 3 acceptance test and a random-play property test over whole games (`scripted.test.ts`), and the Phase 4 acceptance test (`fullGame.test.ts`: complete games for 2–4 players on both board sides). The harness (`__tests__/harness.ts`) can **rig draws**: it searches for an RNG state whose next picks select the chips a test names, so scripted tests draw exactly the chips they want by the engine's own rules. A test-only pack (`test-hooks`) replaces the fortune step so tests reveal exactly the card they plan, and can set scores, rubies, droplets and bags at a round's start (`RoundPlan`). `playRound`, `finishRound`, `playUntil` and `stopAll` play through evaluation with plain choices.
 
+### 4.9 Bots and simulation (`packages/bots`, Phase 6)
+
+- **Bot contract** (`types.ts`): `decide({ state, player, actions, registry })` returns one of the legal actions. A bot reads only what its player could know: public state, its own bag contents and its own prompts; never the RNG state, the fortune deck or other players' prompts. Each bot has its own seeded `Rng` (`botRng`), so bot play is deterministic. `packages/bots/src` is under the purity check like the engine.
+- **`RandomBot`** (`random.ts`): a uniformly random legal action with a random valid answer; "draw" weighted ×3 so pots fill. For supply-chip prompts it picks anything the filter allows, including kinds a card didn't offer, to exercise that path.
+- **`HeuristicBot`** (`heuristic.ts`, option `riskLimit`): stops brewing when the chance that the next draw explodes the pot (`explosionRisk`) is above the limit; always uses F11, the flask when within 3 of the threshold; buys the purchase worth most by `chipWorth` plus a seeded per-bot taste for colours (so every colour gets bought); refills the flask, then buys droplet steps; answers every prompt kind with a rule per topic. The simulation uses three settings: `cautious` 0.15, `heuristic` 0.25, `bold` 0.4.
+- **Simulation** (`sim.ts`): `gameConfig(seed, i, options)` makes game *i* (2–4 players, random book sets, random board side, lockstep on/off, optionally every house rule random from `HOUSE_RULES_META`, a bot kind per seat). `runGame(config, options)` plays it; a random player among those who can act moves next. After every action it runs `checkTransition` (`invariants.ts`, the §5.5 invariants plus range checks), and at the end replays the log and compares. With `fuzzRate` it sends junk actions (`fuzz.ts`) in between: non-objects, prototype keys, wrong types, non-JSON values, random names and payloads; anything thrown is a violation, anything accepted is checked like a real move. `runSimulation` aggregates win rates, scores, explosion rate, supply exhaustion and timing; `formatReport` prints them.
+- **Invariant exceptions, by design:** "exploded ⇔ whites above the threshold" is skipped under F08 (a player may continue over the limit, OQ-30); "scoring position = last chip" is checked exactly only when no book changes the pot after evaluation starts (green 3 moves the last chip, purple 2 and 4 take chips out); otherwise no chip may lie beyond the scoring position.
+- **CLI:** `pnpm sim --games 1000` (`cli/sim.ts`, run with `tsx`; options in `cli/args.ts` or `pnpm sim --help`). Exit code 1 on any violation. `--no-check` times play without the checks.
+- **Performance:** profiling found Immer proxy overhead in chip reads and in round-end bag refills. The kernel now caches chip records (they never change once created) and reads pre-existing ones from the un-drafted state, draws splice the bag directly, and `returnPlacedChipsToBag` rebuilds the bag in one go. Median `applyAction` ≈ 0.07 ms; a whole bot game ≈ 28 ms (budget 50 ms). `cli/perf.test.ts` guards against regressions.
+
 ## 5. Network design (target, from `PLAN.md` §6)
 
 - **Star topology:** each client talks only to the host. The host's own UI uses an in-memory loopback transport.
@@ -184,7 +196,8 @@ Built from a whitelist, so new state is hidden unless added on purpose.
 | Package boundaries | `scripts/check-boundaries.mjs` | `pnpm check:boundaries` |
 | No copyrighted photos in git | `scripts/check-repo.mjs` | `pnpm check:repo` |
 | Unit tests | Vitest (root `vitest.config.ts`, one project for packages and one for web) | `pnpm test` |
-| Engine coverage ≥ 90 % | `@vitest/coverage-v8` thresholds | `pnpm test:coverage` (part of `pnpm check`) |
+| Engine coverage ≥ 90 % | `@vitest/coverage-v8` thresholds (engine, content, bots) | `pnpm test:coverage` (part of `pnpm check`) |
+| Simulation | 100 seeded bot games with every invariant checked and junk actions fuzzed (`sim.test.ts`); the full 10,000-game run is local | `pnpm test`; `pnpm sim --games 10000` |
 | Smoke E2E | Playwright against `vite preview` (phone + desktop) | `pnpm e2e` (local for now; joins CI in Phase 14) |
 
 **CI:** `.github/workflows/ci.yml` runs `check` and `build` on pull requests and non-main branches. `.github/workflows/deploy.yml` runs `check` and `build` on `main`, then deploys `apps/web/dist` to GitHub Pages.
@@ -210,5 +223,6 @@ Exact versions are pinned in the `package.json` files (`.npmrc` sets `save-exact
 | Immer (engine) | 11.2.15 (Phase 2) |
 | fast-check | 5.0.1 (Phase 2; `import * as fc`, and `await fc.assert`) |
 | @vitest/coverage-v8 | 5.1.2 (Phase 2) |
+| tsx | 4.23.16 (Phase 6; runs `pnpm sim`) |
 
 **GitHub Actions** (latest majors at bootstrap): `actions/checkout@v7`, `pnpm/action-setup@v6`, `actions/setup-node@v7`, `actions/configure-pages@v6`, `actions/upload-pages-artifact@v5`, `actions/deploy-pages@v5`.

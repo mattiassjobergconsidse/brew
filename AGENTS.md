@@ -26,6 +26,7 @@ All commands run from the repo root.
 | `pnpm build` | Production build into `apps/web/dist` |
 | `pnpm preview` | Serve the production build at http://localhost:4173/brew/ |
 | `pnpm e2e` | Playwright smoke tests (builds first). One-time setup: `pnpm --filter @brew/web exec playwright install chromium` |
+| `pnpm sim --games 1000` | Bot games with every invariant checked after every action; prints win rates, scores, explosion rate, supply exhaustion and timing (`pnpm sim --help` for options; exit code 1 on a violation) |
 
 ## 3. Windows dev setup (owner's machine)
 
@@ -63,9 +64,9 @@ Allowed internal dependencies (enforced by `pnpm check:boundaries`):
 - Declare every internal dependency in that package's `package.json` as `"workspace:*"`, plus a matching `references` entry in its `tsconfig.json`.
 - Internal packages export TypeScript source directly (`"exports": { ".": "./src/index.ts" }`); there is no per-package build step.
 
-## 5. Purity rules (engine and content)
+## 5. Purity rules (engine, content and bots)
 
-`packages/engine` and `packages/content` must be **pure and deterministic**. `pnpm check:purity` fails on:
+`packages/engine`, `packages/content` and `packages/bots/src` must be **pure and deterministic** (bots too, so a seed always replays the same game; the `pnpm sim` CLI in `packages/bots/cli` may use Node). `pnpm check:purity` fails on:
 - `Math.random`, `crypto.getRandomValues`, `crypto.randomUUID`: use the seeded RNG stored in game state;
 - `Date.now`, `new Date`, `performance.now`: no clocks;
 - `window`, `document`, `localStorage`, `indexedDB`, `fetch(`: no DOM or I/O.
@@ -99,6 +100,9 @@ Also, by design (code review, not a script):
 - **Every content function must run in a test** (coverage threshold on `packages/content`), and every effect, step and fortune-card ID must be named in a test (`contentIds.test.ts`). New content comes with its tests.
 - **Fortune cards in tests:** plan them with `playRound(state, { fortune: "F05-rats-blessing", scores, rubies, droplets, bags })`; the test-only pack reveals exactly that card at the next round's start.
 - **Rigging draws pins the RNG.** After `rigDraws`/`brewChips`, later random events (the bonus die) come from the rigged state; reseed with `edit(s, d => { d.rng = seedRng("…") })` if a test needs variety.
+- **After any rule change, run a simulation:** `pnpm sim --games 1000` (standard rules) and `pnpm sim --games 500 --house-rules random --fuzz 0.2`. A violation prints the game seed (`sim#42`); `runGame(gameConfig("sim", 42, options))` reproduces it exactly. If a new rule legitimately breaks an invariant (like F08 and "exploded ⇔ over the limit"), narrow the check in `packages/bots/src/invariants.ts` and document why there.
+- **New prompts and steps need bot support:** `HeuristicBot` answers unknown topics with a generic rule per prompt kind and falls back to the first legal option for unknown steps, so games won't stall, but add a sensible rule. `sim.test.ts` fails if the bots never meet a known prompt topic.
+- **Hot paths read through Immer drafts slowly.** In the kernel, read chips with `k.chip(id)` (cached) and avoid many small splices on draft arrays; build the new array and assign it once.
 
 ## 8. How to add a content pack (from Phase 2 on)
 

@@ -3,7 +3,8 @@
 import { join } from "node:path";
 import { fail, listFiles, ROOT, read, rel, stripComments } from "./lib.mjs";
 
-const PURE_DIRS = ["packages/engine/src", "packages/content/src"];
+// Bots are pure too: they must play the same way from the same seed (simulations, replays).
+const PURE_DIRS = ["packages/engine/src", "packages/content/src", "packages/bots/src"];
 const BANNED = [
   { re: /\bMath\.random\b/, why: "use the seeded RNG in game state" },
   { re: /\bDate\.now\b/, why: "no clocks in the engine" },
@@ -32,4 +33,6 @@ for (const dir of PURE_DIRS) {
   }
 }
 if (problems.length) fail("Engine purity check failed", problems);
-console.log("✔ Engine purity: no banned APIs in packages/engine or packages/content");
+console.log(
+  "✔ Engine purity: no banned APIs in packages/engine, packages/content or packages/bots",
+);

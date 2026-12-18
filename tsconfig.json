@@ -4,6 +4,7 @@
     { "path": "packages/engine" },
     { "path": "packages/content" },
     { "path": "packages/bots" },
+    { "path": "packages/bots/tsconfig.cli.json" },
     { "path": "packages/protocol" },
     { "path": "packages/net" },
     { "path": "apps/web/tsconfig.app.json" },

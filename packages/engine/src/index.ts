@@ -7,6 +7,7 @@
  */
 export const ENGINE_API_VERSION = 2 as const;
 
+export { combineThresholds, explosionThreshold, whiteTotal } from "./brewMath";
 export type {
   ChipRef,
   DrawContext,
@@ -25,6 +26,7 @@ export {
   chipLocationsConsistent,
   createGame,
   createGameWithEvents,
+  isJsonValue,
   legalActions,
   replay,
 } from "./engine";

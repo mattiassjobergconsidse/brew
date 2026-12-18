@@ -3,6 +3,9 @@
  * and implements the context interfaces handed to steps and effects, so every
  * change emits the right event and respects house rules and the supply.
  */
+
+import { isDraft, original } from "immer";
+import { combineThresholds } from "./brewMath";
 import type {
   ChipRef,
   DrawContext,
@@ -13,13 +16,14 @@ import type {
   SetupContext,
   StepContext,
 } from "./contexts";
-import { type ChipColor, type ChipValue, DEFAULT_EXPLOSION_THRESHOLD } from "./domain";
+import type { ChipColor, ChipValue } from "./domain";
 import type { HouseRules } from "./houseRules";
 import type { ContentRegistry, EffectDef } from "./registry";
 import { Rng } from "./rng";
 import { leftOf, rightOf, turnOrder } from "./seats";
 import {
   type ChipId,
+  type ChipRecord,
   chipKey,
   type GameEvent,
   type GameOptions,
@@ -49,6 +53,14 @@ function insertSorted(list: ChipId[], id: ChipId): void {
 
 export class Kernel implements GameApi {
   readonly rng: Rng;
+  /**
+   * Chip records never change once created (only added or deleted), so reads go
+   * through a cache and, for chips that existed before this action, the original
+   * (un-drafted) state. Reading them through the Immer draft would create a proxy
+   * per chip, which was the engine's biggest cost in Phase 6 profiling.
+   */
+  private readonly chipCache = new Map<ChipId, ChipRef>();
+  private readonly baseChips: Readonly<Record<ChipId, ChipRecord>>;
 
   constructor(
     /** A mutable Immer draft (or, for read-only use, a frozen state). */
@@ -57,6 +69,7 @@ export class Kernel implements GameApi {
     readonly events: GameEvent[],
   ) {
     this.rng = new Rng(draft);
+    this.baseChips = isDraft(draft) ? (original(draft.chips) ?? draft.chips) : draft.chips;
   }
 
   // ── GameApi ───────────────────────────────────────────────────────────────
@@ -95,9 +108,21 @@ export class Kernel implements GameApi {
   }
 
   chip(id: ChipId): ChipRef {
-    const c = this.draft.chips[id];
-    if (!c) throw new Error(`unknown chip ${id}`);
-    return { id, color: c.color, value: c.value };
+    const cached = this.chipCache.get(id);
+    if (cached) return cached;
+    if (!Object.hasOwn(this.draft.chips, id)) throw new Error(`unknown chip ${id}`);
+    const c = (
+      Object.hasOwn(this.baseChips, id) ? this.baseChips[id] : this.draft.chips[id]
+    ) as ChipRecord;
+    const ref: ChipRef = { id, color: c.color, value: c.value };
+    this.chipCache.set(id, ref);
+    return ref;
+  }
+
+  /** Delete a chip record (it went back to the supply). */
+  forgetChip(id: ChipId): void {
+    delete this.draft.chips[id];
+    this.chipCache.delete(id);
   }
 
   supplyCount(color: ChipColor, value: ChipValue): number {
@@ -332,8 +357,9 @@ class PlayerOps implements PlayerApi {
   drawChip(): ChipId | null {
     const bag = this.p.bag;
     if (bag.length === 0) return null;
-    const id = bag[this.k.rng.pickIndex(bag.length)] as ChipId;
-    this.detach(id);
+    const index = this.k.rng.pickIndex(bag.length);
+    const id = bag[index] as ChipId;
+    bag.splice(index, 1);
     this.p.lookahead.push(id);
     const c = this.k.chip(id);
     this.k.emit({ type: "chipDrawn", player: this.id, chip: id, color: c.color, value: c.value });
@@ -433,7 +459,7 @@ class PlayerOps implements PlayerApi {
   returnChipToSupply(chip: ChipId): void {
     const { color, value } = this.k.chip(chip);
     this.detach(chip);
-    delete this.k.draft.chips[chip];
+    this.k.forgetChip(chip);
     const key = chipKey(color, value);
     if (this.k.houseRules.returnedChipsGoTo === "supply") {
       this.k.draft.supply[key] = (this.k.draft.supply[key] ?? 0) + 1;
@@ -450,8 +476,14 @@ class PlayerOps implements PlayerApi {
   }
 
   returnPlacedChipsToBag(): void {
+    // Same result and events as returnChipToBag per chip, built in one go: round end
+    // moves a whole pot, and chip-by-chip splicing through the draft was slow.
     const ids = [...this.p.cauldron.map((c) => c.chip), ...this.p.lookahead];
-    for (const id of ids) this.returnChipToBag(id);
+    if (ids.length === 0) return;
+    this.p.bag = [...this.p.bag, ...ids].sort(compareChipIds);
+    this.p.cauldron = [];
+    this.p.lookahead = [];
+    for (const chip of ids) this.k.emit({ type: "chipReturnedToBag", player: this.id, chip });
   }
 
   whiteTotal(): number {
@@ -462,15 +494,7 @@ class PlayerOps implements PlayerApi {
   }
 
   threshold(): number {
-    const settings = Object.values(this.p.thresholds);
-    if (settings.length === 0) return DEFAULT_EXPLOSION_THRESHOLD;
-    if (this.k.houseRules.thresholdCombine === "max") {
-      return Math.max(DEFAULT_EXPLOSION_THRESHOLD, ...settings);
-    }
-    return settings.reduce(
-      (t, v) => t + Math.max(0, v - DEFAULT_EXPLOSION_THRESHOLD),
-      DEFAULT_EXPLOSION_THRESHOLD,
-    );
+    return combineThresholds(this.p.thresholds, this.k.houseRules.thresholdCombine);
   }
 
   setThreshold(source: string, value: number): void {

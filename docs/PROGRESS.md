@@ -252,3 +252,45 @@ Each session adds one entry: date, phase, what was done, deviations from the pla
   - **OQ-24 extended:** the same clarification says the F22 chip's own action is not carried out. New engine option `placeChip(chip, { skipChipEffects: true })` (additive, API stays 2); F22 uses it.
 - **Renamed** the F23 working ID from "schadenfreude" to `F23-explosion-gift` (step `explosionGift`, game data `explosionGift`). The old name was a loanword, not the card's printed name; printed names stay out of the app. No saved games exist yet, so no migration is needed.
 - New tests (white chips never offered; F22 chip without its action; F08 over the limit), each checked by undoing its fix. 484 tests.
+
+## 2026-12-18 — Phase 6 (bots, simulation and engine hardening)
+
+**Done**
+- **Bots** (`packages/bots/src`):
+  - `RandomBot`: random legal actions and answers.
+  - `HeuristicBot`: stops brewing when the chance of exploding on the next draw is above its `riskLimit`; buys by a value table plus a seeded taste per bot; answers every prompt kind, with a rule per topic.
+  - Bots are deterministic from their seed and are now under the purity check.
+- **Simulation runner** (`sim.ts`): seeded games with mixed bots, random book sets, 2–4 players, both board sides, lockstep on/off, and optionally every house rule random.
+  - After **every action** it checks the §5.5 invariants (`invariants.ts`). At the end it replays the log and compares.
+  - A violation names the game seed, so `runGame(gameConfig(seed, i))` reproduces it.
+- **Fuzzing** (`fuzz.ts`): junk actions between the real ones. These are non-objects, prototype keys as player IDs, unknown types, non-JSON values, and random names, prompt IDs and payloads. A throw counts as a violation; an accepted junk action is checked like any move.
+- **`pnpm sim --games 1000`** (`packages/bots/cli`, run with the new dev dependency `tsx` 4.23.16): prints win rates per bot, average and winning scores, explosion rate, supply exhaustion and timing. It exits with 1 on a violation; see `--help` for options.
+- **Engine hardening** (API stays 2, all additive):
+  - `applyAction` rejects malformed actions with the new error code `MALFORMED_ACTION` instead of throwing.
+  - Player IDs are matched as own keys, so `"__proto__"` and `"constructor"` are unknown players.
+  - New read-only helpers `whiteTotal`, `explosionThreshold`, `combineThresholds` and `isJsonValue`.
+- **Performance:** the kernel caches chip records and reads pre-existing ones outside the Immer draft. Draws splice the bag directly, and the round end rebuilds the bag in one go. A whole bot game went from ≈ 38 ms to ≈ 28 ms median.
+
+**Acceptance** (`pnpm sim`, in the build workspace):
+- **10,000 games, standard rules** (`--games 10000 --seed accept`): **0 invariant violations**, every game finished.
+  - Win rates: heuristic 47.5 %, cautious 41.6 %, bold 40.9 %, random 3.8 %.
+  - Explosion rate 27.6 % of pots. Orange 1 ran out in 14 % of games, green 1 in 5 %.
+  - `applyAction` median 0.057 ms (p99 0.30 ms); a game median 28.8 ms (p95 46.5 ms). Budgets: 1 ms and 50 ms.
+- **2,000 games with every house rule random and 20 % junk actions** (`--house-rules random --fuzz 0.2 --seed fuzz2k`): **0 violations**. Of 143,948 junk actions, 749 were legal by chance and applied.
+- In CI, `sim.test.ts` plays 100 such games (60 standard, 40 random rules with fuzzing). It also checks that the heuristic bots meet every known prompt topic.
+- **Tests: 575** (91 new). The coverage gate now includes `packages/bots/src`.
+
+**Checks that the checks work** (each planted, seen to fail, then reverted):
+- The simulation caught an explosion check off by one ("whites 8 > threshold 7 but not exploded") and a scoring position off by one.
+- The fuzzer crashes the engine if either hardening fix is removed: `TypeError` on `"constructor"` as a player, and on `null` actions.
+- The engine tests catch a stale chip cache, an unsorted bag after the round end, and prototype-key chip IDs.
+- `invariants.test.ts` plants 17 kinds of state corruption and expects each to be reported.
+
+**Invariant exceptions** (by design, documented in `invariants.ts`):
+- F08 lets a player continue over the limit (OQ-30).
+- The scoring position is compared exactly with the last chip only when no book changes the pot during evaluation. Green 3 moves the last chip; purple 2 and purple 4 take chips out. Otherwise the check is "no chip beyond the scoring position".
+
+**Notes for later phases**
+- Bot win rates are a sanity check, not a balance study: the bots are simple. The random bot losing ~96 % of seats shows the heuristics matter.
+- **Phase 7:** a host can drive bots through `legalActions` → `bot.decide` → `applyAction`, as `runGame` does. The loopback integration test can reuse `createHeuristicBot`.
+- **Phase 18 (bots fill seats):** bots read the full state today. Before using them online, decide whether they should run on `viewFor` output, so they can't see hidden information.
