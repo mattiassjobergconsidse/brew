@@ -53,3 +53,14 @@ Each session adds one entry: date, phase, what was done, deviations from the pla
 - After the first push to `main`, check that the **Deploy to GitHub Pages** workflow succeeds and that the site shows the placeholder.
 
 **Next:** Phase 1, encoding the RULES_SPEC tables as typed data plus the house-rule schema. Phase 2 (engine core) can run in parallel.
+
+### 2026-12-18 — Phase 0 confirmed by the owner
+
+- `pnpm check` is green on the owner's Windows PC (Node 26, pnpm 10.28.0 installed via npm), including the repo-hygiene check.
+- Pushed as `d15cb5c`. The Pages site is live at https://mattiassjobergconsidse.github.io/brew/.
+- **Workflow decision:** work directly on `main` (no branches or PRs). PLAN §9 is updated. CI on `main` = the deploy workflow, which runs `pnpm check` + `pnpm build` before deploying.
+- Windows lessons, now in AGENTS.md §3:
+  - corepack is gone in Node 25+;
+  - PowerShell needs the RemoteSigned policy plus `Unblock-File` on a zip-installed Node;
+  - **`.npmrc` vs `.nvmrc`** are easy to mix up (`.nvmrc` must contain only the Node major version, e.g. `24`).
+- Kept pnpm at 10.28.0 on purpose (pnpm 12 exists; upgrading is a deliberate, separate change).

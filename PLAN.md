@@ -306,14 +306,14 @@ Every agent session MUST follow this:
 1. **Read** `PLAN.md` (this file), `AGENTS.md`, `docs/ARCHITECTURE.md`, and the last ~5 entries of `docs/PROGRESS.md`.
 2. **Pick work:** the lowest-numbered phase whose status is not ✅ and whose dependencies are all ✅. Do **one phase per session**. If a phase is too large, complete a coherent subset, tick those boxes, and set status 🟡 *In progress* with a handoff note.
 3. If the phase is marked 🧑 *needs human input* and the input is missing, **stop**. Write exactly what is needed under §11 and in `PROGRESS.md`, and end the session.
-4. Work on a branch `phase-<N>-<slug>`. Keep commits small and conventional (`feat(engine): …`).
+4. Work directly on **`main`** (owner's choice: no feature branches or pull requests). Keep commits small and conventional (`feat(engine): …`). Every push to `main` deploys to GitHub Pages, but only if `pnpm check` and `pnpm build` pass in CI; a failing push leaves the previous version live.
 5. Before finishing, `pnpm check` (typecheck + lint + unit tests + boundary check) **must pass**. For UI phases, also run `pnpm build` and the e2e smoke test.
 6. **Tick** completed checkboxes in this file and update the phase **Status** line.
 7. **Append** to `docs/PROGRESS.md`: date, phase, what was done, deviations from plan, known issues, and tips for the next agent.
 8. Update `docs/ARCHITECTURE.md` if structure or APIs changed. Record non-trivial decisions as an ADR in `docs/adr/`.
 9. **Do not** rewrite earlier phases' acceptance criteria or delete unchecked items. Propose changes in §12.
 10. **Never** commit secrets, rulebook files or copyrighted art. Never use `Math.random`/`Date.now` inside `packages/engine` or `packages/content`.
-11. Open a PR (or merge to `main`, if the owner set up that workflow in Phase 0) with the phase checklist in the description.
+11. Only push when `pnpm check` (and, for UI phases, `pnpm build` + `pnpm e2e`) passes locally. After pushing, check that the **Deploy to GitHub Pages** workflow is green.
 
 Status legend: ⬜ Not started · 🟡 In progress · ✅ Done · 🧑 Needs human input · ⛔ Blocked
 
@@ -351,7 +351,7 @@ The owner's copy is the **Swedish edition "Kvacksalvare"**. These facts were ver
 ## 10. Phases
 
 ### Phase 0 — Bootstrap, tooling, CI/CD, deploy skeleton
-**Status:** 🟡 Implemented 2026-12-18; waiting for the owner to confirm `pnpm check` on Windows and the first Pages deploy · **Depends on:** — · Repo and Pages are set up by the owner. Git on the dev machine is PortableGit (`C:\PortableGit\bin`, may need adding to PATH). The game title stays the codename "Brygd".
+**Status:** ✅ Done 2026-12-18 (`pnpm check` green on the owner's Windows PC; live at https://mattiassjobergconsidse.github.io/brew/) · **Depends on:** — · Repo and Pages are set up by the owner. Git on the dev machine is PortableGit (`C:\PortableGit\bin`, may need adding to PATH). The game title stays the codename "Brygd".
 
 - [x] Repo exists (`github.com/mattiassjobergconsidse/brew`, branch `main`) with `.gitignore` (excludes `docs/images/`) and `.gitattributes` (LF line endings everywhere). Keep both; extend `.gitignore` as needed
 - [x] Biome/editor config must use LF (`.editorconfig` with `end_of_line = lf`)
