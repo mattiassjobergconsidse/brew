@@ -48,7 +48,7 @@ export const FORTUNES: readonly FortuneCard[] = [
     summary: "Draw 4; may upgrade one to the next value, else take a green 1.",
   },
   { id: "F02-choose-carefully", timing: P, summary: "Choose: droplet +2, or a purple chip." },
-  { id: "F03-rat-invasion", timing: B, summary: "Rat tails count double this round." },
+  { id: "F03-rat-invasion", timing: P, summary: "Rat tails count double this round." },
   { id: "F04-charity", timing: P, summary: "Fewest rubies gains a ruby." },
   {
     id: "F05-rats-blessing",
@@ -90,7 +90,7 @@ export const FORTUNES: readonly FortuneCard[] = [
   {
     id: "F22-extra-ingredient",
     timing: B,
-    summary: "Unexploded players draw up to 5 and place one.",
+    summary: "Unexploded players draw up to 5 and may place one.",
   },
   {
     id: "F23-schadenfreude",

@@ -127,3 +127,39 @@ Each session adds one entry: date, phase, what was done, deviations from the pla
   - steps with orders that leave gaps (e.g. 100, 200, …) so expansions can insert steps.
 - **Brewing** = a `simultaneous` step with actions `draw`, `stop` and `flask` in free mode. In round 9, or when `lockstepRounds1to8` is on, use the `lockstep` kind: either two step definitions with `appliesTo`, or one step that wraps both.
 - Use `player.drawAndPlace()`. Explosion check: `whiteTotal() > threshold()`.
+
+## 2026-12-18 — Phase 3 (base game: brewing)
+
+**Done**
+- **The base pack** (`packages/content/src/base/pack/`, exported as `basePack`):
+  - setup: starting bags from the supply, 1 ruby each, the chosen books (orange, black side by player count, five set colours; yellow/purple held back by `colorAvailableFrom`);
+  - steps: `rats`, `brew` (free) / `brewLockstep` ("stir the pot"), `extraIngredientEarly` / `redDecisions` / `extraIngredient`, and a minimal `roundEnd`;
+  - effects: all placement-time books (blue, red, yellow sets 1–4), core brewing bookkeeping (`base-brew`), and the brewing fortune cards F03, F11, F12, F13, F22 (turned on per round; the deck itself is Phase 5). Evaluation-time books are registered empty until Phase 4.
+- **Engine API v2** (additive; packs written for v1 that check explosions themselves should stop doing so):
+  - the explosion check moved into the kernel's placement, with the `potExploded` event and the named hooks `potExploded` and `chipSettled`;
+  - `placeDrawnChip(id)`, `runHook` on step contexts, the step `sync` hook;
+  - lockstep steps accept side actions before a player commits, and a tick resolves as soon as everyone still waiting has committed.
+- **Tests: 330 in total** (103 new: 96 in content, 7 in the engine). Every touched rule ID has named tests, including the rulebook examples:
+  - Lukas: orange 1 → bubble 1, yellow 2 → 3, then a 1 → 4;
+  - Nina: whites 2+3+1, then a white 2 → white total 8 explodes on bubble 9, scoring bubble 10;
+  - Lukas: a blue 2 looks at a white 3 and a red 1 and places the red.
+- **Acceptance:** a scripted brewing phase for 2, 3 and 4 players, free and lockstep, is identical across runs and through `replay`. A random-play property test (60 games per run with random books, house rules, bags and brewing cards) checks after every action that the state survives a JSON round trip, chips are conserved, every chip is in exactly one place, exploded ⇔ whites above the threshold, no look-ahead chips are left over, and replay matches.
+- **Planted-bug check:** no explosion check → 15 failures; blue set 1 not returning chips → 3; the flask throwing the chip away → 1. "Flask on an exploded white" was not caught, because it can't happen: an exploded player is done, so the engine refuses the action anyway. The guard stays as a second line of defence.
+
+**Deviations and decisions**
+- **Explosion is in the engine after all** (Phase 2's note said content). Chips are also placed inside prompt answers (blue set 1, F22), where no step would see them, so the check has to run on every placement.
+- **Flask and F11 are step actions, not prompts.** After a white that didn't explode, `useFlask` (and `snapBack` with F11) appear next to `draw`/`stop`; drawing again simply declines. This saves a question on every white chip.
+- **Re-checked on the card photos:** F03 "rat invasion" has a **purple** background (resolves at round start), not blue. Fixed in RULES_SPEC and `fortunes.ts`. F22 says the player places a chip "if they want", so the pick is optional; RULES_SPEC now says so.
+- **Blue set 2's "window" is called a "protection span" in code,** because the purity check bans the word `window` in engine/content files (it's the browser global).
+- **New open questions OQ-21 to OQ-24** (edge cases with no rule text): implemented with the defaults listed in OPEN_QUESTIONS and awaiting the owner. They are not house-rule options yet.
+
+**Known gaps (later phases)**
+- No evaluation, shop or scoring yet (Phase 4). Rounds chain: brew → post-brew → round end → next round.
+- The fortune deck, F07's choice and F08 "second chance" are Phase 5. F08 will need a hook in brewing; it can raise the threshold for its first five chips via `setThreshold`.
+- Lamp effects (round 6 white chip) are Phase 4.
+
+**Tips for Phase 4**
+- Evaluation steps go between orders 50 and 899. `scoringSpace(lastIndex)` gives coins, VP and ruby; the last chip is `cauldron.at(-1)`, or the droplet/rat stone if the pot is empty.
+- Blue set 2's protection is player data `blue2.protected` (`blue2Data(p).protected`).
+- Fill in the empty book effects (`green-*`, `purple-*`, `black-*`) with a named hook, e.g. `evaluate`, and call it from step B with `ctx.runHook`.
+- Use the harness in `packages/content/src/base/__tests__/harness.ts`: `setBag`, `rigDraws`, `draw`, `finishRound`, `withRoundEffects`.

@@ -223,12 +223,33 @@ function stepComplete(k: Kernel): boolean {
   return s.involved.every((p) => s.players[p]?.done) && !anyPrompts(k);
 }
 
-/** Advance turns and steps until the game waits for player input. */
+/**
+ * Lockstep: once every involved player who isn't done has committed, resolve
+ * the tick. Returns true if a tick was resolved.
+ */
+function resolveLockstepTick(k: Kernel, def: StepDef): boolean {
+  const s = k.draft.step;
+  if (!s || def.kind !== "lockstep") return false;
+  const waiting = s.involved.filter((p) => !s.players[p]?.done);
+  if (waiting.length === 0 || !waiting.every((p) => s.players[p]?.commit !== null)) return false;
+  const commits = Object.fromEntries(waiting.map((p) => [p, s.players[p]?.commit ?? null]));
+  for (const p of waiting) {
+    const st = s.players[p];
+    if (st) st.commit = null;
+  }
+  s.tick += 1;
+  def.onCommits?.(k.stepContext(), commits);
+  return true;
+}
+
+/** Advance turns, ticks and steps until the game waits for player input. */
 function settle(k: Kernel): void {
   for (let n = 0; n < MAX_TRANSITIONS; n++) {
     const d = k.draft;
     if (d.status === "finished" || !d.step) return;
     const def = stepDef(k, d.step.id);
+    def.sync?.(k.stepContext());
+    if (resolveLockstepTick(k, def)) continue;
     if (def.kind === "sequential") {
       const before = d.step.turn;
       const current = d.step.involved[d.step.turn];
@@ -307,8 +328,11 @@ function dispatch(k: Kernel, action: Action): void {
     throw new RuleViolation("ACTION_NOT_ALLOWED", `${action.player} has nothing to do in ${s.id}`);
 
   if (action.type === "step") {
-    if (def.kind === "auto" || def.kind === "lockstep" || !def.onAction) {
+    if (def.kind === "auto" || !def.onAction) {
       throw new RuleViolation("ACTION_NOT_ALLOWED", `step ${s.id} takes no step actions`);
+    }
+    if (def.kind === "lockstep" && ps.commit !== null) {
+      throw new RuleViolation("ACTION_NOT_ALLOWED", `${action.player} already committed`);
     }
     if (def.kind === "sequential" && currentTurn(d) !== action.player) {
       throw new RuleViolation("NOT_YOUR_TURN", `it is ${currentTurn(d)}'s turn`);
@@ -326,17 +350,8 @@ function dispatch(k: Kernel, action: Action): void {
   if (!options.some((o) => sameJson(o, action.payload))) {
     throw new RuleViolation("INVALID_PAYLOAD", `commit must be one of ${JSON.stringify(options)}`);
   }
+  // The tick itself resolves in settle(), once everyone waiting has committed.
   ps.commit = action.payload;
-  const waiting = s.involved.filter((p) => !s.players[p]?.done);
-  if (waiting.every((p) => s.players[p]?.commit !== null)) {
-    const commits = Object.fromEntries(waiting.map((p) => [p, s.players[p]?.commit ?? null]));
-    for (const p of waiting) {
-      const st = s.players[p];
-      if (st) st.commit = null;
-    }
-    s.tick += 1;
-    def.onCommits?.(k.stepContext(), commits);
-  }
 }
 
 /**
@@ -391,7 +406,10 @@ export function legalActions(
   const ctx = new Kernel(state as GameState, registry, []).stepContext();
   if (def.kind === "lockstep") {
     if (ps.commit !== null) return [];
-    return [{ type: "commit", payloads: def.commitOptions?.(ctx, player) ?? [] }];
+    return [
+      { type: "commit", payloads: def.commitOptions?.(ctx, player) ?? [] },
+      ...(def.actions?.(ctx, player) ?? []),
+    ];
   }
   if (def.kind === "sequential" && currentTurn(state) !== player) return [];
   return def.actions?.(ctx, player) ?? [];

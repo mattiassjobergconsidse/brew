@@ -1,0 +1,86 @@
+/**
+ * The base-game content pack. Phase 3 covers setup, rats and brewing; Phase 4
+ * adds evaluation, the shop and the game end; Phase 5 the fortune deck.
+ */
+import {
+  type ChipKey,
+  type ContentPack,
+  chipKey,
+  type EffectId,
+  SET_COLORS,
+  type SetupContext,
+} from "@brew/engine";
+import { BASE_PACK_ID } from "../../packId";
+import { blackBookFor, COLOR_AVAILABLE_FROM } from "../data/books";
+import { STARTING_BAG, STARTING_RUBIES, SUPPLY } from "../data/supply";
+import { LAST_BUBBLE_INDEX } from "../data/track";
+import { TUBES } from "../data/tubes";
+import { BOOK_EFFECTS } from "./effects/books";
+import { coreEffect } from "./effects/core";
+import { FORTUNE_BREW_EFFECTS } from "./effects/fortunes";
+import { brewLockstepStep, brewStep } from "./steps/brew";
+import {
+  extraIngredientEarlyStep,
+  extraIngredientStepDef,
+  redDecisionsStep,
+} from "./steps/postBrew";
+import { ratsStep } from "./steps/rats";
+import { roundEndStep } from "./steps/roundEnd";
+
+/** The supply as engine chip keys (R-COMP-2). */
+export const BASE_SUPPLY: Readonly<Record<ChipKey, number>> = Object.fromEntries(
+  Object.entries(SUPPLY).flatMap(([color, values]) =>
+    Object.entries(values).map(([value, count]) => [
+      chipKey(color as never, Number(value) as never),
+      count,
+    ]),
+  ),
+) as Record<ChipKey, number>;
+
+/** The recipe-book effects in play for a game (R-SETUP-2): orange, black by player count, chosen sets. */
+export function bookEffectsFor(ctx: Pick<SetupContext, "options" | "turnOrder">): EffectId[] {
+  const books = ctx.options.books;
+  return [
+    "orange",
+    blackBookFor(ctx.turnOrder().length).id,
+    ...SET_COLORS.map((color) => `${color}-${books[color]}`),
+  ];
+}
+
+function setup(ctx: SetupContext): void {
+  // R-SETUP-2: books (yellow and purple are held back by `colorAvailableFrom`).
+  ctx.activateEffect(coreEffect.id);
+  for (const id of bookEffectsFor(ctx)) ctx.activateEffect(id);
+  // R-SETUP-4/5: each player's bag from the supply, and one ruby.
+  for (const id of ctx.turnOrder()) {
+    const p = ctx.player(id);
+    for (const { color, value, count } of STARTING_BAG) {
+      for (let i = 0; i < count; i++) {
+        if (p.gainChip(color, value) === null)
+          throw new Error(`supply ran out of ${color}-${value} during setup`);
+      }
+    }
+    p.gainRubies(STARTING_RUBIES);
+  }
+}
+
+export const basePack: ContentPack = {
+  id: BASE_PACK_ID,
+  rounds: 9,
+  minPlayers: 2,
+  maxPlayers: 4,
+  supply: BASE_SUPPLY,
+  colorAvailableFrom: COLOR_AVAILABLE_FROM,
+  board: { trackLastIndex: LAST_BUBBLE_INDEX, tubes: TUBES },
+  effects: [coreEffect, ...BOOK_EFFECTS, ...FORTUNE_BREW_EFFECTS],
+  steps: [
+    ratsStep,
+    brewStep,
+    brewLockstepStep,
+    extraIngredientEarlyStep,
+    redDecisionsStep,
+    extraIngredientStepDef,
+    roundEndStep,
+  ],
+  setup,
+};

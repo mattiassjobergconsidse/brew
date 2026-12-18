@@ -34,7 +34,8 @@ import type {
  * - `simultaneous`: involved players act in any order; done when all are done.
  * - `sequential`: involved players act one at a time in turn order.
  * - `lockstep`: like simultaneous, but players commit a choice each tick and
- *   `onCommits` resolves everyone's choices together ("stir the pot").
+ *   `onCommits` resolves everyone's choices together ("stir the pot"). The tick
+ *   resolves as soon as every involved player who isn't done has committed.
  */
 export type StepKind = "auto" | "simultaneous" | "sequential" | "lockstep";
 
@@ -48,9 +49,18 @@ export interface StepDef {
   /** Does this player take part? Default: everyone. */
   involves?(ctx: StepContext, player: PlayerId): boolean;
   enter?(ctx: StepContext): void;
+  /**
+   * Called whenever the engine settles (after every action, including prompt
+   * answers handled by effects). Use it to react to state changed elsewhere,
+   * e.g. mark a player done once an effect exploded their pot.
+   */
+  sync?(ctx: StepContext): void;
   /** Sequential steps: called when it becomes a player's turn. */
   onTurn?(ctx: StepContext, player: PlayerId): void;
-  /** Step actions the player may take now (for UIs and bots). */
+  /**
+   * Step actions the player may take now (for UIs and bots). Lockstep steps may
+   * offer actions too; they are allowed only before the player commits this tick.
+   */
   actions?(ctx: StepContext, player: PlayerId): ActionDescriptor[];
   /** Handle a step action. Throw `RuleViolation` to reject it. */
   onAction?(ctx: StepContext, player: PlayerId, name: string, payload: Json | undefined): void;
@@ -82,7 +92,13 @@ export interface EffectDef {
   afterPlace?(ctx: EffectContext, chip: ChipRef, index: number): void;
   /** Answer to a prompt this effect raised. */
   resolve?(ctx: EffectContext, prompt: Prompt, answer: PromptAnswer): void;
-  /** Named hooks called by steps, e.g. "evaluate" in step B. */
+  /**
+   * Named hooks, called for one player at a time. The engine itself calls:
+   * - `potExploded` (arg: chip ID) when a placement explodes the pot;
+   * - `chipSettled` (arg: chip ID) after every placement, once the explosion
+   *   check is done.
+   * Steps call others, e.g. "evaluate" in step B.
+   */
   readonly hooks?: Readonly<Record<string, (ctx: EffectContext, arg?: Json) => void>>;
 }
 

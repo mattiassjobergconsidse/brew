@@ -33,9 +33,8 @@ export const brewStep: StepDef = {
       if (drawn === null) {
         p.setStopped(true);
         ctx.markDone(id);
-      } else if (p.whiteTotal() > p.threshold()) {
-        p.setExploded(true);
-        ctx.emit({ type: "custom", name: "potExploded", player: id });
+      } else if (p.state.exploded) {
+        // The kernel's explosion check (R-BREW-4) set it during placement.
         ctx.markDone(id);
       }
     }

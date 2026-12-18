@@ -307,6 +307,14 @@ export type GameEvent =
       readonly to: number;
     }
   | { readonly type: "tubeAdvanced"; readonly player: PlayerId; readonly to: number }
+  /** The white total went above the threshold (R-BREW-4). `chip` caused it. */
+  | {
+      readonly type: "potExploded";
+      readonly player: PlayerId;
+      readonly chip: ChipId;
+      readonly whiteTotal: number;
+      readonly threshold: number;
+    }
   | { readonly type: "thresholdChanged"; readonly player: PlayerId; readonly threshold: number }
   | { readonly type: "flaskChanged"; readonly player: PlayerId; readonly full: boolean }
   | { readonly type: "gameFinished" }

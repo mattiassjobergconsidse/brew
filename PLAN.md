@@ -410,18 +410,18 @@ The owner's copy is the **Swedish edition "Kvacksalvare"**. These facts were ver
 ---
 
 ### Phase 3 — Base game: brewing
-**Status:** ⬜ · **Depends on:** 1, 2
+**Status:** ✅ Done 2026-12-18 · **Depends on:** 1, 2
 
-- [ ] Setup per R-SETUP: starting bags from the supply, 1 ruby each, droplets at 0, full flasks, seat order, start player, book-set selection (yellow/purple held back)
-- [ ] Rats per R-RAT (from round 2), including F03 double tails and F07 forgo-for-rubies hooks
-- [ ] Draw and placement per R-BREW-2 and the R-BOOK modifiers, using the distance pipeline in RULES_SPEC §12 (honour OQ-16)
-- [ ] Explosion per R-BREW-4 with a threshold provider (default 7; yellow-3; F13; OQ-10 rule)
-- [ ] Flask per R-BREW-5 (not on an exploding white); F11 first-white return
-- [ ] Track end / ladle per R-BREW-END
-- [ ] Placement-time effects for **all 4 sets**: blue 1–4 (incl. the blue-2 window rules), red 1–4 (incl. red-2 set-aside persistence), yellow 1–4
-- [ ] Free and **lockstep** brewing modes (R-BREW-SYNC); round 9 forces lockstep
-- [ ] Post-brew step: red-2 decisions for every player (simultaneous), then F22 in turn order
-- [ ] Tests for each rule ID touched (named `R-…`), including every rulebook example (Lukas orange/yellow placement; Nina's explosion at white total 8; Lukas's blue-2 look-ahead)
+- [x] Setup per R-SETUP: starting bags from the supply, 1 ruby each, droplets at 0, full flasks, seat order, start player, book-set selection (yellow/purple held back)
+- [x] Rats per R-RAT (from round 2), including F03 double tails and F07 forgo-for-rubies hooks
+- [x] Draw and placement per R-BREW-2 and the R-BOOK modifiers, using the distance pipeline in RULES_SPEC §12 (honour OQ-16)
+- [x] Explosion per R-BREW-4 with a threshold provider (default 7; yellow-3; F13; OQ-10 rule)
+- [x] Flask per R-BREW-5 (not on an exploding white); F11 first-white return
+- [x] Track end / ladle per R-BREW-END
+- [x] Placement-time effects for **all 4 sets**: blue 1–4 (incl. the blue-2 window rules), red 1–4 (incl. red-2 set-aside persistence), yellow 1–4
+- [x] Free and **lockstep** brewing modes (R-BREW-SYNC); round 9 forces lockstep
+- [x] Post-brew step: red-2 decisions for every player (simultaneous), then F22 in turn order
+- [x] Tests for each rule ID touched (named `R-…`), including every rulebook example (Lukas orange/yellow placement; Nina's explosion at white total 8; Lukas's blue-2 look-ahead)
 
 **Acceptance:** a scripted test plays a brewing phase for 2, 3 and 4 players deterministically from a seed, in both modes; all rule tests are green.
 
@@ -666,3 +666,7 @@ The owner's copy is the **Swedish edition "Kvacksalvare"**. These facts were ver
 ## 12. Plan change requests
 
 *Agents append proposals here (date, phase, proposal, reason). The owner accepts or rejects them by editing the plan.*
+- **2026-12-18 (Phase 3):**
+  - **Pulled forward:** a minimal `roundEnd` step (placed chips back to the bags) so rounds chain while there is no evaluation yet; Phase 4 extends it (F14, F16, lamps). F22's draw-up-to-5-and-pick flow is done, which covers that card's part of Phase 5's "draw N and return" item.
+  - **Phase 5 must:** have F07 grant its rubies itself and write player data `ratTailsForgone` (the rats step reads it); F08 needs its own brewing hook (not built yet).
+  - **New open questions:** OQ-21 to OQ-24 (edge cases found while building brewing) are implemented with proposed defaults and await the owner's confirmation (`OPEN_QUESTIONS.md`).

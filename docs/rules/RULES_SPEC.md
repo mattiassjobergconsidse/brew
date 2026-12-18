@@ -306,7 +306,7 @@ Prices are listed as value 1 / value 2 / value 4.
 |---|---|---|
 | `F01-lucky-deal` | P | Each player draws 4 chips from their bag. They may swap one of them for the next-higher value of the same colour; if none can be upgraded, they take a green 1. White chips can't be upgraded (⚠ OQ-20). Return the chips to the bag |
 | `F02-choose-carefully` | P | Each player chooses: droplet +2, **or** take a purple chip (⚠ OQ-3, OQ-13) |
-| `F03-rat-invasion` | B | This round, rat tails count double |
+| `F03-rat-invasion` | P | This round, rat tails count double (purple background; re-checked on the card photo 2026-12-18) |
 | `F04-charity` | P | The player(s) with the fewest rubies gain 1 ruby |
 | `F05-rats-blessing` | P | Each player chooses: any value-4 chip, **or** 1 VP per rat tail they receive this round |
 | `F06-hard-choice` | P | Each player chooses: a black chip, **or** any value-2 chip, **or** 3 rubies |
@@ -325,7 +325,7 @@ Prices are listed as value 1 / value 2 / value 4.
 | `F19-glitter` | B | If your scoring bubble shows a ruby at round end, take 1 extra ruby |
 | `F20-lucky-streak` | B | If your scoring bubble shows a ruby at round end, gain 2 extra VP, even if your pot exploded |
 | `F21-beginners-bonus` | P | The player with the fewest VP gains a green 1 (⚠ OQ-15: ties) |
-| `F22-extra-ingredient` | B | Everyone who finished without exploding may draw up to 5 chips from their bag and place 1 of them, in turn order. Return the rest (⚠ OQ-12: timing) |
+| `F22-extra-ingredient` | B | Everyone who finished without exploding may draw up to 5 chips from their bag and, **if they want**, place 1 of them, in turn order starting with the start player. Return the rest (⚠ OQ-12: timing; wording re-checked on the card photo 2026-12-18) |
 | `F23-schadenfreude` | B | If your pot explodes this round, the player to your left gains any value-2 chip |
 | `F24-fair-trade` | P | Each player may trade 1 ruby for any value-1 chip except purple or black |
 
@@ -347,7 +347,9 @@ General rule: "any chip of value X" can only be taken in colours that exist at t
 1. Draw, then **on-draw** effects: red-2 sets the chip aside; blue-1 starts its look-ahead.
 2. Compute the distance: start from the chip's printed value; if yellow-2's doubling is pending, double that printed value (OQ-16). Then add the chip-type modifiers (red-1, red-3, yellow-4) and the global modifiers (red-4 for white-1s, fortune F12 for orange).
 3. Place the chip, then **after-place** effects: yellow-1 return-white, blue-3/4 ruby-bubble rewards, blue-2 window update.
-4. **Explosion check** with the current threshold.
+4. **Explosion check** with the current threshold (in the engine kernel, after every placement, so it also covers chips placed inside effects such as blue set 1 and F22).
 5. If the chip was white and didn't explode: offer the flask, and fortune F11 if it's the first white.
 6. Draw again, or stop.
 7. After all players stop: red-2 decisions, then F22. Then evaluation A–F.
+
+Phase 3 edge-case interpretations (OQ-21 to OQ-24, awaiting owner confirmation): blue set 2 counts placed chips only; a red chosen from a blue set 1 look-ahead is set aside under red set 2, and the unchosen chips go back first; F11 applies to the first white placed; an F22 chip is placed directly.

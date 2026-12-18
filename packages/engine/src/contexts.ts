@@ -52,6 +52,8 @@ export interface GameApi {
   getData(key: string): Json | undefined;
   setData(key: string, value: Json): void;
   emit(event: GameEvent): void;
+  /** Call a named hook (EffectDef.hooks) on every active effect, for one player. */
+  runHook(name: string, player: PlayerId, arg?: Json): void;
 }
 
 /** Operations on one player. Every method emits the matching event. */
@@ -87,9 +89,18 @@ export interface PlayerApi {
   ): ChipId | null;
   /** Draw a uniformly random chip from the bag into the look-ahead area. */
   drawChip(): ChipId | null;
-  /** Draw, run on-draw hooks, then place unless a hook prevented it. */
+  /** Draw, run on-draw hooks, then place unless a hook prevented it. Null if the bag is empty. */
   drawAndPlace(): { chip: ChipId; placed: PlacedChip | null } | null;
-  /** Place a chip from the bag, look-ahead or set-aside area, running placement hooks. */
+  /**
+   * For a chip already in the look-ahead area (blue set 1): run on-draw hooks,
+   * then place it unless a hook prevented it (red set 2 sets it aside).
+   */
+  placeDrawnChip(chip: ChipId): PlacedChip | null;
+  /**
+   * Place a chip from the bag, look-ahead or set-aside area: placement modifiers,
+   * after-place effects, then the explosion check (R-BREW-4), which sets
+   * `exploded`, emits `potExploded` and runs the `potExploded` hook.
+   */
   placeChip(chip: ChipId): PlacedChip;
   returnChipToBag(chip: ChipId): void;
   /** Give a chip back (house rule `returnedChipsGoTo`: supply or out of the game). */

@@ -5,7 +5,7 @@
  * Start here: `buildRegistry(packs)` → `createGame(setup, registry, seed)` →
  * `applyAction(state, action, registry)` / `legalActions(...)` / `viewFor(...)`.
  */
-export const ENGINE_API_VERSION = 1 as const;
+export const ENGINE_API_VERSION = 2 as const;
 
 export type {
   ChipRef,

@@ -1,5 +1,7 @@
 # OPEN_QUESTIONS.md — rule ambiguities (all resolved)
 
+> **2026-12-18:** OQ-21 to OQ-24 are new edge cases found while building brewing (Phase 3). They are implemented with the default shown and await the owner's confirmation; none is a house-rule option yet.
+>
 > **2026-12-17: the owner accepted all proposed defaults.** Every OQ below that isn't a fixed component fact (OQ-1, OQ-2, OQ-4, OQ-19) becomes a **house-rule option**: the engine implements it as a `GameOptions` flag with the listed default, and the host can change it in the lobby (see PLAN Phase 8, "House rules"). Option keys are listed in the table at the end of this file.
 
 Status: 🧑 = needs the owner (a photo or a house-rule decision). ✅ = resolved (write the answer + source).
@@ -27,6 +29,10 @@ Until resolved, the engine implements each as a `GameOptions` flag using the **p
 | OQ-19 ✅ | Blue set 4 price (R-BOOK-BLUE-4) | The printed book says 5/10/19; the quick-reference text says 5/10/20 | — | **Resolved by the owner 2026-12-17: 5/10/20** |
 | OQ-20 ✅ | F01 lucky deal: upgrading whites | Can a white chip be swapped for a higher white? | Owner decision | No: only coloured ingredients can be upgraded, and pumpkins have no higher value (community consensus; the Herb Witches rulebook says such upgrades don't apply to pumpkins) |
 | OQ-18 ✅ | Lockstep in rounds 1–8 | The rulebook allows it optionally | Owner decision | Lobby setting, default **off** (round 9 is always lockstep) |
+| OQ-21 🧑 | Blue set 2 "the next 1/2/4 chips" (R-BOOK-BLUE-2) | Do drawn chips that aren't placed count (a red set aside by red set 2, chips looked at and returned by blue set 1)? | Owner confirm | **Implemented (Phase 3):** only **placed** chips count; explosions only happen on placement anyway |
+| OQ-22 🧑 | Blue set 1 with other books (R-BOOK-BLUE-1) | (a) Under red set 2, is a red chosen from the look-ahead set aside? (b) Are the unchosen chips returned before the chosen one's own effect (e.g. another blue look-ahead)? | Owner confirm | **Implemented (Phase 3):** (a) yes, "its own effect triggers", and set-aside is red 2's effect; (b) yes, return first, then place |
+| OQ-23 🧑 | F11 "first white chip you draw" | Does a white that is only looked at (blue set 1) and returned use it up? Can it be used later in the round? | Owner confirm | **Implemented (Phase 3):** it applies to the first white **placed** this round, right after it is drawn (like the flask) |
+| OQ-24 🧑 | F22 placement | Is the chosen chip placed directly ("into the pot") even under red set 2? Can the flask save an F22 white? | Owner confirm | **Implemented (Phase 3):** placed directly (red 2 doesn't set it aside); it can explode the pot; no flask (the flask belongs to brewing) |
 
 ---
 

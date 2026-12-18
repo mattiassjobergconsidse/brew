@@ -339,6 +339,11 @@ class PlayerOps implements PlayerApi {
   drawAndPlace(): { chip: ChipId; placed: PlacedChip | null } | null {
     const id = this.drawChip();
     if (id === null) return null;
+    return { chip: id, placed: this.placeDrawnChip(id) };
+  }
+
+  placeDrawnChip(id: ChipId): PlacedChip | null {
+    if (!this.p.lookahead.includes(id)) throw new Error(`chip ${id} is not in the look-ahead area`);
     const chip = this.k.chip(id);
     let prevented = false;
     for (const def of this.k.activeEffectDefs()) {
@@ -351,8 +356,8 @@ class PlayerOps implements PlayerApi {
       def.onDraw(ctx, chip);
     }
     const stillDrawn = this.p.lookahead.includes(id);
-    if (prevented || !stillDrawn) return { chip: id, placed: null };
-    return { chip: id, placed: this.placeChip(id) };
+    if (prevented || !stillDrawn) return null;
+    return this.placeChip(id);
   }
 
   placeChip(chipId: ChipId): PlacedChip {
@@ -385,6 +390,19 @@ class PlayerOps implements PlayerApi {
     for (const def of this.k.activeEffectDefs()) {
       def.afterPlace?.(this.k.effectContext(def.id, this.id), chip, index);
     }
+
+    // Explosion check (R-BREW-4) after the after-place effects, so threshold
+    // changes from this chip (yellow set 3) already count.
+    if (!this.p.exploded) {
+      const whiteTotal = this.whiteTotal();
+      const threshold = this.threshold();
+      if (whiteTotal > threshold) {
+        this.p.exploded = true;
+        this.k.emit({ type: "potExploded", player: this.id, chip: chipId, whiteTotal, threshold });
+        this.k.runHook("potExploded", this.id, chipId);
+      }
+    }
+    this.k.runHook("chipSettled", this.id, chipId);
     return placed;
   }
 
@@ -555,6 +573,9 @@ class StepOps implements StepContext {
   }
   emit(event: GameEvent): void {
     this.k.emit(event);
+  }
+  runHook(name: string, player: PlayerId, arg?: Json): void {
+    this.k.runHook(name, player, arg);
   }
 
   getStepData(key: string): Json | undefined {

@@ -93,6 +93,9 @@ Also, by design (code review, not a script):
 - **Reject a player action** by throwing `RuleViolation(code, message)`. Throw a plain `Error` only for programming mistakes.
 - **Keep it JSON.** Store anything a step or effect needs to remember in `ctx.setStepData` or `setData` as JSON.
 - **Randomness** goes through `ctx.rng` only.
+- **Don't check explosions yourself.** The kernel does it on every placement (`potExploded` event and hook). Steps mark exploded players done in their `sync` hook.
+- **Words the purity check bans** match anywhere in engine/content source, comments included: e.g. `window`, `document`, `fetch(`. Pick another word (blue set 2's "window" is a "protection span").
+- **Scripted rule tests:** use `packages/content/src/base/__tests__/harness.ts`. `setBag` gives a player exact chips, `rigDraws` makes the engine draw them in the order you name, and `finishRound` skips to the next round.
 
 ## 8. How to add a content pack (from Phase 2 on)
 

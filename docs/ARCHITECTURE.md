@@ -1,7 +1,7 @@
 # ARCHITECTURE.md — living system description
 
 > Keep this file current. When structure, APIs or tool versions change, update it in the same session. Decisions with trade-offs get an ADR in `docs/adr/`.
-> **Status:** Phase 2 done: the engine core (state, RNG, steps, prompts, effects, views, replay) is built and tested with a made-up test game. Phase 3 implements the real base-game rules on top of it.
+> **Status:** Phase 3 done: the base pack sets up a game, places rats and runs the whole brewing phase (free and "stir the pot"), all placement-time recipe books (blue, red, yellow sets 1–4), red set 2's after-brew decisions and the brewing fortune cards. Phase 4 adds evaluation, the shop and the game end.
 
 ## 1. Big picture
 
@@ -27,7 +27,7 @@
 | Package | Role | Status |
 |---|---|---|
 | `@brew/engine` | Pure, deterministic engine: serialisable state, seeded RNG, step pipeline, prompts, events, `viewFor` redaction, plugin API (`PLAN.md` §5) | core complete (see §4): `types.ts`, `rng.ts`, `seats.ts`, `registry.ts`, `contexts.ts`, `kernel.ts`, `engine.ts`, `prompts.ts`, `view.ts`, plus `domain.ts` and `houseRules.ts` |
-| `@brew/content` | Content packs (base first, expansions later): data tables + effect handlers | base data in `src/base/data/` (track, rat tails, supply + starting bag, books, fortunes, tubes, lamps, bonus die) + `rules/ratTails.ts` |
+| `@brew/content` | Content packs (base first, expansions later): data tables + effect handlers | base data in `src/base/data/`; the playable **base pack** in `src/base/pack/` (setup, rats, brewing, post-brew steps, book and fortune effects; see §4.8) |
 | `@brew/bots` | Random and heuristic bots for tests, simulation, seat filling | placeholder |
 | `@brew/protocol` | Zod schemas for network messages, `PlayerView` types, `PROTOCOL_VERSION` | `houseRulesSchema` + `parseHouseRules` (Zod 4) |
 | `@brew/net` | `Transport` interface + Loopback / BroadcastChannel / Trystero transports, `HostRuntime`, `ClientRuntime` | placeholder |
@@ -49,7 +49,7 @@ Internal packages export TypeScript source directly; Vite and Vitest compile it.
   - the network validation (`@brew/protocol`, Zod);
   - the doc table (`OPEN_QUESTIONS.md`).
 
-## 4. Engine (implemented in Phase 2)
+## 4. Engine (Phase 2; extended in Phase 3)
 
 ### 4.1 Public API (`@brew/engine`)
 
@@ -63,7 +63,7 @@ replay(setup, seed, actionLog, registry);                        // rebuild a ga
 ```
 
 - **Pure:** no call mutates its input. States are frozen (Immer), and a rejected action returns an error with nothing changed.
-- `ENGINE_API_VERSION = 1`.
+- `ENGINE_API_VERSION = 2` (Phase 3: explosion check in placement, `placeDrawnChip`, `runHook` on step contexts, step `sync`, lockstep side actions).
 
 ### 4.2 State (all plain JSON; `types.ts`)
 
@@ -82,7 +82,8 @@ replay(setup, seed, actionLog, registry);                        // rebuild a ga
   - `auto`: finishes right after `enter`, unless it raised prompts.
   - `simultaneous`: players act in any order.
   - `sequential`: players act one at a time in turn order, with an `onTurn` hook.
-  - `lockstep`: players commit a choice each tick (hidden from others), then `onCommits` resolves everyone's choices together.
+  - `lockstep`: players commit a choice each tick (hidden from others), then `onCommits` resolves everyone's choices together. The engine resolves the tick as soon as every involved player who isn't done has committed, even if the last one became done through a prompt answer rather than a commit. Before committing, players may also take the step's side actions (`actions`/`onAction`), e.g. using the flask.
+- **`sync(ctx)`** is called on the current step every time the engine settles (after any action, including prompt answers handled by effects). Steps use it to react to changes made elsewhere, e.g. mark a player done once an effect exploded their pot.
 - A step completes when every involved player is done **and** no prompt is open anywhere.
 
 ### 4.4 Prompts (`prompts.ts`)
@@ -102,6 +103,9 @@ replay(setup, seed, actionLog, registry);                        // rebuild a ga
   - what yellow set 2 doubles (`doubleAppliesTo`);
   - test-tube overflow and chip bonuses (`tubeOverflow`, `tubeChipsIgnoreBookAvailability`).
 - **Placement:** start = last chip index, or the rat stone, or the droplet. Distance = value × multiplier + extras, or `(value + extras) × multiplier` under the other house-rule setting. The index is capped at the board's last bubble.
+- **Placement order** (`placeChip`): placement modifiers → place → every effect's `afterPlace` → **explosion check** (white total > threshold: sets `exploded`, emits `potExploded`, runs the named hook `potExploded`) → named hook `chipSettled`. The explosion check is in the kernel, not in a step, because chips are also placed inside prompt answers (blue set 1, F22) where no step sees them.
+- **`placeDrawnChip(id)`** runs the on-draw hooks for a chip already in the look-ahead area, then places it unless a hook prevented it (so a red chosen from blue set 1's look-ahead is still set aside under red set 2). `drawAndPlace()` = `drawChip()` + `placeDrawnChip()`.
+- **`runHook(name, player, arg)`** is available on step contexts too, so steps can call named effect hooks (the brew step calls `brewStart`).
 
 ### 4.6 Views (`view.ts`)
 
@@ -120,7 +124,26 @@ Built from a whitelist, so new state is hidden unless added on purpose.
   - the RNG is isolated.
 - The property tests were mutation-checked: planted bugs in the supply, in chip locations and in ID generation were each caught.
 - `fc.assert` must be **awaited** (fast-check 5 resolves asynchronously; without `await`, failures only show up as "unhandled errors" while the test reports as passed).
+- `src/phase3.test.ts` tests the Phase 3 engine additions directly against the mini game.
 - **Coverage gate:** `pnpm check` runs `vitest --coverage`. The engine must keep ≥ 90 % lines, statements and functions, and ≥ 85 % branches. Currently about 98 % lines and 98 % functions.
+
+### 4.8 The base pack (`packages/content/src/base/pack/`, Phase 3)
+
+| Order | Step | Kind | What it does |
+|---|---|---|---|
+| 20 | *(Phase 5: fortune card)* | | |
+| 30 | `rats` | auto | From round 2: rat stones (R-RAT), F03 doubles tails, F07 hook via player data `ratTailsForgone` |
+| 40 | `brew` | simultaneous | Free brewing: `draw`, `stop`, side actions `useFlask`, `snapBack` (F11), `returnSetAside` |
+| 41 | `brewLockstep` | lockstep | "Stir the pot" (last round, or house rule `lockstepRounds1to8`): commits `draw`/`stop`; same side actions |
+| 44 / 46 | `extraIngredientEarly` / `extraIngredient` | sequential | F22, before or after the red decisions (house rule `extraIngredientTiming`): `extraDraw` 0–5, then an optional pick |
+| 45 | `redDecisions` | simultaneous | Red set 2: `placeSetAside`, `returnSetAside`, `keepSetAside` |
+| 50–899 | *(Phase 4: evaluation A–F)* | | |
+| 900 | `roundEnd` | auto | Placed chips back to the bags (Phase 4 adds F14/F16 and lamps) |
+
+- **Effects:** `base-brew` (core bookkeeping: which white the flask/F11 may return, the "set aside since last placement" flag for yellow set 1), one effect per recipe book with the book's ID (`blue-1`, …; green, purple and black are empty until Phase 4), and the brewing fortune cards F03, F11, F12, F13, F22.
+- **Per-player data** (`PlayerState.data`, typed helpers in `playerData.ts`): `brew` (flask/F11 offer, first white, flags), `blue2` (protection span and `protected`, read in Phase 4), `ratTails`, `ratTailsForgone`.
+- **IDs** of steps, effects, actions, prompt topics and data keys live in `pack/ids.ts`. They are stored in game state, so renaming one needs a state migration.
+- **Tests:** rule tests per area (`setup`, `rats`, `brew`, `books`, `lockstep`, `postBrew`), the Phase 3 acceptance test and a random-play property test (`scripted.test.ts`). The harness (`__tests__/harness.ts`) can **rig draws**: it searches for an RNG state whose next picks select the chips a test names, so scripted tests draw exactly the chips they want by the engine's own rules. A test-only pack (`test-hooks`) stands in for the fortune deck.
 
 ## 5. Network design (target, from `PLAN.md` §6)
 
