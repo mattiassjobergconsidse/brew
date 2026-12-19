@@ -101,6 +101,7 @@ export function vibrate(pattern: number | number[]): void {
 /** Start following the system's reduced-motion setting (call once at startup). */
 export function initSettings(): void {
   applyMotion();
+  applyLook();
   try {
     globalThis
       .matchMedia?.("(prefers-reduced-motion: reduce)")
@@ -108,4 +109,57 @@ export function initSettings(): void {
   } catch {
     // Old browsers: the class is still set once at startup.
   }
+}
+
+/**
+ * The look (Phase 19): which art pack draws the game. "detailed" is the
+ * default; "basic" is the light, high-contrast fallback.
+ */
+export const LOOKS = ["basic", "illustrated", "detailed", "lifelike"] as const;
+export type Look = (typeof LOOKS)[number];
+export const DEFAULT_LOOK: Look = "detailed";
+const LOOK_STORAGE = "brygd.look";
+
+function readLook(): Look {
+  try {
+    const raw = globalThis.localStorage?.getItem(LOOK_STORAGE);
+    return (LOOKS as readonly string[]).includes(raw ?? "") ? (raw as Look) : DEFAULT_LOOK;
+  } catch {
+    return DEFAULT_LOOK;
+  }
+}
+
+let look: Look = readLook();
+const lookListeners = new Set<() => void>();
+
+export function getLook(): Look {
+  return look;
+}
+
+/** Put the look on `<html data-look>`, which the page background uses. */
+export function applyLook(): void {
+  if (typeof document === "undefined") return;
+  document.documentElement.dataset["look"] = look;
+}
+
+export function setLook(next: Look): void {
+  look = next;
+  applyLook();
+  try {
+    globalThis.localStorage?.setItem(LOOK_STORAGE, next);
+  } catch {
+    // Private mode: the choice lasts for this visit only.
+  }
+  for (const l of lookListeners) l();
+}
+
+export function useLook(): Look {
+  return useSyncExternalStore(
+    (l) => {
+      lookListeners.add(l);
+      return () => lookListeners.delete(l);
+    },
+    () => look,
+    () => look,
+  );
 }

@@ -61,6 +61,38 @@
     background-attachment: fixed;
     -webkit-tap-highlight-color: transparent;
   }
+  /*
+   * Illustrated looks (Phase 19): dark wooden planks with grain and seams, lit
+   * by a warm lamp above the page. The lamp's brightest light on the planks
+   * is --wood-lamp (contrast-tested). No animation: a flickering full-page
+   * light would repaint the whole screen on phones.
+   */
+  html:not([data-look="basic"]) body {
+    background-color: var(--wood-plank);
+    background-image:
+      radial-gradient(
+        ellipse 80% 55% at 50% -6%,
+        rgb(255 154 60 / 0.2),
+        rgb(255 154 60 / 0.1) 45%,
+        transparent 80%
+      ),
+      radial-gradient(ellipse 150% 110% at 50% 0%, transparent 45%, rgb(15 8 3 / 0.5)),
+      radial-gradient(ellipse 120% 60% at 50% 115%, rgb(20 10 4 / 0.55), transparent 70%),
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='236' height='480'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.45 .006' numOctaves='3' seed='11' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .08  0 0 0 0 .04  0 0 0 0 .01  2.4 0 0 0 -.9'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>"),
+      repeating-linear-gradient(
+        90deg,
+        rgb(0 0 0 / 0.45) 0 2px,
+        rgb(255 220 170 / 0.06) 2px 3px,
+        transparent 3px 118px
+      ),
+      repeating-linear-gradient(
+        90deg,
+        var(--wood-plank) 0 118px,
+        #593720 118px 236px,
+        #5c3a21 236px 354px
+      );
+    background-attachment: fixed;
+  }
 }
 
 @layer components {

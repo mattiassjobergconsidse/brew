@@ -226,23 +226,26 @@ function dieBody(face: ReactNode): ReactNode {
   );
 }
 
-/** A bonus-die face: black line icons on cream (pumpkin, droplet + arrow, ruby, VP tags). */
-export function basicDieFace(face: Reward): ReactNode {
+/** A bonus-die face's glyph (without the die), so other packs can reuse it. */
+export function basicDieGlyph(face: Reward): ReactNode {
   switch (face.kind) {
     case "vp":
-      return dieBody(vpTag(face.amount, 0.7));
+      return vpTag(face.amount, 0.7);
     case "ruby":
-      return dieBody(<g transform="scale(.75)">{ruby}</g>);
+      return <g transform="scale(.75)">{ruby}</g>;
     case "droplet":
-      return dieBody(
+      return (
         <g>
           <g transform="translate(-4,0) scale(.9)">{dropGlyph(INK, 2.2)}</g>
           <path d="M5 0 H13 M10 -3 L13 0 L10 3" fill="none" stroke={INK} strokeWidth={2} />
-        </g>,
+        </g>
       );
     case "chip":
-      return dieBody(
-        <g transform="scale(.42)">{basicChip({ color: face.color, value: face.value })}</g>,
-      );
+      return <g transform="scale(.42)">{basicChip({ color: face.color, value: face.value })}</g>;
   }
+}
+
+/** A bonus-die face: black line icons on cream (pumpkin, droplet + arrow, ruby, VP tags). */
+export function basicDieFace(face: Reward): ReactNode {
+  return dieBody(basicDieGlyph(face));
 }

@@ -4,8 +4,17 @@
  * menu and on the TV.
  */
 import type { ReactNode } from "react";
+import { ART_PACKS } from "../art/context";
 import { type StringKey, useT } from "../i18n";
-import { lessMotion, type SettingKey, setSetting, useSetting } from "../settings/settings";
+import {
+  LOOKS,
+  lessMotion,
+  type SettingKey,
+  setLook,
+  setSetting,
+  useLook,
+  useSetting,
+} from "../settings/settings";
 import { LanguageSwitch } from "./LanguageSwitch";
 
 function Switch({
@@ -41,6 +50,40 @@ function Switch({
   );
 }
 
+/** The look (Phase 19): four choices, each with a chip drawn in that look. */
+export function LookChoice(): ReactNode {
+  const { t } = useT();
+  const look = useLook();
+  return (
+    <div className="flex flex-col gap-1">
+      <span id="look-label" className="font-ui text-base font-extrabold text-wood-900">
+        {t("settings.look")}
+      </span>
+      <div role="radiogroup" aria-labelledby="look-label" className="grid grid-cols-2 gap-2">
+        {LOOKS.map((l) => (
+          // biome-ignore lint/a11y/useSemanticElements: a styled radio button with a picture
+          <button
+            key={l}
+            type="button"
+            role="radio"
+            aria-checked={look === l}
+            onClick={() => setLook(l)}
+            className={`flex min-h-11 items-center gap-2 rounded-xl px-2 py-1 font-ui text-base font-extrabold ${look === l ? "bg-broth-900 text-parch-100" : "bg-parch-200 text-wood-900"}`}
+          >
+            <svg viewBox="-34 -34 68 72" width={30} height={32} aria-hidden className="shrink-0">
+              {ART_PACKS[l].chip({ color: "red", value: 2 })}
+            </svg>
+            <span className="text-left">{t(`settings.look.${l}` as StringKey)}</span>
+          </button>
+        ))}
+      </div>
+      {look === "lifelike" ? (
+        <p className="m-0 px-1 font-body text-sm text-ink-600">{t("settings.lookSlow")}</p>
+      ) : null}
+    </div>
+  );
+}
+
 export function SettingsPanel({
   tv = false,
   heading = true,
@@ -69,6 +112,7 @@ export function SettingsPanel({
         </span>
         <LanguageSwitch />
       </div>
+      <LookChoice />
       <ul className="m-0 flex list-none flex-col gap-2 p-0">
         <Switch setting="sound" label="settings.sound" />
         {tv ? null : (

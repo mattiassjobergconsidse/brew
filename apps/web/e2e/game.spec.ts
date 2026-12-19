@@ -12,6 +12,7 @@ import {
   type BotLog,
   botMove,
   chipCount,
+  closeBanner,
   drawButton,
   NAMES,
   playToEnd,
@@ -41,6 +42,23 @@ test("free brewing: both players draw and stop, then the round moves on", async 
   for (const p of [a, b]) {
     await expect(drawButton(p)).toHaveCount(0);
   }
+});
+
+test("the game screen fits a 360 px phone, for the start player too", async ({ context }) => {
+  // One of two players is always the start player (the extra "Start" marker).
+  const pages = (await startGame(context)) as [Page, Page];
+  for (const p of pages) {
+    await p.setViewportSize({ width: 360, height: 740 });
+    await closeBanner(p);
+    await expect(p.getByRole("heading", { name: "Runda 1 av 9" })).toBeVisible();
+    await expect
+      .poll(() => p.evaluate("document.documentElement.scrollWidth"))
+      .toBeLessThanOrEqual(360);
+  }
+  const [m0 = 0, m1 = 0] = await Promise.all(
+    pages.map((p) => p.getByRole("img", { name: "Startspelare" }).count()),
+  );
+  expect(m0 + m1).toBe(1);
 });
 
 test("stir the pot: commits are hidden until everyone has chosen", async ({ context }) => {

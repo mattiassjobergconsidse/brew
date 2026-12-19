@@ -9,6 +9,10 @@
   --wood-700: #6b4428;
   /* Phase 9: top of the page background, darker than --wood-500 so header text meets WCAG AA. */
   --wood-600: #7f5a38;
+  /* Phase 19 page background (illustrated looks): dark planks, and the
+     brightest spot of the lamp's light on them (checked for text contrast). */
+  --wood-plank: #5e3b22;
+  --wood-lamp: #7e532e;
   --wood-500: #9e744a;
   --parch-100: #f6ecd6;
   --parch-200: #ead8b4;

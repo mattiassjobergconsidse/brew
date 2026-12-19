@@ -48,6 +48,12 @@ const PAIRS: [string, string, boolean, string][] = [
   ["parch-100", "wood-900", false, "start-bar hint, gauge numbers"],
   ["gold-300", "wood-600", true, "page headings (30 px)"],
   ["gold-400", "wood-600", true, "the Brygd title (60 px)"],
+  // Illustrated looks: the lamp's brightest light on the planks (Phase 19).
+  ["parch-100", "wood-lamp", false, "page subtitle under the lamp"],
+  ["parch-200", "wood-lamp", false, "top links under the lamp"],
+  ["gold-300", "wood-lamp", true, "page headings under the lamp"],
+  ["gold-400", "wood-lamp", true, "the Brygd title under the lamp"],
+  ["parch-200", "wood-plank", false, "links on the planks"],
   ["ink-900", "fort-during-bg", false, "fortune text in the sky-blue orb"],
   ["ink-900", "fort-before-bg", false, "fortune text in the violet orb"],
   ["ink-900", "chip-white", true, "numerals on white chips"],

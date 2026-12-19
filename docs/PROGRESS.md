@@ -536,3 +536,32 @@ Each session adds one entry: date, phase, what was done, deviations from the pla
 
 **Not chosen (still open in PLAN)**
 - Host migration, hosted relay, Capacitor/TWA (that one waits for Phase 13).
+
+## 2026-12-19 — Owner confirmations
+
+- **Phase 12** signed off by the owner after a real play session → ✅.
+- **Phase 14**: the first "E2E" run in GitHub Actions is green → ✅.
+
+## 2026-12-19 — Phase 19 (illustrated looks)
+
+**Done**
+- Style board for the illustrated look approved by the owner (A); two more looks drawn for comparison (B more detailed, C more lifelike). The owner chose to ship all three, with B as the default.
+- **Settings → Utseende:** Enkel, Illustrerad, Detaljerad (default), Verklighetstrogen, each shown with a chip in that look; kept on the device; also in the gallery.
+- Every piece is drawn in every look: chips, icons, die faces, cauldron and bubbles, ladle, test tubes, score tiles, rat, fortune cards, recipe books. Same slots and shapes as before; no game or layout code changed.
+- All vector, no image files. Start page JS 433 → 484 kB. At 4× CPU slowdown all looks keep 60 fps while drawing chips.
+- `pnpm --filter @brew/web style-board` regenerates `docs/design/style-board-illustrated.html` and `style-board-variants.html` from the real packs.
+
+**Checks**
+- `pnpm check`: **767** tests (new `looks.test.tsx`); e2e: **56** passed (new `looks.spec.ts` with an axe scan), 9.7 min locally — longer than before because the default look draws more.
+
+**Waiting for the owner**
+- Try the looks in a real game, especially *Verklighetstrogen* on a mid-range Android phone.
+
+## 2026-12-19 — Phase 19 follow-up (wood and lamp; status bar fix)
+
+**Done**
+- **Page background** in the illustrated looks: dark wooden planks with grain and seams, lit by a warm lamp from above with darker edges. All header text still passes WCAG AA (measured on the rendered page: subtitle 6.5:1, links 5.5:1, title 4.1:1); new tokens `--wood-plank` and `--wood-lamp` are in the contrast test.
+- **Bug fixed:** the game's top bar was wider than a phone when you were the start player (the "Start" badge), so phones zoomed the whole page out. This was also why the iPhone accessibility e2e test failed now and then. The Start marker now sits on the lamp's corner, the bar is tighter, and below 370 px the round reads "1/9" (screen readers still hear "Runda 1 av 9"). New e2e test: the game screen fits 360 px for both players.
+
+**Checks**
+- `pnpm check`: **772** tests; e2e: **59** passed (9.7 min locally); the once-flaky iPhone test passed 8 of 8 runs.

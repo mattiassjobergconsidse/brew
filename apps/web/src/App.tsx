@@ -1,5 +1,5 @@
 import { lazy, type ReactNode, Suspense } from "react";
-import { ArtDefs } from "./art/context";
+import { AllArtDefs, ChosenArt } from "./art/context";
 import { useT } from "./i18n";
 import { HomePage } from "./pages/HomePage";
 import { PlaceholderPage } from "./pages/PlaceholderPage";
@@ -27,10 +27,10 @@ const GalleryPage = lazy(() =>
 
 export function App(): ReactNode {
   return (
-    <>
-      <ArtDefs />
+    <ChosenArt>
+      <AllArtDefs />
       <Page />
-    </>
+    </ChosenArt>
   );
 }
 

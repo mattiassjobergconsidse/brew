@@ -568,7 +568,7 @@ A big screen (TV, laptop, tablet) at `#/table` follows the game without playing.
 ---
 
 ### Phase 12 — Polish: animation, sound, haptics, accessibility, i18n
-**Status:** 🟡 Built 2026-12-19, awaiting the owner's sign-off after a real play session · **Depends on:** 11
+**Status:** ✅ Done 2026-12-19 (owner signed off after a real play session) · **Depends on:** 11
 
 - [x] All UI strings in `sv` and `en`; language persisted
 - [x] Sound and haptics with settings toggles; respect `prefers-reduced-motion`
@@ -594,7 +594,7 @@ A big screen (TV, laptop, tablet) at `#/table` follows the game without playing.
 ---
 
 ### Phase 14 — End-to-end test suite
-**Status:** 🟡 Built 2026-12-19; waiting for the first green run in GitHub Actions (`e2e.yml`) · **Depends on:** 11 · *The "3 client contexts" are 3 tabs in one browser context: BroadcastChannel only reaches tabs of the same profile. The "bots" are UI bots that play from what's on screen (`e2e/helpers.ts`).*
+**Status:** ✅ Done 2026-12-19 (first `e2e.yml` run in GitHub Actions green) · **Depends on:** 11 · *The "3 client contexts" are 3 tabs in one browser context: BroadcastChannel only reaches tabs of the same profile. The "bots" are UI bots that play from what's on screen (`e2e/helpers.ts`).*
 
 - [x] Playwright: 1 host + 3 client contexts via `BroadcastChannelTransport` (test build flag); full game with bots driving the UI actions
 - [x] Tests: join flow, version mismatch, reconnect, host reload mid-game, exploded choice, shop
@@ -643,13 +643,13 @@ A big screen (TV, laptop, tablet) at `#/table` follows the game without playing.
 ---
 
 ### Phase 19 — Art upgrade: illustrated cartoon style
-**Status:** ⬜ · **Depends on:** 12 · **🧑 Needs:** the owner approves a new style board for the illustrated look
+**Status:** 🟡 Built 2026-12-19; the owner to try the looks in a real game on a phone (especially *Verklighetstrogen* on a mid-range Android). The owner approved look A (`docs/design/style-board-illustrated.html`), then chose to ship all three proposals (`docs/design/style-board-variants.html`) with B *Detaljerad* as the default · **Depends on:** 12 · **🧑 Needs:** the owner approves a new style board for the illustrated look
 
-- [ ] Produce an illustrated, more lifelike cartoon art pack (`apps/web/src/art/illustrated/`): chips, cauldron surface and rim, ladle, icons, card frames, backgrounds. Original art only (STYLE_GUIDE §1, IP rules §8)
-- [ ] The new style board (`docs/design/style-board-illustrated.html`) is approved by the owner before full production
-- [ ] Pack switch in settings (`basic` / `illustrated`); `basic` stays as the low-bandwidth / accessibility fallback
-- [ ] No game-logic or layout changes needed (if any are, fix the art-pack interface instead and record an ADR)
-- [ ] Performance: total art payload budget agreed with the owner; lazy-load per screen; mid-range Android stays smooth
+- [x] Produce an illustrated, more lifelike cartoon art pack (`apps/web/src/art/illustrated/`): chips, cauldron surface and rim, ladle, icons, card frames, backgrounds. Original art only (STYLE_GUIDE §1, IP rules §8) — three looks: *Illustrerad* (A), *Detaljerad* (B) and *Verklighetstrogen* (C); in these looks the page background is dark wooden planks with grain under a warm lamp (owner, 2026-12-19)
+- [x] The new style board (`docs/design/style-board-illustrated.html`) is approved by the owner before full production (2026-12-19)
+- [x] Pack switch in settings (`basic` / `illustrated`); `basic` stays as the low-bandwidth / accessibility fallback — *Utseende*: Enkel / Illustrerad / Detaljerad (default) / Verklighetstrogen
+- [x] No game-logic or layout changes needed (if any are, fix the art-pack interface instead and record an ADR) — none were needed
+- [x] Performance: total art payload budget agreed with the owner; lazy-load per screen; mid-range Android stays smooth — all vector, no images: the start page's JS grew from 433 to 484 kB (under Vite's 500 kB warning). At 4× CPU slowdown every look keeps 60 fps while drawing; a real mid-range Android check is the owner's
 
 **Acceptance:** a full game looks right in both packs; the gallery shows every component in both.
 
@@ -676,6 +676,7 @@ A big screen (TV, laptop, tablet) at `#/table` follows the game without playing.
 | Phase 1 | 📷 All recipe-book sides (incl. green set 3) | ✅ done 2026-12-17 |
 | Phase 1/4 | 📷 **OQ-2:** photos of all six faces of the bonus die | ✅ done 2026-12-17 (`docs/images/die/`) |
 | Phase 9 | Sign off `docs/design/style-board.html` | ✅ approved 2026-12-17 |
+| Phase 19 | Approve the illustrated look (✅ 2026-12-19: A approved, then A, B and C all shipped, B default); try the looks in a real game on a mid-range Android | 🟡 |
 | Phase 13 | Run the real-device test script; optionally provide TURN credentials | ⬜ |
 | Phases 15–17 | Photos of the expansion rulebooks and components | ⬜ |
 

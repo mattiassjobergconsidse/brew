@@ -8,7 +8,8 @@
     "dev:lan": "vite --host",
     "build": "vite build",
     "preview": "vite preview",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "style-board": "tsx --tsconfig tsconfig.scripts.json scripts/style-board-illustrated.tsx && tsx --tsconfig tsconfig.scripts.json scripts/style-board-variants.tsx"
   },
   "dependencies": {
     "@brew/bots": "workspace:*",

@@ -40,6 +40,21 @@ Don't:
 - Pictograms are simple and drawable in under 30 path commands.
 - Optional later upgrade: commission or generate painterly raster art behind the same component APIs. The UI must never depend on the art being raster.
 
+## 2b. The looks (Phase 19, owner 2026-12-19)
+
+The player picks the look under *Inställningar → Utseende*; it is kept on the device.
+
+| Look | Pack id | What it is |
+|---|---|---|
+| Enkel | `basic` | The original flat SVG: the light, high-contrast fallback |
+| Illustrerad (A) | `illustrated` | Shaded card tokens (edge, bevelled rim, lit face), a riveted metal cauldron, glossy bubbles, glass tubes, carved card frames, leather books |
+| **Detaljerad (B, default)** | `detailed` | A plus a printed dotted border and engraving hatches on chips, finer pictogram details, an engraved cauldron band, herbs and steam in the broth, sparkles, gilded corners on cards and books |
+| Verklighetstrogen (C) | `lifelike` | No ink outlines: paper grain and edge light on chips (SVG lighting filters), hammered metal, a liquid sheen, see-through bubbles, textured paper and leather |
+
+**Page background** (A, B, C; owner 2026-12-19): dark planks (`--wood-plank`) with seams and vertical grain, a warm lamp glow from above and a darker vignette at the sides and bottom. The lamp's brightest light is `--wood-lamp`, checked for text contrast; the light does not flicker (a full-page animation would repaint the whole screen on phones). *Enkel* keeps the original background.
+
+Rules for every look: same slots and anchors as `basic`, same lobe count and pictogram per colour (colour-blind safety), numbers always readable, original art only. Previews: `docs/design/style-board-illustrated.html` and `style-board-variants.html` (`pnpm --filter @brew/web style-board`).
+
 ## 3. Palette (CSS custom properties; the source of truth is `apps/web/src/theme/tokens.css`)
 
 | Token | Hex | Use |

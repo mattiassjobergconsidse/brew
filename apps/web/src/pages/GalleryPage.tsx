@@ -3,11 +3,13 @@
  * light check against the approved style board and for accessibility checks
  * (greyscale and simulated colour-blind views of the chips).
  */
+
 import { BONUS_DIE_FACES, BOOKS, FORTUNES, valuesOf } from "@brew/content";
 import { CHIP_COLORS, PLAYER_COLORS } from "@brew/engine";
 import { type ReactNode, useEffect, useState } from "react";
 import { useArt } from "../art/context";
 import { ICON_NAMES } from "../art/types";
+import { LookChoice } from "../components/SettingsPanel";
 import { Button, Panel } from "../components/ui";
 import { Cauldron, type PlacedChip } from "../game/Cauldron";
 import { Chip } from "../game/Chip";
@@ -120,6 +122,9 @@ export function GalleryPage(): ReactNode {
       <p className="m-0 text-center font-ui text-sm text-parch-200">
         {t("gallery.artPack", { id: art.id })}
       </p>
+      <Panel title={t("settings.look")}>
+        <LookChoice />
+      </Panel>
 
       <Panel title={t("gallery.fonts")}>
         <p className="m-0 font-display text-3xl">{t("gallery.sampleTitle")}</p>

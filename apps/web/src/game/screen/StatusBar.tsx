@@ -23,11 +23,23 @@ export function lampText(t: Translate, round: number): string {
   return t("game.lamp", { round, effect: parts.filter(Boolean).join(", ") || t("lamp.none") });
 }
 
-/** The round's lamp (drawn by the art pack) with the round number. */
-function Lamp({ round, label }: { round: number; label: string }): ReactNode {
+/**
+ * The round's lamp (drawn by the art pack) with the round number; the start
+ * player's marker sits on its corner so it takes no room in the bar.
+ */
+function Lamp({
+  round,
+  label,
+  start,
+}: {
+  round: number;
+  label: string;
+  start: ReactNode;
+}): ReactNode {
   return (
-    <span className="relative inline-flex items-center" title={label}>
+    <span className="relative inline-flex shrink-0 items-center" title={label}>
       <Icon name="lamp" size={30} label={label} />
+      {start}
       <span
         aria-hidden
         className="absolute -right-1 -bottom-1 rounded-full bg-wood-900 px-1 font-ui text-xs font-extrabold text-gold-300"
@@ -50,24 +62,35 @@ export function StatusBar({
   const { t } = useT();
   const startPlayer = me && view.startPlayer === me.id;
   return (
-    <header className="flex items-center gap-2 rounded-b-2xl bg-wood-900/90 px-3 py-1.5 text-parch-100 shadow-md sm:gap-4">
-      <Lamp round={view.round} label={lampText(t, view.round)} />
-      <h1 className="m-0 whitespace-nowrap font-ui text-base font-extrabold sm:text-lg">
-        {t("game.round", { round: view.round, rounds: view.rounds })}
-      </h1>
-      {startPlayer ? (
-        <span
-          role="img"
-          aria-label={t("game.startPlayer")}
-          title={t("game.startPlayer")}
-          className="rounded-full bg-gold-400 px-2 font-ui text-xs font-extrabold text-wood-900"
-        >
-          {t("game.startShort")}
+    <header className="flex items-center gap-1.5 rounded-b-2xl bg-wood-900/90 px-2 py-1.5 text-parch-100 shadow-md sm:gap-4 sm:px-3">
+      <Lamp
+        round={view.round}
+        label={lampText(t, view.round)}
+        start={
+          startPlayer ? (
+            <span
+              role="img"
+              aria-label={t("game.startPlayer")}
+              title={t("game.startPlayer")}
+              className="absolute -top-1.5 -left-1.5 rounded-full bg-gold-400 px-1 font-ui text-[10px] leading-4 font-extrabold text-wood-900 shadow"
+            >
+              {t("game.startShort")}
+            </span>
+          ) : null
+        }
+      />
+      <h1 className="m-0 min-w-0 whitespace-nowrap font-ui text-base font-extrabold sm:text-lg">
+        {/* Very narrow phones show "1/9"; screen readers always hear the full text. */}
+        <span className="max-[369px]:sr-only">
+          {t("game.round", { round: view.round, rounds: view.rounds })}
         </span>
-      ) : null}
+        <span aria-hidden className="hidden max-[369px]:inline">
+          {view.round}/{view.rounds}
+        </span>
+      </h1>
       <span className="flex-1" />
       {me ? (
-        <ul className="m-0 flex list-none items-center gap-2 p-0 font-ui text-lg font-extrabold sm:gap-3">
+        <ul className="m-0 flex list-none items-center gap-1.5 p-0 font-ui text-lg font-extrabold sm:gap-3">
           <li className="flex items-center gap-0.5" data-testid="my-score">
             <Icon name="vp" size={26} count={me.score} />
             <span aria-hidden>{me.score}</span>

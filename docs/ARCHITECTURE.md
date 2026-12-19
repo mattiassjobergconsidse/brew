@@ -271,6 +271,15 @@ Built from a whitelist, so new state is hidden unless added on purpose.
 - **Who moves them:** the `HostRuntime` (option `botMove`, given by `computerPlayers(roomId)` in `session.ts`). After every commit it looks for computer seats with legal actions and, after `botDelayMs` (900 ms), queues their move like any other intent. An illegal answer falls back to "stop". The computer seats are stored with the room, so a host reload keeps them playing.
 - **History:** `history/history.ts` stores one `GameRecord` per finished game in IndexedDB (`brygd-history`/`games`, at most 200, newest first); the id is room + final scores, so several tabs of one device save it once. `statsOf` makes the numbers; purchases are counted from my own `chipGained` events during the shop (`history/bought.ts`, sessionStorage). TV screens save nothing. `#/history` is linked from the start page and the end screen.
 
+### 6.8 Looks (Phase 19)
+
+- **Packs:** `art/basic` and, in `art/illustrated/`, `illustratedPack` (A), `detailedPack` (B, builds on A) and `lifelikePack` (C, builds on A). All are SVG/HTML only; shared gradients and filters are in each pack's defs with a prefix per look (`basic-`, `ill-`, `dt-`, `ll-`).
+- **Chips** reuse one outline per colour (`<path id="ill-blob-{color}">` in the defs, drawn with `<use>`), so a chip is small in the page.
+- **Choosing:** `settings.ts` keeps the look (`brygd.look`, default `detailed`); `<ChosenArt>` at the app root provides the pack, and `<AllArtDefs/>` mounts every look's definitions once so previews of other looks (the settings, the gallery) draw too.
+- **Page background:** `applyLook()` puts the look on `<html data-look>`; `index.css` gives every look but `basic` the planks-and-lamp background (pure CSS gradients plus an inline SVG noise for the grain).
+- **Tests:** `art/looks.test.tsx` draws every piece in every look and fails if any `url(#…)`/`href="#…"` points at an id that isn't defined, or if ids clash.
+- **Style boards** are rendered from the packs by `apps/web/scripts/style-board-*.tsx` (`pnpm --filter @brew/web style-board`).
+
 ## 7. Quality gates
 
 | Gate | Tool | Where |
