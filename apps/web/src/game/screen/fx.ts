@@ -44,7 +44,9 @@ export function useSoundOn(): boolean {
 export function soundsFor(events: readonly GameEvent[], me: PlayerId | null): SoundName[] {
   const out = new Set<SoundName>();
   for (const e of events) {
+    if (e.type === "gameFinished") out.add("fanfare");
     if (!("player" in e) || e.player !== me) continue;
+    if (e.type === "custom" && e.name === "bonusDieRolled") out.add("die");
     if (e.type === "chipPlaced") out.add("plop");
     else if (e.type === "potExploded") out.add("explode");
     else if (e.type === "flaskChanged") out.add("cork");

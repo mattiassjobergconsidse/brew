@@ -244,3 +244,37 @@
     animation: none;
   }
 }
+
+/* Phase 11: evaluation story lines appear one after another; the rat stone hops in. */
+@layer components {
+  .log-line {
+    animation: log-in 300ms ease-out both;
+  }
+  .rat-hop {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: rat-hop 600ms ease-out both;
+  }
+}
+@keyframes log-in {
+  from {
+    transform: translateX(-8px);
+    opacity: 0;
+  }
+}
+@keyframes rat-hop {
+  0% {
+    transform: translate(-80px, -40px) scale(0.6);
+    opacity: 0;
+  }
+  60% {
+    transform: translate(0, -14px) scale(1.1);
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .log-line,
+  .rat-hop {
+    animation: fade-in 250ms ease-out both;
+  }
+}

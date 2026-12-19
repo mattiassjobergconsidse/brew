@@ -29,6 +29,7 @@ export function Cauldron({
   size,
   fresh = [],
   freshKey = 0,
+  ratKey,
 }: {
   rim: PlayerColor;
   /** Owner's name (for the label). */
@@ -45,6 +46,8 @@ export function Cauldron({
   fresh?: readonly number[];
   /** Changes with every update, so a chip landing on a reused bubble animates again. */
   freshKey?: number | string;
+  /** When set (e.g. the round), the rat stone hops in whenever it or this changes. */
+  ratKey?: number | string;
 }): ReactNode {
   const art = useArt();
   const { t } = useT();
@@ -87,8 +90,13 @@ export function Cauldron({
         {art.ladle({ coins: LADLE.coins, vp: LADLE.vp, glow: scoring === "ladle", mini })}
       </g>
       {ratStone !== null ? (
-        <g transform={`translate(${at(ratStone).x},${at(ratStone).y}) scale(.6)`}>
-          {art.icon("ratStone", { player: rim })}
+        <g
+          key={`rat-${ratStone}-${ratKey ?? ""}`}
+          transform={`translate(${at(ratStone).x},${at(ratStone).y})`}
+        >
+          <g className={ratKey !== undefined ? "rat-hop" : undefined}>
+            <g transform="scale(.6)">{art.icon("ratStone", { player: rim })}</g>
+          </g>
         </g>
       ) : null}
       <g transform={`translate(${at(droplet).x},${at(droplet).y}) scale(.75)`}>

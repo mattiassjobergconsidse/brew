@@ -32,11 +32,18 @@ async function startGame(context: BrowserContext, lockstep: boolean): Promise<[P
   return [a, b];
 }
 
+/** Close the round-start banner if it's open. */
+async function closeBanner(page: Page): Promise<void> {
+  const go = page.getByRole("button", { name: "Till grytan!" });
+  if (await go.isVisible()) await go.click();
+}
+
 /** Answer open prompts (fortune card, book effect) with their first choice, in every tab. */
 async function answerPrompts(...pages: Page[]): Promise<void> {
   for (let round = 0; round < 3; round++) {
     await pages[0]?.waitForTimeout(300);
     for (const page of pages) {
+      await closeBanner(page);
       const prompt = page.getByTestId("prompt");
       for (let i = 0; i < 5 && (await prompt.isVisible()); i++) {
         await prompt.getByRole("button").first().click();
@@ -102,4 +109,115 @@ test("stir the pot: commits are hidden until everyone has chosen", async ({ cont
   await answerPrompts(a, b);
   for (const p of [a, b]) await stopButton(p).click();
   for (const p of [a, b]) await expect(drawButton(p)).toHaveCount(0);
+});
+
+/**
+ * One plain move for this tab, if it has one: close the banner, answer a
+ * prompt, draw once then stop, take VP when exploded, buy the first chip it
+ * can, spend no rubies. Returns false when there's nothing to do.
+ */
+async function plainMove(page: Page, name: string): Promise<boolean> {
+  const visible = (l: ReturnType<Page["getByTestId"]>) => l.isVisible();
+  const go = page.getByRole("button", { name: "Till grytan!" });
+  if (await go.isVisible()) return go.click().then(() => true);
+  const prompt = page.getByTestId("prompt");
+  if (await visible(prompt))
+    return prompt
+      .getByRole("button")
+      .first()
+      .click()
+      .then(() => true);
+  const draw = drawButton(page);
+  if ((await draw.count()) > 0 && (await draw.isEnabled())) {
+    if ((await chipCount(page, name)) === 0) return draw.click().then(() => true);
+    return stopButton(page)
+      .click()
+      .then(() => true);
+  }
+  const choice = page.getByTestId("explode-choice");
+  if (await visible(choice))
+    return choice
+      .getByRole("button")
+      .first()
+      .click()
+      .then(() => true);
+  const shop = page.getByTestId("shop");
+  if (await visible(shop)) {
+    const item = shop.locator("button[aria-pressed]:not([disabled])").first();
+    if ((await item.count()) > 0) await item.click();
+    const buy = shop.getByRole("button", { name: "Köp", exact: true });
+    if (await buy.isEnabled()) return buy.click().then(() => true);
+    return shop
+      .getByRole("button", { name: "Köp inget" })
+      .click()
+      .then(() => true);
+  }
+  const rubies = page.getByTestId("rubies");
+  if (await visible(rubies))
+    return rubies
+      .getByRole("button", { name: "Klar" })
+      .click()
+      .then(() => true);
+  for (const [id, label] of [
+    ["red-decisions", "Spara resten"],
+    ["extra-ingredient", "Avstå"],
+  ] as const) {
+    const panel = page.getByTestId(id);
+    if (await visible(panel))
+      return panel
+        .getByRole("button", { name: label })
+        .click()
+        .then(() => true);
+  }
+  const other = page.getByTestId("other-step");
+  if (await visible(other))
+    return other
+      .getByRole("button")
+      .first()
+      .click()
+      .then(() => true);
+  return false;
+}
+
+test("a whole game in two tabs: 9 rounds, the end screen, then play again", async ({
+  context,
+}, info) => {
+  test.skip(info.project.name !== "desktop", "one long run is enough");
+  test.setTimeout(240_000);
+  const [a, b] = await startGame(context, false);
+  const players: [Page, string][] = [
+    [a, "Ada"],
+    [b, "Bo"],
+  ];
+  let seenShop = false;
+  let seenEvaluation = false;
+  for (let i = 0; i < 1500; i++) {
+    if (
+      (await a.getByTestId("end-screen").isVisible()) &&
+      (await b.getByTestId("end-screen").isVisible())
+    )
+      break;
+    let moved = false;
+    for (const [page, name] of players) {
+      seenShop ||= await page.getByTestId("shop").isVisible();
+      seenEvaluation ||= await page.getByTestId("evaluation").isVisible();
+      if (await plainMove(page, name)) moved = true;
+    }
+    if (!moved) await a.waitForTimeout(150);
+  }
+  expect(seenEvaluation).toBe(true);
+  expect(seenShop).toBe(true);
+  for (const p of [a, b]) {
+    await expect(p.getByRole("heading", { name: "Spelet är slut" })).toBeVisible();
+    await expect(p.getByRole("heading", { name: "Runda 9 av 9" })).toBeVisible();
+  }
+  await expect(b.getByRole("button", { name: "Spela igen" })).toHaveCount(0);
+  await a.getByRole("button", { name: "Spela igen" }).click();
+  // Back in the lobby with the same players; Bo has to get ready again.
+  await expect(b.getByRole("button", { name: "Jag är redo" })).toBeVisible();
+  await expect(a.getByRole("button", { name: "Starta spelet" })).toBeDisabled();
+  await b.getByRole("button", { name: "Jag är redo" }).click();
+  await a.getByRole("button", { name: "Starta spelet" }).click();
+  for (const p of [a, b])
+    await expect(p.getByRole("heading", { name: "Runda 1 av 9" })).toBeVisible();
 });

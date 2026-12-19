@@ -96,7 +96,7 @@ export const lobbyViewSchema = z
   })
   .strict();
 
-/** A lobby change sent by a player. The last four are accepted from the host only. */
+/** A lobby change sent by a player. The last five are accepted from the host only. */
 export type LobbyChange =
   | { readonly kind: "name"; readonly name: string }
   | { readonly kind: "color"; readonly color: PlayerColor }
@@ -105,7 +105,9 @@ export type LobbyChange =
   /** Remove a player who left before the game started. */
   | { readonly kind: "kick"; readonly player: PlayerId }
   | { readonly kind: "settings"; readonly settings: Partial<LobbySettings> }
-  | { readonly kind: "start" };
+  | { readonly kind: "start" }
+  /** After the game is over: back to the lobby with the same players and settings. */
+  | { readonly kind: "playAgain" };
 
 export const lobbyChangeSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("name"), name: playerNameSchema }).strict(),
@@ -115,4 +117,5 @@ export const lobbyChangeSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("kick"), player: playerIdSchema }).strict(),
   z.object({ kind: z.literal("settings"), settings: lobbySettingsSchema.partial() }).strict(),
   z.object({ kind: z.literal("start") }).strict(),
+  z.object({ kind: z.literal("playAgain") }).strict(),
 ]);

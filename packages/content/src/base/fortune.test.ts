@@ -498,7 +498,7 @@ describe("public view data (Phase 10)", () => {
     const reg = buildRegistry([basePack]);
     const { state } = withCard("F10-pot-fills");
     const view = viewFor(state, "ann", reg);
-    expect(view.packs[BASE_PACK_ID]).toEqual({ fortune: "F10-pot-fills" });
+    expect(view.packs[BASE_PACK_ID]).toMatchObject({ fortune: "F10-pot-fills" });
     expect(view.players.map((p) => p.threshold)).toEqual([7, 7]);
     // The deck itself stays hidden.
     expect(JSON.stringify(view)).not.toContain("deck");

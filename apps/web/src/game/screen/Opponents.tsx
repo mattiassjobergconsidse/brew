@@ -39,6 +39,7 @@ export function OpponentStrip({
   events,
   version,
   size = 84,
+  scoringOf = () => null,
   onOpen,
 }: {
   view: PlayerView;
@@ -46,6 +47,8 @@ export function OpponentStrip({
   events: readonly GameEvent[];
   version: number;
   size?: number;
+  /** The scoring bubble per player during evaluation (gold glow). */
+  scoringOf?: (player: string) => number | "ladle" | null;
   onOpen: (player: PublicPlayerView) => void;
 }): ReactNode {
   const { t } = useT();
@@ -79,6 +82,8 @@ export function OpponentStrip({
                 ratStone={p.ratStone}
                 fresh={freshPlacements(events, p.id)}
                 freshKey={version}
+                scoring={scoringOf(p.id)}
+                ratKey={view.round}
               />
               <span className="flex max-w-24 items-center gap-1 font-ui text-sm font-extrabold">
                 <ColorDot color={p.color as PlayerColor} label="" size={3} />
@@ -102,10 +107,12 @@ export function OpponentStrip({
 export function OpponentDialog({
   view,
   player,
+  scoring = null,
   onClose,
 }: {
   view: PlayerView;
   player: PublicPlayerView;
+  scoring?: number | "ladle" | null;
   onClose: () => void;
 }): ReactNode {
   const { t } = useT();
@@ -153,6 +160,7 @@ export function OpponentDialog({
             chips={player.cauldron}
             droplet={player.droplet}
             ratStone={player.ratStone}
+            scoring={scoring}
           />
         </div>
         <div className="rounded-lg bg-wood-700 p-2">

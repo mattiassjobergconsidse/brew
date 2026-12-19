@@ -171,6 +171,27 @@ describe("Phase 7 acceptance: whole games over the loopback", () => {
     const game = saved?.game;
     if (!game) throw new Error("no saved game");
     expect(replay(game.setup, game.seed, game.log, REG)).toEqual(state);
+
+    // "Play again" (Phase 11): only the host can, and only now; same players, ready again.
+    const [own, bo] = t.clients as [ClientRuntime, ClientRuntime];
+    bo.lobbyChange({ kind: "playAgain" });
+    await settle();
+    await t.host.idle();
+    expect(t.host.status.lobby.started).toBe(true);
+    own.lobbyChange({ kind: "playAgain" });
+    await settle();
+    await t.host.idle();
+    await settle();
+    expect(t.host.status.lobby.started).toBe(false);
+    expect(t.host.status.lobby.players.map((p) => p.ready)).toEqual([true, false, false, false]);
+    for (const c of t.clients) {
+      expect(c.snapshot.lobby?.started).toBe(false);
+      expect(c.snapshot.view).toBeNull();
+    }
+    await startGame(t);
+    expect(t.host.status.lobby.started).toBe(true);
+    expect(hostState(t).round).toBe(1);
+    expectViewsMatch(t);
   }, 60_000);
 
   it("in lockstep, a commit shows who committed but not what, until the tick resolves", async () => {

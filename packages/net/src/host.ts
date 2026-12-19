@@ -223,6 +223,7 @@ export class HostRuntime {
 
   private async onLobby(player: PlayerId, change: LobbyChange): Promise<void> {
     const me = this.players.get(player) as HostPlayerRecord;
+    if (change.kind === "playAgain") return this.playAgain(me);
     if (this.game) return; // The lobby is closed once the game has started.
     const set = (patch: Partial<HostPlayerRecord>) => this.players.set(player, { ...me, ...patch });
     switch (change.kind) {
@@ -276,6 +277,18 @@ export class HostRuntime {
         if (!me.host || !this.canStart()) return;
         return this.startGame();
     }
+    await this.commit({ lobby: true });
+  }
+
+  /**
+   * "Play again" (host only, once the game is over): back to the lobby with the
+   * same players, seats and settings. Everyone but the host has to get ready again.
+   */
+  private async playAgain(me: HostPlayerRecord): Promise<void> {
+    if (!me.host || this.game?.state.status !== "finished") return;
+    this.game = null;
+    this.acks = {};
+    for (const p of this.players.values()) this.players.set(p.id, { ...p, ready: p.host });
     await this.commit({ lobby: true });
   }
 

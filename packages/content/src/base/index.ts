@@ -34,4 +34,5 @@ export {
 } from "./pack/steps/evaluation";
 export { EXTRA_INGREDIENT_MAX } from "./pack/steps/postBrew";
 export { ratTailsThisRound } from "./pack/steps/rats";
+export { type BaseTableView, baseTableView, type PlayerScoringView } from "./pack/view";
 export * from "./rules/ratTails";

@@ -455,3 +455,23 @@ Each session adds one entry: date, phase, what was done, deviations from the pla
 **Notes for the next agent (Phase 11)**
 - Replace `OtherStepPanel` with real evaluation/shop/ruby screens; `stepMode` returns `"other"` for those steps.
 - Rubies/VP "fly to counter" animations and the bubbling loop are left for Phases 11–12.
+
+## 2026-12-19 — Phase 11 (game UI: evaluation, shop, scoreboard, end screen)
+
+**Done**
+- **Round start banner:** round, lamp effect, the fortune card, rat tails per player (hidden while a fortune card is still asking, since they're counted after it). The rat stone hops onto the cauldron.
+- **Evaluation A–F as a story** from the events: bonus die faces, ingredient effects, ruby bubbles, VP and purchases, rubies, and the final ruby conversion; new lines appear one by one, *skip animations* switch (remembered). Each pot's scoring bubble glows; "exploded: points or shopping" and "protected by the raven skull" are marked.
+- **Exploded choice** (VP or shop), **shop** (books in play with prices and supply left, up to two picks of different colours, total vs. budget, buy / buy nothing, recipe books on request, round 9 coins → VP), **turn indicator** ("Bo is shopping"), **ruby spending** (droplet / flask / done).
+- **Scoreboard** next to the score track; **end screen** with places, winner(s), final pot and ruby VP, tie-break explanation, and **Play again** (same lobby).
+- **Content:** `baseTableView` (public table data) replaces the Phase 10 fortune-only view hook.
+- **Network:** lobby change `playAgain`; the client clears the old game when the lobby reopens.
+- Sounds: the bonus die rattles, a fanfare at the end.
+
+**Checks**
+- Tests: **723** (17 new): table view (content), play again over the loopback after a full bot game (net), the round log and story, shop selection rules, every new panel and the game screen in shop / waiting / finished states (web).
+- E2E: **17** (new: a whole 9-round game clicked through in two tabs, the end screen, *Play again* back to the lobby and a new start).
+- Screenshots at 360×640 and 1180×820. On small phones the evaluation story and the shop take most of the screen; the story folds while you act.
+
+**Notes for the next agent**
+- The story only covers events this device saw: after a reload mid-evaluation it starts empty (the scores themselves are always right).
+- Phase 11b (TV mode) is next per the owner's request; `viewFor(state, "spectator")` and `baseTableView` already give it everything it needs.

@@ -535,15 +535,15 @@ The owner's copy is the **Swedish edition "Kvacksalvare"**. These facts were ver
 ---
 
 ### Phase 11 — Game UI: evaluation, shop, scoreboard, end screen
-**Status:** ⬜ · **Depends on:** 10
+**Status:** ✅ Done 2026-12-19 (whole games played through the UI in two tabs; owner to play one on real phones) · **Depends on:** 10
 
-- [ ] Round start: lamp effect banner, fortune card reveal, P-card choices, rat-tail animation onto the rat stone
-- [ ] Evaluation A–F presented step by step, driven by events, with *skip animations*
-- [ ] Exploded-player choice (VP or shop); blue-2 protection shown
-- [ ] Shop: books in play with set prices and remaining supply, coin budget, 1–2 picks of different colours, confirm (turn-order indicator)
-- [ ] Ruby spending UI (droplet / flask / tube droplet in the variant)
-- [ ] Score track with rat-tail gaps; full scoreboard
-- [ ] Round 9 conversion screen; end screen with breakdown + tie-break explanation; *Play again* (same lobby)
+- [x] Round start: lamp effect banner, fortune card reveal, P-card choices, rat-tail animation onto the rat stone
+- [x] Evaluation A–F presented step by step, driven by events, with *skip animations*
+- [x] Exploded-player choice (VP or shop); blue-2 protection shown
+- [x] Shop: books in play with set prices and remaining supply, coin budget, 1–2 picks of different colours, confirm (turn-order indicator)
+- [x] Ruby spending UI (droplet / flask / tube droplet in the variant)
+- [x] Score track with rat-tail gaps; full scoreboard
+- [x] Round 9 conversion screen; end screen with breakdown + tie-break explanation; *Play again* (same lobby)
 
 **Acceptance:** a complete 9-round base game is playable by 2–4 real players over the network.
 

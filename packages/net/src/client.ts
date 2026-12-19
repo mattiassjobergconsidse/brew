@@ -248,7 +248,12 @@ export class ClientRuntime {
     this.lastHeard = this.timers.now();
     switch (msg.t) {
       case "lobby":
-        this.update({ lobby: msg.lobby });
+        // Back in the lobby ("play again"): the old game's view is gone.
+        this.update(
+          msg.lobby.started
+            ? { lobby: msg.lobby }
+            : { lobby: msg.lobby, view: null, actions: [], events: [], version: 0 },
+        );
         return;
       case "state":
         this.onState(msg);

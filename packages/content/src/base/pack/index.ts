@@ -19,7 +19,6 @@ import { BOOK_EFFECTS } from "./effects/books";
 import { coreEffect } from "./effects/core";
 import { FORTUNE_ROUND_EFFECTS } from "./effects/fortunes";
 import { fortuneStep, shuffleFortuneDeck } from "./fortune";
-import { GAME_DATA } from "./ids";
 import { brewLockstepStep, brewStep } from "./steps/brew";
 import {
   bonusDieStep,
@@ -39,6 +38,7 @@ import {
 } from "./steps/postBrew";
 import { ratsStep } from "./steps/rats";
 import { roundEndStep } from "./steps/roundEnd";
+import { baseTableViewJson } from "./view";
 
 /** The supply as engine chip keys (R-COMP-2). */
 export const BASE_SUPPLY: Readonly<Record<ChipKey, number>> = Object.fromEntries(
@@ -87,10 +87,8 @@ export const basePack: ContentPack = {
   supply: BASE_SUPPLY,
   colorAvailableFrom: COLOR_AVAILABLE_FROM,
   board: { trackLastIndex: LAST_BUBBLE_INDEX, tubes: TUBES },
-  /** Public table data: the fortune card in play this round (or null). */
-  view: (state) => ({
-    fortune: (state.data[GAME_DATA.fortuneCurrent] as string | null | undefined) ?? null,
-  }),
+  /** Public table data (fortune card, rat tails, scoring, prices, result): see `view.ts`. */
+  view: baseTableViewJson,
   effects: [coreEffect, ...BOOK_EFFECTS, ...FORTUNE_ROUND_EFFECTS],
   steps: [
     lampStep,

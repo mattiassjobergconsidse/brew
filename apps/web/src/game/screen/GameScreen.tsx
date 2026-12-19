@@ -5,15 +5,14 @@
  * Tablets and landscape get a side panel with the score track, fortune card
  * and bag; on phones they are in the menu sheet.
  */
-import { ACTION, BASE_PACK_ID, type FortuneId } from "@brew/content";
+import { ACTION, type FortuneId, STEP } from "@brew/content";
 import type { Json, PlayerColor, PlayerId, PublicPlayerView } from "@brew/engine";
 import type { IntentResult } from "@brew/net";
-import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LanguageSwitch } from "../../components/LanguageSwitch";
 import { Button, Notice } from "../../components/ui";
 import { useT } from "../../i18n";
 import { DiagnosticsPanel } from "../../lobby/DiagnosticsPanel";
-import { href } from "../../router";
 import { useClientSnapshot, useLeaveWarning, useWakeLock } from "../../session/hooks";
 import type { Session } from "../../session/session";
 import { Cauldron } from "../Cauldron";
@@ -22,6 +21,7 @@ import { FortuneCard } from "../FortuneCard";
 import { ScoreTrack } from "../ScoreTrack";
 import { WhiteGauge } from "../WhiteGauge";
 import { ControlBar, SetAsideTray } from "./Controls";
+import { EvaluationPanel } from "./Evaluation";
 import { setSoundOn, useGameFx, useSoundOn } from "./fx";
 import {
   brewControls,
@@ -38,6 +38,8 @@ import {
 } from "./model";
 import { OpponentDialog, OpponentStrip } from "./Opponents";
 import { PromptSheet } from "./PromptSheet";
+import { EndScreen, RoundBanner, Scoreboard } from "./RoundPanels";
+import { ChoicePanel, purchasesFrom, RubyPanel, ShopPanel } from "./Shop";
 import { StatusBar } from "./StatusBar";
 import {
   ExtraIngredientPanel,
@@ -46,12 +48,7 @@ import {
   StirBanner,
   WaitingBanner,
 } from "./StepPanels";
-
-/** The fortune card on the table this round (the base pack's public view data). */
-function fortuneOf(packs: Readonly<Record<string, Json>>): FortuneId | null {
-  const data = packs[BASE_PACK_ID] as { fortune?: string | null } | undefined;
-  return (data?.fortune as FortuneId | undefined) ?? null;
-}
+import { appendLog, EMPTY_LOG, inEvaluation, type RoundLog, scoringOf, tableOf } from "./table";
 
 function SidePanel({
   players,
@@ -72,8 +69,10 @@ function SidePanel({
       ) : null}
       <section className="parchment p-3">
         <h2 className="m-0 mb-2 font-display text-xl font-normal text-wood-900">
-          {t("game.score")}
+          {t("board.title")}
         </h2>
+        <Scoreboard players={players} />
+        <div className="mt-3" />
         <ScoreTrack
           players={players.map((p) => ({
             name: p.name,
@@ -115,6 +114,20 @@ export function GameScreen({ session }: { session: Session }): ReactNode {
   const [menuOpen, setMenuOpen] = useState(false);
   const [enlarged, setEnlarged] = useState<PlayerId | null>(null);
   const [chosen, setChosen] = useState<{ key: string; choice: Commit } | null>(null);
+  const [log, setLog] = useState<RoundLog>(EMPTY_LOG);
+  const [banner, setBanner] = useState<number | null>(null);
+  const closeBanner = useCallback(() => setBanner(null), []);
+
+  // Keep this round's events for the evaluation story; open the banner when a round starts.
+  const logged = useRef(0);
+  useEffect(() => {
+    const v = snap.view;
+    if (!v || logged.current === snap.version) return;
+    logged.current = snap.version;
+    setLog((l) => appendLog(l, snap.events, snap.version, v.step?.id ?? "", v.round));
+    if (snap.events.some((e) => e.type === "roundStarted" || e.type === "gameStarted"))
+      setBanner(v.round);
+  }, [snap.version, snap.events, snap.view]);
 
   const act = useCallback(
     (p: Promise<IntentResult>) =>
@@ -160,11 +173,19 @@ export function GameScreen({ session }: { session: Session }): ReactNode {
   const controls = brewControls(snap.actions);
   const prompt = openPrompt(snap.actions);
   const busy = snap.pending > 0;
-  const fortune = fortuneOf(view.packs);
+  const table = tableOf(view);
+  const finished = view.status === "finished";
+  const fortune = (table?.fortune ?? null) as FortuneId | null;
+  const evaluating = inEvaluation(view) && table !== null;
+  const names = otherActions(snap.actions).map((a) => a.name);
+  const myScoring = table?.scoring?.[meId] ?? null;
   const bag = view.you?.bag ?? null;
   // Others still busy: unfinished in this step, or answering a prompt (e.g. a fortune card's).
+  const turn = view.step?.turn ?? null;
   const waitingOn = view.players.filter(
-    (p) => p.id !== meId && (p.hasOpenPrompt || stillActive(view).some((q) => q.id === p.id)),
+    (p) =>
+      p.id !== meId &&
+      (p.hasOpenPrompt || (turn ? p.id === turn : stillActive(view).some((q) => q.id === p.id))),
   );
   const iAmActive = stillActive(view).some((p) => p.id === meId);
   const brewing = mode === "free" || mode === "lockstep";
@@ -189,16 +210,18 @@ export function GameScreen({ session }: { session: Session }): ReactNode {
     />
   ) : null;
   if (view.status === "finished") {
+    const rubyVP: Record<string, number> = {};
+    for (const e of log.entries)
+      if (e.step === STEP.gameEnd.id && e.event.type === "vpGained")
+        rubyVP[e.event.player] = (rubyVP[e.event.player] ?? 0) + e.event.amount;
     actionArea = (
-      <section className="parchment p-4">
-        <h2 className="m-0 mb-1 font-display text-2xl font-normal text-wood-900">
-          {t("game.over")}
-        </h2>
-        <p className="m-0 mb-3 font-body text-base">{t("game.overNote")}</p>
-        <a href={href("home")} className="font-ui font-extrabold text-gold-800">
-          {t("app.toHome")}
-        </a>
-      </section>
+      <EndScreen
+        view={view}
+        table={table}
+        rubyVP={rubyVP}
+        isHost={isHost}
+        onPlayAgain={() => session.client.lobbyChange({ kind: "playAgain" })}
+      />
     );
   } else if (prompt) {
     actionArea = (
@@ -246,6 +269,36 @@ export function GameScreen({ session }: { session: Session }): ReactNode {
         onDraw={(n) => step(ACTION.extraDraw, n)}
       />
     );
+  } else if (names.includes(ACTION.chooseVP) && myScoring) {
+    actionArea = (
+      <ChoicePanel
+        coins={myScoring.space.coins}
+        vp={myScoring.space.vp}
+        busy={busy}
+        onVP={() => step(ACTION.chooseVP)}
+        onShop={() => step(ACTION.chooseShop)}
+      />
+    );
+  } else if (names.includes(ACTION.buy) && myScoring && table) {
+    actionArea = (
+      <ShopPanel
+        key={`shop-${view.round}`}
+        view={view}
+        table={table}
+        coins={myScoring.space.coins}
+        purchases={purchasesFrom(
+          otherActions(snap.actions).find((a) => a.name === ACTION.buy)?.payloads,
+        )}
+        coinsToVP={names.includes(ACTION.coinsToVP)}
+        busy={busy}
+        onBuy={(chips) => step(ACTION.buy, chips as unknown as Json)}
+        onCoinsToVP={() => step(ACTION.coinsToVP)}
+      />
+    );
+  } else if (names.includes(ACTION.doneRubies) && me) {
+    actionArea = (
+      <RubyPanel rubies={me.rubies} actions={names} busy={busy} onAct={(n) => step(n)} />
+    );
   } else if (mode === "other" && otherActions(snap.actions).length > 0) {
     actionArea = (
       <OtherStepPanel
@@ -275,7 +328,9 @@ export function GameScreen({ session }: { session: Session }): ReactNode {
               role="status"
               className="m-0 rounded-xl bg-wood-900/80 px-3 py-2 text-center font-ui text-base text-parch-100"
             >
-              {t("game.waitingFor", { names: waitingOn.map((p) => p.name).join(", ") })}
+              {turn && view.step?.id === STEP.scoreAndShop.id
+                ? t("shop.turn", { name: waitingOn[0]?.name ?? "" })
+                : t("game.waitingFor", { names: waitingOn.map((p) => p.name).join(", ") })}
             </p>
           )
         ) : (
@@ -325,15 +380,18 @@ export function GameScreen({ session }: { session: Session }): ReactNode {
             chosen={chosen?.key === tickKey ? chosen.choice : null}
           />
         ) : null}
-        <OpponentStrip
-          view={view}
-          players={opponents}
-          events={snap.events}
-          version={snap.version}
-          size={waitingIdle ? 120 : 84}
-          onOpen={(p) => setEnlarged(p.id)}
-        />
-        {me ? (
+        {finished ? null : (
+          <OpponentStrip
+            view={view}
+            players={opponents}
+            events={snap.events}
+            version={snap.version}
+            size={waitingIdle ? 120 : 84}
+            scoringOf={(id) => scoringOf(table, id)}
+            onOpen={(p) => setEnlarged(p.id)}
+          />
+        )}
+        {me && !finished ? (
           <main className="relative flex min-h-0 flex-1 flex-col items-center justify-center gap-2">
             <div
               className={`relative flex min-h-0 w-full flex-1 items-center justify-center ${shaking ? "pot-shake" : ""}`}
@@ -350,17 +408,21 @@ export function GameScreen({ session }: { session: Session }): ReactNode {
                   ratStone={me.ratStone}
                   fresh={freshPlacements(snap.events, me.id)}
                   freshKey={snap.version}
+                  scoring={scoringOf(table, me.id)}
+                  ratKey={view.round}
                 />
               </div>
               {shaking && explodedNow(snap.events, me.id) ? (
                 <div aria-hidden className="smoke-puff absolute inset-[15%] rounded-full" />
               ) : null}
             </div>
-            <div className="w-full max-w-md rounded-lg bg-wood-900/40 px-2 py-1">
-              <WhiteGauge total={me.whiteTotal} limit={me.threshold} />
-            </div>
+            {evaluating ? null : (
+              <div className="w-full max-w-md rounded-lg bg-wood-900/40 px-2 py-1">
+                <WhiteGauge total={me.whiteTotal} limit={me.threshold} />
+              </div>
+            )}
           </main>
-        ) : (
+        ) : finished ? null : (
           <div className="flex-1" />
         )}
         {error ? (
@@ -371,8 +433,23 @@ export function GameScreen({ session }: { session: Session }): ReactNode {
             </button>
           </Notice>
         ) : null}
-        <div className="flex flex-col gap-2" data-testid="action-area">
+        <div
+          className={`flex flex-col gap-2 overflow-y-auto ${finished ? "min-h-0 flex-1" : "max-h-[62dvh]"}`}
+          data-testid="action-area"
+        >
+          {evaluating && table && view.status !== "finished" ? (
+            <EvaluationPanel
+              view={view}
+              table={table}
+              log={log}
+              version={snap.version}
+              compact={!!prompt || names.length > 0}
+            />
+          ) : null}
           {actionArea}
+          {view.status === "finished" && table ? (
+            <EvaluationPanel view={view} table={table} log={log} version={snap.version} compact />
+          ) : null}
         </div>
       </div>
       <aside className="hidden w-80 shrink-0 overflow-y-auto py-2 md:block">
@@ -404,8 +481,16 @@ export function GameScreen({ session }: { session: Session }): ReactNode {
           </div>
         </div>
       ) : null}
+      {banner === view.round && view.status === "playing" ? (
+        <RoundBanner view={view} table={table} onClose={closeBanner} />
+      ) : null}
       {enlargedPlayer ? (
-        <OpponentDialog view={view} player={enlargedPlayer} onClose={() => setEnlarged(null)} />
+        <OpponentDialog
+          view={view}
+          player={enlargedPlayer}
+          scoring={scoringOf(table, enlargedPlayer.id)}
+          onClose={() => setEnlarged(null)}
+        />
       ) : null}
     </div>
   );
