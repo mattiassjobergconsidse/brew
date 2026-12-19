@@ -19,6 +19,7 @@ import { BOOK_EFFECTS } from "./effects/books";
 import { coreEffect } from "./effects/core";
 import { FORTUNE_ROUND_EFFECTS } from "./effects/fortunes";
 import { fortuneStep, shuffleFortuneDeck } from "./fortune";
+import { GAME_DATA } from "./ids";
 import { brewLockstepStep, brewStep } from "./steps/brew";
 import {
   bonusDieStep,
@@ -86,6 +87,10 @@ export const basePack: ContentPack = {
   supply: BASE_SUPPLY,
   colorAvailableFrom: COLOR_AVAILABLE_FROM,
   board: { trackLastIndex: LAST_BUBBLE_INDEX, tubes: TUBES },
+  /** Public table data: the fortune card in play this round (or null). */
+  view: (state) => ({
+    fortune: (state.data[GAME_DATA.fortuneCurrent] as string | null | undefined) ?? null,
+  }),
   effects: [coreEffect, ...BOOK_EFFECTS, ...FORTUNE_ROUND_EFFECTS],
   steps: [
     lampStep,

@@ -129,6 +129,11 @@ export interface ContentPack {
   readonly stepPatches?: readonly StepPatch[];
   /** Runs after the core setup, before round 1 (fill bags, choose effects, …). */
   setup?(ctx: SetupContext): void;
+  /**
+   * Public pack data for views (e.g. the fortune card on the table). It must
+   * return only what `viewer` may see; it lands in `PlayerView.packs[pack id]`.
+   */
+  view?(state: Readonly<GameState>, viewer: PlayerId | "spectator"): Json;
 }
 
 export interface ContentRegistry {
@@ -143,6 +148,10 @@ export interface ContentRegistry {
   readonly minPlayers: number;
   readonly maxPlayers: number;
   readonly setupHooks: readonly ((ctx: SetupContext) => void)[];
+  /** Pack view hooks, by pack ID (see `ContentPack.view`). */
+  readonly views: Readonly<
+    Record<PackId, (state: Readonly<GameState>, viewer: PlayerId | "spectator") => Json>
+  >;
 }
 
 /** A content pack is broken (a programming error, not a player error). */
@@ -234,5 +243,6 @@ export function buildRegistry(packs: readonly ContentPack[]): ContentRegistry {
     minPlayers,
     maxPlayers,
     setupHooks: packs.flatMap((p) => (p.setup ? [p.setup.bind(p)] : [])),
+    views: Object.fromEntries(packs.flatMap((p) => (p.view ? [[p.id, p.view.bind(p)]] : []))),
   };
 }

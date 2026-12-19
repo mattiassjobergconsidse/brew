@@ -30,7 +30,9 @@ export type IconName =
   | "bag"
   | "die"
   | "seal0"
-  | "seal50";
+  | "seal50"
+  | "lamp"
+  | "stir";
 
 export const ICON_NAMES: readonly IconName[] = [
   "ruby",
@@ -44,6 +46,8 @@ export const ICON_NAMES: readonly IconName[] = [
   "die",
   "seal0",
   "seal50",
+  "lamp",
+  "stir",
 ];
 
 export interface IconProps {

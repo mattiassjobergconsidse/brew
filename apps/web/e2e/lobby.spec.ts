@@ -45,8 +45,9 @@ test("host creates a room, a second tab joins, gets ready, and the host starts",
   await b.getByRole("button", { name: "Jag är redo" }).click();
   await expect(a.getByRole("button", { name: "Starta spelet" })).toBeEnabled();
   await a.getByRole("button", { name: "Starta spelet" }).click();
-  await expect(a.getByRole("heading", { name: "Spelet har börjat!" })).toBeVisible();
-  await expect(b.getByRole("heading", { name: "Spelet har börjat!" })).toBeVisible();
+  // Both tabs move on to the game table.
+  await expect(a.getByRole("heading", { name: "Runda 1 av 9" })).toBeVisible();
+  await expect(b.getByRole("heading", { name: "Runda 1 av 9" })).toBeVisible();
 });
 
 test("the host can reorder seats and the player sees the new order", async ({ context }) => {

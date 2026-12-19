@@ -22,8 +22,19 @@ const FILL: Record<GaugeState, string> = {
   exploded: "bg-ruby",
 };
 
+/** Above this the limit is a "can't explode" marker (F08's first five chips), not a real gauge. */
+export const SAFE_LIMIT = 30;
+
 export function WhiteGauge({ total, limit }: { total: number; limit: number }): ReactNode {
   const { t } = useT();
+  if (limit > SAFE_LIMIT)
+    return (
+      <div data-state="safe" className="flex items-center gap-2">
+        <p className="m-0 flex-1 rounded-lg bg-wood-900/80 px-3 py-1 font-ui text-base text-parch-100">
+          {t("gauge.safe", { total })}
+        </p>
+      </div>
+    );
   const state = gaugeState(total, limit);
   const cells = Math.max(limit, total);
   return (

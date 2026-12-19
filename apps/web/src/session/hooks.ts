@@ -66,3 +66,12 @@ export function useLeaveWarning(active: boolean): void {
     return () => window.removeEventListener("beforeunload", warn);
   }, [active]);
 }
+
+/** Has the game started (and the first view arrived)? Then the page shows the game table. */
+export function useInGame(client: ClientRuntime | null): boolean {
+  return useSyncExternalStore(
+    (l) => client?.subscribe(l) ?? (() => {}),
+    () => !!client?.snapshot.lobby?.started && !!client.snapshot.view,
+    () => false,
+  );
+}

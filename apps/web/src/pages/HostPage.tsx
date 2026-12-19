@@ -6,10 +6,12 @@ import type { RoomRef } from "@brew/protocol";
 import { type ReactNode, useEffect, useState } from "react";
 import { PlayerForm } from "../components/PlayerForm";
 import { Button, Notice, Panel } from "../components/ui";
+import { GameScreen } from "../game/screen/GameScreen";
 import { useT } from "../i18n";
 import { LobbyScreen } from "../lobby/LobbyScreen";
 import { href } from "../router";
 import { netModeFrom } from "../session/config";
+import { useInGame } from "../session/hooks";
 import { loadProfile, type Profile, saveProfile } from "../session/identity";
 import { startHosting, useSession } from "../session/session";
 import { Shell } from "./Shell";
@@ -28,6 +30,7 @@ export function HostPage({ params }: { params: URLSearchParams }): ReactNode {
   const [failed, setFailed] = useState(false);
 
   const mine = session?.kind === "host" && session.room.roomId === roomId ? session : null;
+  const inGame = useInGame(mine?.client ?? null);
 
   // Reloaded host tab: resume the saved room.
   useEffect(() => {
@@ -46,6 +49,8 @@ export function HostPage({ params }: { params: URLSearchParams }): ReactNode {
       .catch(() => setFailed(true))
       .finally(() => setBusy(false));
   };
+
+  if (mine && inGame) return <GameScreen session={mine} />;
 
   let content: ReactNode;
   if (mine) content = <LobbyScreen session={mine} />;

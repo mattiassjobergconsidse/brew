@@ -176,6 +176,35 @@ export function basicIcon(name: IconName, p: IconProps = {}): ReactNode {
       return seal(0);
     case "seal50":
       return seal(50);
+    case "lamp":
+      // The round marker's brass lamp (status bar).
+      return (
+        <g>
+          <path d="M-3 -18h6v4h-6z" fill="var(--wood-900)" />
+          <path
+            d="M-9 -14h18l-3 6h-12z"
+            fill="var(--gold-600)"
+            stroke="var(--wood-900)"
+            strokeWidth={1.5}
+          />
+          <path d="M-8 -8h16v16a8 8 0 0 1-16 0z" fill="var(--gold-300)" opacity={0.9} />
+          <path d="M0 -4c3 4 3 7 0 9c-3-2-3-5 0-9z" fill="var(--chip-orange)" />
+          <path
+            d="M-10 8h20v4h-20z"
+            fill="var(--gold-600)"
+            stroke="var(--wood-900)"
+            strokeWidth={1.5}
+          />
+        </g>
+      );
+    case "stir":
+      // A pot of broth with a wooden spoon ("stir the pot" banner).
+      return (
+        <g>
+          <circle r={15} fill="var(--broth-500)" stroke="var(--parch-100)" strokeWidth={3} />
+          <path d="M-2 -19 6 8" stroke="var(--wood-500)" strokeWidth={5} strokeLinecap="round" />
+        </g>
+      );
   }
 }
 

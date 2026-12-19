@@ -4,8 +4,10 @@ import {
   type GameEvent,
   type GameState,
   type HouseRules,
+  viewFor,
 } from "@brew/engine";
 import { describe, expect, it } from "vitest";
+import { BASE_PACK_ID } from "../packId";
 import {
   act,
   actionNames,
@@ -488,5 +490,23 @@ describe("cards and actions", () => {
     expect(reject(state, stepAction("ann", "draw"))).toBe("PROMPT_PENDING");
     const after = answer(answer(state, "ann", 2).state, "bo", 2).state;
     expect(after.step?.id).toBe("brew");
+  });
+});
+
+describe("public view data (Phase 10)", () => {
+  it("shows the fortune card on the table and each player's explosion threshold", () => {
+    const reg = buildRegistry([basePack]);
+    const { state } = withCard("F10-pot-fills");
+    const view = viewFor(state, "ann", reg);
+    expect(view.packs[BASE_PACK_ID]).toEqual({ fortune: "F10-pot-fills" });
+    expect(view.players.map((p) => p.threshold)).toEqual([7, 7]);
+    // The deck itself stays hidden.
+    expect(JSON.stringify(view)).not.toContain("deck");
+  });
+
+  it("the threshold follows round effects (F13: 9)", () => {
+    const { state } = withCard("F13-life-of-luxury");
+    const view = viewFor(state, "bo", buildRegistry([basePack]));
+    expect(view.players.map((p) => p.threshold)).toEqual([9, 9]);
   });
 });

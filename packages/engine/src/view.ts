@@ -6,6 +6,7 @@
  * step-internal data, lockstep commits (only *who* committed is shown).
  * Hidden from others: a player's prompts, look-ahead chips and bag contents.
  */
+import { explosionThreshold } from "./brewMath";
 import type { ChipColor, ChipValue } from "./domain";
 import type { HouseRules } from "./houseRules";
 import type { ContentRegistry } from "./registry";
@@ -34,6 +35,8 @@ export interface PublicPlayerView {
   readonly exploded: boolean;
   readonly stopped: boolean;
   readonly whiteTotal: number;
+  /** The explosion threshold in effect for this player (Phase 10: the white gauge). */
+  readonly threshold: number;
   readonly hasOpenPrompt: boolean;
 }
 
@@ -75,6 +78,8 @@ export interface PlayerView {
   readonly players: readonly PublicPlayerView[];
   /** The viewer's own private data; null for spectators. */
   readonly you: PrivatePlayerView | null;
+  /** Public data from each pack's `view` hook, by pack ID (e.g. the fortune card on the table). */
+  readonly packs: Readonly<Record<string, Json>>;
 }
 
 export function viewFor(
@@ -109,6 +114,7 @@ export function viewFor(
       exploded: p.exploded,
       stopped: p.stopped,
       whiteTotal: cauldron.reduce((n, c) => (c.color === "white" ? n + c.value : n), 0),
+      threshold: explosionThreshold(state, id),
       hasOpenPrompt: p.prompts.length > 0,
     };
   });
@@ -161,6 +167,9 @@ export function viewFor(
     supply: state.supply,
     players,
     you,
+    packs: Object.fromEntries(
+      Object.entries(registry.views).map(([pack, view]) => [pack, view(state, viewer)]),
+    ),
   };
 }
 

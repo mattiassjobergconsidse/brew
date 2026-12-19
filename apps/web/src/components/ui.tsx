@@ -5,7 +5,7 @@
  */
 
 import type { PlayerColor } from "@brew/engine";
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 type Variant = "primary" | "secondary" | "quiet" | "danger";
 
@@ -20,7 +20,7 @@ export function Button({
   variant = "primary",
   className = "",
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant }): ReactNode {
+}: ComponentProps<"button"> & { variant?: Variant }): ReactNode {
   return (
     <button
       type="button"

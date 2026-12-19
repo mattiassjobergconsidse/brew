@@ -6,10 +6,12 @@ import { parseJoinFragment } from "@brew/protocol";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { PlayerForm } from "../components/PlayerForm";
 import { Notice, Panel } from "../components/ui";
+import { GameScreen } from "../game/screen/GameScreen";
 import { useT } from "../i18n";
 import { LobbyScreen } from "../lobby/LobbyScreen";
 import { href } from "../router";
 import { netModeFrom } from "../session/config";
+import { useInGame } from "../session/hooks";
 import { loadProfile, type Profile, saveProfile } from "../session/identity";
 import { joinRoom, useSession } from "../session/session";
 import { Shell } from "./Shell";
@@ -31,6 +33,7 @@ export function JoinPage({ params }: { params: URLSearchParams }): ReactNode {
   const room = parseJoinFragment(`/join?r=${params.get("r") ?? ""}&k=${params.get("k") ?? ""}`);
   const [busy, setBusy] = useState(false);
   const mine = session && room && session.room.roomId === room.roomId ? session : null;
+  const inGame = useInGame(mine?.client ?? null);
 
   const join = (profile: Profile) => {
     if (!room) return;
@@ -52,6 +55,8 @@ export function JoinPage({ params }: { params: URLSearchParams }): ReactNode {
     const profile = loadProfile();
     if (joinedRoom() === room.roomId && profile.name) join(profile);
   });
+
+  if (mine && inGame) return <GameScreen session={mine} />;
 
   let content: ReactNode;
   if (!room)

@@ -73,3 +73,8 @@ export function useT(): { lang: Language; t: Translate } {
   const lang = useSyncExternalStore(subscribe, getLanguage, getLanguage);
   return { lang, t: (key, vars) => translate(lang, key, vars) };
 }
+
+/** Is `key` a dictionary key? (For keys built at runtime, e.g. from a prompt topic.) */
+export function hasKey(key: string): key is StringKey {
+  return Object.hasOwn(sv, key);
+}

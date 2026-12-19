@@ -27,6 +27,8 @@ export function Cauldron({
   scoring = null,
   variant = "full",
   size,
+  fresh = [],
+  freshKey = 0,
 }: {
   rim: PlayerColor;
   /** Owner's name (for the label). */
@@ -39,6 +41,10 @@ export function Cauldron({
   scoring?: number | "ladle" | null;
   variant?: "full" | "mini";
   size?: number;
+  /** Bubble indexes whose chips just landed: they play the arrival animation. */
+  fresh?: readonly number[];
+  /** Changes with every update, so a chip landing on a reused bubble animates again. */
+  freshKey?: number | string;
 }): ReactNode {
   const art = useArt();
   const { t } = useT();
@@ -88,11 +94,20 @@ export function Cauldron({
       <g transform={`translate(${at(droplet).x},${at(droplet).y}) scale(.75)`}>
         {art.icon("droplet", { player: rim })}
       </g>
-      {chips.map((c) => (
-        <g key={c.index} transform={`translate(${at(c.index).x},${at(c.index).y}) scale(.5)`}>
-          {art.chip({ color: c.color, value: c.value })}
-        </g>
-      ))}
+      {chips.map((c) => {
+        const isFresh = fresh.includes(c.index);
+        return (
+          <g
+            key={isFresh ? `${c.index}@${freshKey}` : c.index}
+            transform={`translate(${at(c.index).x},${at(c.index).y})`}
+          >
+            {isFresh ? <circle r={20} className="splash-ring" fill="none" /> : null}
+            <g className={isFresh ? "chip-arrive" : undefined} data-fresh={isFresh || undefined}>
+              <g transform="scale(.5)">{art.chip({ color: c.color, value: c.value })}</g>
+            </g>
+          </g>
+        );
+      })}
     </svg>
   );
 }

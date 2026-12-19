@@ -110,3 +110,137 @@
       0 4px 10px rgb(0 0 0 / 0.5);
   }
 }
+
+/* ── Game motion (STYLE_GUIDE §7). Reduced motion: fades only, no shake or arcs. ── */
+@layer components {
+  /* The chip arcs from the bag (below) into its bubble. */
+  .chip-arrive {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: chip-arc 350ms ease-out both;
+  }
+  .splash-ring {
+    stroke: var(--broth-100);
+    stroke-width: 3;
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: splash 450ms ease-out 300ms both;
+  }
+  .bag-wobble {
+    animation: wobble 150ms ease-in-out;
+  }
+  .pot-shake {
+    animation: shake 250ms linear;
+  }
+  .pot-dim {
+    filter: grayscale(0.45) brightness(0.8);
+    transition: filter 400ms;
+  }
+  .smoke-puff {
+    pointer-events: none;
+    background: radial-gradient(
+      circle,
+      rgb(150 160 140 / 0.85),
+      rgb(110 120 100 / 0.5) 45%,
+      transparent 70%
+    );
+    animation: puff 900ms ease-out both;
+  }
+  .sheet-in {
+    animation: sheet 220ms ease-out both;
+  }
+  .stir-pulse {
+    animation: stir 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes chip-arc {
+  0% {
+    transform: translate(-60px, 260px) scale(0.6);
+    opacity: 0;
+  }
+  45% {
+    transform: translate(-30px, -40px) scale(1.25);
+    opacity: 1;
+  }
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes splash {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+@keyframes wobble {
+  25% {
+    transform: rotate(-6deg);
+  }
+  75% {
+    transform: rotate(6deg);
+  }
+}
+@keyframes shake {
+  20% {
+    transform: translate(-6px, 2px);
+  }
+  40% {
+    transform: translate(5px, -3px);
+  }
+  60% {
+    transform: translate(-4px, 3px);
+  }
+  80% {
+    transform: translate(3px, -1px);
+  }
+}
+@keyframes puff {
+  0% {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.4);
+    opacity: 0;
+  }
+}
+@keyframes sheet {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+@keyframes stir {
+  50% {
+    transform: rotate(-3deg) scale(1.03);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chip-arrive,
+  .smoke-puff,
+  .sheet-in {
+    animation: fade-in 250ms ease-out both;
+  }
+  .splash-ring,
+  .bag-wobble,
+  .pot-shake,
+  .stir-pulse {
+    animation: none;
+  }
+}

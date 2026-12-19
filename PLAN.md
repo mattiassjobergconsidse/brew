@@ -520,15 +520,15 @@ The owner's copy is the **Swedish edition "Kvacksalvare"**. These facts were ver
 ---
 
 ### Phase 10 — Game UI: brewing
-**Status:** ⬜ · **Depends on:** 5, 8, 9
+**Status:** ✅ Done 2026-12-19 (checked in emulated 360×640, 820×1180 and 1180×820; owner to try on real phones) · **Depends on:** 5, 8, 9
 
-- [ ] Game screen layout per STYLE_GUIDE §9: own cauldron, opponent strip, status bar (round, lamp, VP, rubies, flask)
-- [ ] Draw / Stop / Flask controls driven by `legalActions`
-- [ ] Lockstep UI: "stir!" banner, commit Draw/Stop, see who has committed, then a simultaneous reveal
-- [ ] Prompt UIs for every prompt kind (blue look-ahead pick, yellow-1 return, red-2 place/keep with a set-aside tray, F08 restart, F11, choose supply chip, choose cauldron chip, choose number)
-- [ ] White gauge with the current threshold; bag panel (if `showBagContents`)
-- [ ] Event-driven animations (draw → fly → place; explosion)
-- [ ] Waiting state: "X players still brewing" with live mini-cauldrons
+- [x] Game screen layout per STYLE_GUIDE §9: own cauldron, opponent strip, status bar (round, lamp, VP, rubies, flask)
+- [x] Draw / Stop / Flask controls driven by `legalActions`
+- [x] Lockstep UI: "stir!" banner, commit Draw/Stop, see who has committed, then a simultaneous reveal
+- [x] Prompt UIs for every prompt kind (blue look-ahead pick, yellow-1 return, red-2 place/keep with a set-aside tray, F08 restart, F11, choose supply chip, choose cauldron chip, choose number)
+- [x] White gauge with the current threshold; bag panel (if `showBagContents`)
+- [x] Event-driven animations (draw → fly → place; explosion)
+- [x] Waiting state: "X players still brewing" with live mini-cauldrons
 
 **Acceptance:** a full brewing phase (free and lockstep) is playable on phones from 360×640 up to tablet size with no layout breakage.
 
@@ -546,6 +546,20 @@ The owner's copy is the **Swedish edition "Kvacksalvare"**. These facts were ver
 - [ ] Round 9 conversion screen; end screen with breakdown + tie-break explanation; *Play again* (same lobby)
 
 **Acceptance:** a complete 9-round base game is playable by 2–4 real players over the network.
+
+---
+
+### Phase 11b — TV mode (table / spectator view)
+**Status:** ⬜ · **Depends on:** 11 · *Moved here from Phase 18 at the owner's request (2026-12-19); numbered 11b so later phase numbers stay the same.*
+
+A big screen (TV, laptop, tablet) at `#/table` follows the game without playing.
+
+- [ ] Joins with its own "TV" QR code / link from the lobby; takes no seat, doesn't count toward the 2–4 players, can join or rejoin at any time
+- [ ] Receives only spectator views and events (`viewFor(state, "spectator")`, `eventsFor(…, "spectator")`): no bag contents, look-ahead chips, prompts or lockstep commits of any player. The host must never send it a player view; a protocol test proves it
+- [ ] Landscape layout: all cauldrons large side by side, white gauges, score track, current fortune card, round/lamp, whose turn / who is still brewing; lockstep reveals and explosions animated for the room
+- [ ] Read-only: no controls; optional sound; wake lock keeps the screen on
+
+**Acceptance:** during a real game a TV shows every player's cauldron and the scores live, and a protocol test proves it never receives anything a spectator may not see.
 
 ---
 
@@ -641,7 +655,6 @@ The owner's copy is the **Swedish edition "Kvacksalvare"**. These facts were ver
 **Status:** ⬜ · **Depends on:** 13
 
 - [ ] Host migration: if the host disappears for > N s, the client with the lowest seat promotes itself using the latest snapshot. Requires sending the RNG state to a designated backup client (accept the cheating trade-off among friends)
-- [ ] Table / TV spectator view (`#/table`) showing all cauldrons large
 - [ ] Bots fill empty seats in online games
 - [ ] Hosted relay `Transport` (Cloudflare Durable Objects / PartyKit) as an alternative to P2P
 - [ ] Game history and stats in IndexedDB

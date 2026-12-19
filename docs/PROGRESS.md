@@ -426,3 +426,32 @@ Each session adds one entry: date, phase, what was done, deviations from the pla
 **Notes**
 - **Main bundle:** about 495 kB (153 kB gzip), with the art pack and i18n included. Phase 13 can split further if needed.
 - **Sounds:** not yet hooked to game events. That, a volume setting and `prefers-reduced-motion` handling for animation are Phase 12.
+
+## 2026-12-19 — Phase 10 (game UI: brewing)
+
+**Done**
+- **Game table** (`apps/web/src/game/screen/`), shown on the host and join pages as soon as the game starts:
+  - status bar: lamp with the round's effect, round, start player, VP, rubies, flask, menu;
+  - live opponent strip of mini cauldrons with a state badge (brewing / done / exploded / has chosen); tap for a full-size view;
+  - your cauldron sized to the screen, with the white gauge at your own threshold;
+  - tablets and landscape get a side panel (fortune card, score track, bag); phones have them in the menu with language, sound and diagnostics.
+- **Controls from the legal actions:** Draw (bag count), Stop kept apart, Flask, F11 "back in the bag", set-aside tray.
+- **Stir the pot:** banner, the same buttons commit, "n of m have chosen", others marked "has chosen", one simultaneous reveal.
+- **Prompts:** one sheet per kind (chip from a set, yes/no, one of, number, supply chip, cauldron chip) with wording per topic: blue-1, yellow-1, F22, F08 continue/restart, droplet target, green/purple books, all fortune questions.
+- **Other steps:** red set-aside decisions (place / back in the bag / keep the rest), F22 draw count, and a generic panel for evaluation, shop and rubies so a whole game can already be clicked through until Phase 11.
+- **Waiting:** "Bo is still brewing" / "2 players still brewing", larger mini cauldrons while you wait; also waits for players answering a prompt.
+- **Motion and sound:** chip arc + splash on every placement (all chips together on a lockstep reveal), bag wobble, explosion shake + smoke + dim + vibration, sounds per event, reduced-motion fades.
+- **Engine:** `PublicPlayerView.threshold`; `ContentPack.view` hook → `PlayerView.packs` (base: the fortune card on the table; the deck stays hidden).
+- **Art:** new icons `lamp` and `stir` in the basic pack (in the gallery).
+
+**Checks**
+- Tests: **706** (21 new): model, prompt wording for every content topic, renders of the table in free, waiting, lockstep and prompt states, content view data.
+- E2E: **16** (new `game.spec.ts`: free brewing with a live opponent view, and stir the pot with hidden commits then a simultaneous reveal; the lobby test now ends on the game table). Ran repeatedly without flakes.
+- Screenshots at 360×640, 820×1180 and 1180×820: no layout breakage.
+
+**Owner request**
+- TV mode moved from Phase 18 to a new **Phase 11b** (after Phase 11), specified in PLAN.md.
+
+**Notes for the next agent (Phase 11)**
+- Replace `OtherStepPanel` with real evaluation/shop/ruby screens; `stepMode` returns `"other"` for those steps.
+- Rubies/VP "fly to counter" animations and the bubbling loop are left for Phases 11–12.
