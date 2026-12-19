@@ -5,43 +5,21 @@
  */
 import { type BaseTableView, BONUS_DIE_FACES } from "@brew/content";
 import type { PlayerView } from "@brew/engine";
-import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { type Translate, useT } from "../../i18n";
+import { setSetting, useSetting } from "../../settings/settings";
 import { chipLabel } from "../Chip";
 import { DieFace, rewardLabel } from "../Icon";
 import { EVAL_SECTIONS, evaluationStory, type LogEntry, type RoundLog } from "./table";
 
-// ── "Skip animations", remembered on the device ──
-
-const SKIP_KEY = "brygd.skipAnimations";
-const listeners = new Set<() => void>();
-let skip = (() => {
-  try {
-    return globalThis.localStorage?.getItem(SKIP_KEY) === "1";
-  } catch {
-    return false;
-  }
-})();
+// ── "Skip animations" is a device setting ──
 
 export function setSkipAnimations(on: boolean): void {
-  skip = on;
-  try {
-    globalThis.localStorage?.setItem(SKIP_KEY, on ? "1" : "0");
-  } catch {
-    // Private mode: this visit only.
-  }
-  for (const l of listeners) l();
+  setSetting("skipAnimations", on);
 }
 
 export function useSkipAnimations(): boolean {
-  return useSyncExternalStore(
-    (l) => {
-      listeners.add(l);
-      return () => listeners.delete(l);
-    },
-    () => skip,
-    () => skip,
-  );
+  return useSetting("skipAnimations");
 }
 
 /** One story line for a logged event, or null if it doesn't tell anything. */

@@ -2,10 +2,15 @@ import { lazy, type ReactNode, Suspense } from "react";
 import { ArtDefs } from "./art/context";
 import { useT } from "./i18n";
 import { HomePage } from "./pages/HomePage";
-import { HostPage } from "./pages/HostPage";
-import { JoinPage } from "./pages/JoinPage";
 import { PlaceholderPage } from "./pages/PlaceholderPage";
 import { useLocation } from "./router";
+
+/** Hosting and joining bring the engine and the network code: loaded when opened. */
+const HostPage = lazy(() => import("./pages/HostPage").then((m) => ({ default: m.HostPage })));
+const JoinPage = lazy(() => import("./pages/JoinPage").then((m) => ({ default: m.JoinPage })));
+
+/** The rules in brief: only loaded when opened. */
+const RulesPage = lazy(() => import("./pages/RulesPage").then((m) => ({ default: m.RulesPage })));
 
 /** TV mode: only big screens need it, so it loads when opened. */
 const TablePage = lazy(() => import("./pages/TablePage").then((m) => ({ default: m.TablePage })));
@@ -31,9 +36,23 @@ function Page(): ReactNode {
     case "home":
       return <HomePage params={params} />;
     case "host":
-      return <HostPage params={params} />;
+      return (
+        <Suspense fallback={null}>
+          <HostPage params={params} />
+        </Suspense>
+      );
     case "join":
-      return <JoinPage params={params} />;
+      return (
+        <Suspense fallback={null}>
+          <JoinPage params={params} />
+        </Suspense>
+      );
+    case "rules":
+      return (
+        <Suspense fallback={null}>
+          <RulesPage />
+        </Suspense>
+      );
     case "table":
       return (
         <Suspense fallback={null}>

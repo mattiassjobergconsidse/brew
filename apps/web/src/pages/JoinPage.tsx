@@ -6,7 +6,7 @@ import { type LobbyView, parseJoinFragment } from "@brew/protocol";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { PlayerForm } from "../components/PlayerForm";
 import { Notice, Panel } from "../components/ui";
-import { GameScreen } from "../game/screen/GameScreen";
+import { LazyGameScreen, preloadGameScreen } from "../game/screen/LazyGameScreen";
 import { useT } from "../i18n";
 import { LobbyScreen } from "../lobby/LobbyScreen";
 import { href } from "../router";
@@ -92,7 +92,11 @@ export function JoinPage({ params }: { params: URLSearchParams }): ReactNode {
     if (joinedRoom() === room.roomId && profile.name) join(profile);
   });
 
-  if (mine && inGame) return <GameScreen session={mine} />;
+  // Fetch the game table's code while players gather in the lobby.
+  useEffect(() => {
+    if (mine) preloadGameScreen();
+  }, [mine]);
+  if (mine && inGame) return <LazyGameScreen session={mine} />;
 
   let content: ReactNode;
   if (!room)

@@ -13,7 +13,7 @@ import { WhiteGauge } from "../WhiteGauge";
 import { type BrewState, brewState, freshPlacements } from "./model";
 
 const BADGE: Record<BrewState, string> = {
-  brewing: "bg-broth-700 text-parch-100",
+  brewing: "bg-broth-900 text-parch-100",
   stopped: "bg-parch-300 text-wood-900",
   exploded: "bg-ruby text-parch-100",
   committed: "bg-gold-400 text-wood-900",
@@ -65,11 +65,6 @@ export function OpponentStrip({
             <button
               type="button"
               onClick={() => onOpen(p)}
-              aria-label={
-                state === "idle"
-                  ? t("game.enlarge", { name: p.name })
-                  : `${t("game.enlarge", { name: p.name })}, ${t(`badge.${state}` as StringKey)}`
-              }
               className={`flex flex-col items-center rounded-xl bg-wood-900/60 p-1 text-parch-100 ${state === "exploded" ? "pot-dim" : ""}`}
             >
               <Cauldron
@@ -91,6 +86,7 @@ export function OpponentStrip({
               </span>
               <span className="flex items-center gap-1 font-ui text-xs">
                 <StateBadge state={state} />
+                <span className="sr-only">{t("game.enlarge", { name: p.name })}</span>
                 <span aria-hidden>
                   {p.whiteTotal}/{p.threshold > 30 ? "–" : p.threshold}
                 </span>

@@ -353,6 +353,10 @@ The owner's copy is the **Swedish edition "Kvacksalvare"**. These facts were ver
 
 ## 10. Phases
 
+> **Build order from here (owner, 2026-12-19):** Phase **12 → 14 → 18 → 19 → 13 → 15–17**. Phase 11b (TV mode) was moved up and is done. Notes:
+> - Phase 18 runs before 13 except its Capacitor/TWA item, which needs 13's PWA work and waits for it. At the start of 18 the owner picks which extras to build.
+> - Phases 16–17 need the expansions' rules and components; the owner has no physical copies. Phase 15 (framework hardening) can be done without them; 16–17 stay blocked until that material exists.
+
 ### Phase 0 — Bootstrap, tooling, CI/CD, deploy skeleton
 **Status:** ✅ Done 2026-12-18 (`pnpm check` green on the owner's Windows PC; live at https://mattiassjobergconsidse.github.io/brew/) · **Depends on:** — · Repo and Pages are set up by the owner. Git on the dev machine is PortableGit (`C:\PortableGit\bin`, may need adding to PATH). The game title stays the codename "Brygd".
 
@@ -564,13 +568,13 @@ A big screen (TV, laptop, tablet) at `#/table` follows the game without playing.
 ---
 
 ### Phase 12 — Polish: animation, sound, haptics, accessibility, i18n
-**Status:** ⬜ · **Depends on:** 11
+**Status:** 🟡 Built 2026-12-19, awaiting the owner's sign-off after a real play session · **Depends on:** 11
 
-- [ ] All UI strings in `sv` and `en`; language persisted
-- [ ] Sound and haptics with settings toggles; respect `prefers-reduced-motion`
-- [ ] Accessibility: focus order, ARIA labels for chips ("green 2"), color-blind patterns verified with a simulator
-- [ ] Rules quick-reference screen (from our own RULES_SPEC wording) and per-chip effect tooltips for the selected books
-- [ ] Performance: Lighthouse mobile ≥ 90 performance, no jank during chip animation on a mid-range Android
+- [x] All UI strings in `sv` and `en`; language persisted
+- [x] Sound and haptics with settings toggles; respect `prefers-reduced-motion`
+- [x] Accessibility: focus order, ARIA labels for chips ("green 2"), color-blind patterns verified with a simulator
+- [x] Rules quick-reference screen (from our own RULES_SPEC wording) and per-chip effect tooltips for the selected books
+- [x] Performance: Lighthouse mobile ≥ 90 performance, no jank during chip animation on a mid-range Android
 
 **Acceptance:** the owner signs off after a real play session.
 
@@ -615,7 +619,7 @@ A big screen (TV, laptop, tablet) at `#/table` follows the game without playing.
 ---
 
 ### Phase 16 — Expansion: The Herb Witches
-**Status:** ⬜ · **Depends on:** 15 · **🧑 Needs:** photos of the expansion's rulebook and components in `docs/images/herb-witches/` (the owner's current photos cover the base game only)
+**Status:** ⬜ blocked · **Depends on:** 15 · **🧑 Needs:** photos of the expansion's rulebook and components in `docs/images/herb-witches/` (the owner's current photos cover the base game only; as of 2026-12-19 the owner has no physical copy)
 
 - [ ] Spec addendum in our own words (all components, e.g. 5th-player support, new abilities and cards; the exact list comes from the rulebook)
 - [ ] Content pack `packages/content/herb-witches` with tests per content ID
@@ -627,7 +631,7 @@ A big screen (TV, laptop, tablet) at `#/table` follows the game without playing.
 ---
 
 ### Phase 17 — Expansion: The Alchemists
-**Status:** ⬜ · **Depends on:** 15 (independent of 16) · **🧑 Needs:** photos of the expansion's rulebook and components in `docs/images/alchemists/`
+**Status:** ⬜ blocked · **Depends on:** 15 (independent of 16) · **🧑 Needs:** photos of the expansion's rulebook and components in `docs/images/alchemists/` (as of 2026-12-19 the owner has no physical copy)
 
 - [ ] Spec addendum in our own words (exact components from the rulebook)
 - [ ] Content pack `packages/content/alchemists` with tests per content ID
@@ -652,7 +656,7 @@ A big screen (TV, laptop, tablet) at `#/table` follows the game without playing.
 ---
 
 ### Phase 18 — Optional extras (pick as desired)
-**Status:** ⬜ · **Depends on:** 13
+**Status:** ⬜ · **Depends on:** 11 (the Capacitor/TWA wrapper also needs 13) · *Built before 13 at the owner's request; the owner picks the extras at the start of the phase.*
 
 - [ ] Host migration: if the host disappears for > N s, the client with the lowest seat promotes itself using the latest snapshot. Requires sending the RNG state to a designated backup client (accept the cheating trade-off among friends)
 - [ ] Bots fill empty seats in online games

@@ -17,8 +17,8 @@ export function gaugeState(total: number, limit: number): GaugeState {
 
 const FILL: Record<GaugeState, string> = {
   calm: "bg-broth-500",
-  warning: "bg-gold-400 motion-safe:animate-pulse",
-  danger: "bg-chip-red motion-safe:animate-pulse",
+  warning: "bg-gold-400 pulse-alert",
+  danger: "bg-chip-red pulse-alert",
   exploded: "bg-ruby",
 };
 

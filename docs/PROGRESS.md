@@ -493,3 +493,18 @@ Each session adds one entry: date, phase, what was done, deviations from the pla
 - **Unique names:** the host makes names unique in a room (a second "Bo" joins as "Bo 2", case and spaces ignored) and ignores a rename to a taken name.
 - **Join form knows the lobby:** before joining, the page *peeks* at the lobby (new `peek` message; the host answers with the lobby and keeps no record, so no seat and no TV count). Taken colours are greyed out and can't be picked; a taken name shows an error and blocks "Join". The peek's connection is handed to the session when joining, so the room is never joined twice.
 - **Recipe books in the shop could not be scrolled to:** the action area is a scrolling flex column and its parchment panels (overflow hidden) shrank instead of overflowing. Its children no longer shrink; the full-game e2e now opens the books and checks nothing is clipped.
+
+## 2026-12-19 — Phase 12 (polish: settings, help, accessibility, performance)
+
+**Done**
+- **Settings** (start page, game menu): language, sound, vibration, less motion (also follows the system setting) and "skip animations in scoring". A short buzz when it's your move outside brewing; the explosion buzz respects the switch.
+- **Help**: a **?** button in the game opens *Ingredients in this game* (tap one for its recipe book), *Your house rules* and *Rules in brief*. `#/rules` (linked at the top of every page) has the rules in brief and every recipe book.
+- **i18n**: engine errors translated; the gallery's font samples moved into the dictionaries.
+- **Accessibility**: axe-core (WCAG 2/2.1 A+AA) on start, rules, gallery, host form, lobby, join form, TV lobby and table, round banner, game table, menu, help, shop and end screen — all clean. Fixed on the way: low-contrast badges and switches, translucent notices on dark backgrounds, an opponent button whose label hid its visible text, shop items likewise, scroll regions without keyboard access, sheets without focus handling. Three colour-blind simulations in the gallery plus a test that confusable colours always differ in shape and picture.
+- **Performance**: start page 433 kB JS (was 590 kB, no size warning); Lighthouse mobile 100 on start and rules (gallery 91, a developer page); chip animation frames steady at 16.7 ms with 4× CPU throttling.
+
+**Checks**
+- Tests: **750**; e2e: **25** (new `a11y.spec.ts`).
+
+**Waiting for the owner**
+- Phase 12's acceptance is the owner's sign-off after a real play session (incl. how it feels on a mid-range Android phone).

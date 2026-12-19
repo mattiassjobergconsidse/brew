@@ -248,6 +248,14 @@ Built from a whitelist, so new state is hidden unless added on purpose.
 - **Invites:** `tvLink()` = the join link at `#/table`; `TvInvite` (QR + copy + watcher count) is in the lobby's invite panel and in the game menu, so a TV can join at any time.
 - **Proof:** `integration.test.ts` captures every raw message a TV receives during a whole bot game and checks there's never a player view, prompt, look-ahead, bag or unplaced draw in it.
 
+### 6.5 Polish (Phase 12)
+
+- **Settings** (`src/settings/settings.ts`): sound, vibration, less motion and skipping the scoring animations, per device in localStorage (keys `brygd.*`; old "on"/"off" values still read). `useSetting`/`setSetting`; `vibrate()` respects the switch. Less motion = the switch **or** the system's `prefers-reduced-motion`; it sets `reduce-motion` on `<html>`, and all game motion CSS keys off that class (fades only). `SettingsPanel` is on the start page, in the game menu (and `tv` variant without vibration).
+- **Help** (`src/help/Help.tsx`): the rules in brief (`src/rules/quickRef.ts`, our own words from RULES_SPEC, sv/en with the same sections), this game's ingredients (tap → its recipe book; yellow/purple marked "from round N"), the house rules that differ from standard, and every recipe book on `#/rules`. In the game: the **?** button next to the menu.
+- **Errors** from the engine are shown in the player's language (`error.<code>`).
+- **Accessibility:** axe-core scans in e2e (`e2e/axe.ts`, used by `a11y.spec.ts` and the full-game test for the shop and the end screen); sheets take focus, close on Escape and return focus (`useDialog`); scrolling side panels are keyboard-reachable; notices are opaque so they stay readable on wood; badge/switch colours checked in `contrast.test.ts`. Colour blindness: `theme/colorBlind.ts` (Machado et al. 2009) drives the gallery's three simulated views and a test that every pair of chip colours that look alike under a deficiency still differs in silhouette and pictogram.
+- **Performance:** the start page loads no engine or network code (host, join, game table, rules, TV and gallery are lazy chunks; the lobby preloads the game table). Lighthouse mobile: start page and rules 100. Chip animations measured at 4× CPU throttling: steady 16.7 ms frames.
+
 ## 7. Quality gates
 
 | Gate | Tool | Where |

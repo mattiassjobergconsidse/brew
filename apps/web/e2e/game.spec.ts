@@ -4,6 +4,7 @@
  * the fortune card, so the test answers whatever comes up generically.
  */
 import { type BrowserContext, expect, type Page, test } from "@playwright/test";
+import { scan } from "./axe";
 
 async function startGame(context: BrowserContext, lockstep: boolean): Promise<[Page, Page]> {
   const a = await context.newPage();
@@ -211,6 +212,7 @@ test("a whole game in two tabs: 9 rounds, the end screen, then play again", asyn
           .evaluate((el) => el.scrollHeight - el.clientHeight);
         expect(clipped).toBeLessThanOrEqual(1);
         await page.getByRole("button", { name: "Receptböckerna" }).click();
+        await scan(page, "shop");
         seenShop = true;
       }
       seenEvaluation ||= await page.getByTestId("evaluation").isVisible();
@@ -224,6 +226,7 @@ test("a whole game in two tabs: 9 rounds, the end screen, then play again", asyn
     await expect(p.getByRole("heading", { name: "Spelet är slut" })).toBeVisible();
     await expect(p.getByRole("heading", { name: "Runda 9 av 9" })).toBeVisible();
   }
+  await scan(a, "end screen");
   await expect(b.getByRole("button", { name: "Spela igen" })).toHaveCount(0);
   await a.getByRole("button", { name: "Spela igen" }).click();
   // Back in the lobby with the same players; Bo has to get ready again.

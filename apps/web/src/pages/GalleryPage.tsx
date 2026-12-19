@@ -1,7 +1,7 @@
 /**
  * #/gallery (PLAN.md Phase 9): every visual component in every state, for a
  * light check against the approved style board and for accessibility checks
- * (greyscale and deuteranopia views of the chips).
+ * (greyscale and simulated colour-blind views of the chips).
  */
 import { BONUS_DIE_FACES, BOOKS, FORTUNES, valuesOf } from "@brew/content";
 import { CHIP_COLORS, PLAYER_COLORS } from "@brew/engine";
@@ -20,6 +20,7 @@ import { WhiteGauge } from "../game/WhiteGauge";
 import { type StringKey, useT } from "../i18n";
 import { href } from "../router";
 import { playBubbling, playSound, SOUND_NAMES } from "../sound/sounds";
+import { type Deficiency, feColorMatrix } from "../theme/colorBlind";
 import { Shell } from "./Shell";
 
 const TOKENS = [
@@ -106,6 +107,8 @@ function Sounds(): ReactNode {
   );
 }
 
+const DEFICIENCIES: readonly Deficiency[] = ["protanopia", "deuteranopia", "tritanopia"];
+
 export function GalleryPage(): ReactNode {
   const { t } = useT();
   const art = useArt();
@@ -119,10 +122,8 @@ export function GalleryPage(): ReactNode {
       </p>
 
       <Panel title={t("gallery.fonts")}>
-        <p className="m-0 font-display text-3xl">Kittelns hemlighet</p>
-        <p className="m-0 mb-1 text-lg">
-          Lägg brickan lika många steg som dess värde. Åäö fungerar.
-        </p>
+        <p className="m-0 font-display text-3xl">{t("gallery.sampleTitle")}</p>
+        <p className="m-0 mb-1 text-lg">{t("gallery.sampleBody")}</p>
         <p className="m-0 font-ui text-3xl font-extrabold italic">1 2 3 4 · 35 · 15</p>
       </Panel>
 
@@ -152,19 +153,25 @@ export function GalleryPage(): ReactNode {
       <Panel title={t("gallery.chipsA11y")}>
         <p className="m-0 mb-3 font-body text-base">{t("gallery.chipsA11yNote")}</p>
         <svg width={0} height={0} aria-hidden className="absolute">
-          {/* Deuteranopia simulation (Viénot, Brettel & Mollon 1999 matrix). */}
-          <filter id="gallery-deuteranopia">
-            <feColorMatrix values="0.29 0.71 0 0 0  0.29 0.71 0 0 0  -0.02 0.02 1 0 0  0 0 0 1 0" />
-          </filter>
+          {/* Colour-vision simulations (Machado et al. 2009), see theme/colorBlind.ts. */}
+          {DEFICIENCIES.map((d) => (
+            <filter key={d} id={`gallery-${d}`}>
+              <feColorMatrix values={feColorMatrix(d)} />
+            </filter>
+          ))}
         </svg>
         <h3 className="m-0 mb-1 font-ui text-base font-extrabold">{t("gallery.greyscale")}</h3>
         <div className="mb-3 grayscale">
           <ChipRow size={44} />
         </div>
-        <h3 className="m-0 mb-1 font-ui text-base font-extrabold">{t("gallery.deuteranopia")}</h3>
-        <div style={{ filter: "url(#gallery-deuteranopia)" }}>
-          <ChipRow size={44} />
-        </div>
+        {DEFICIENCIES.map((d) => (
+          <div key={d} className="mb-3">
+            <h3 className="m-0 mb-1 font-ui text-base font-extrabold">{t(`gallery.${d}`)}</h3>
+            <div style={{ filter: `url(#gallery-${d})` }}>
+              <ChipRow size={44} />
+            </div>
+          </div>
+        ))}
       </Panel>
 
       <Panel title={t("gallery.icons")}>

@@ -274,7 +274,7 @@ describe("shop selection", () => {
         onCoinsToVP={() => {}}
       />,
     );
-    expect(html).toContain("Pumpkin 1, 3 coins");
+    expect(html).toMatch(/Pumpkin 1.*3 coins.*left/);
     expect(html).toContain("Buy nothing");
     expect(html).toContain("Total: 0 of");
   });

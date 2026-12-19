@@ -78,7 +78,7 @@ export function ControlBar({
           onClick={onFlask}
           disabled={busy || !controls.flask}
           aria-label={`${t("game.flask")}: ${t("game.flaskHint")}`}
-          className={`${BIG} bg-broth-700 text-parch-100`}
+          className={`${BIG} bg-broth-900 text-parch-100`}
         >
           <svg aria-hidden viewBox="-20 -20 40 40" width={30} height={30}>
             {art.icon(flaskFull ? "flaskFull" : "flaskEmpty")}

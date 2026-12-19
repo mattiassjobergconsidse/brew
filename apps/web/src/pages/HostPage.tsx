@@ -6,7 +6,7 @@ import type { RoomRef } from "@brew/protocol";
 import { type ReactNode, useEffect, useState } from "react";
 import { PlayerForm } from "../components/PlayerForm";
 import { Button, Notice, Panel } from "../components/ui";
-import { GameScreen } from "../game/screen/GameScreen";
+import { LazyGameScreen, preloadGameScreen } from "../game/screen/LazyGameScreen";
 import { useT } from "../i18n";
 import { LobbyScreen } from "../lobby/LobbyScreen";
 import { href } from "../router";
@@ -50,7 +50,11 @@ export function HostPage({ params }: { params: URLSearchParams }): ReactNode {
       .finally(() => setBusy(false));
   };
 
-  if (mine && inGame) return <GameScreen session={mine} />;
+  // Fetch the game table's code while players gather in the lobby.
+  useEffect(() => {
+    if (mine) preloadGameScreen();
+  }, [mine]);
+  if (mine && inGame) return <LazyGameScreen session={mine} />;
 
   let content: ReactNode;
   if (mine) content = <LobbyScreen session={mine} />;

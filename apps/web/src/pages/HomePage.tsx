@@ -1,10 +1,10 @@
 import { parseJoinCode, type RoomRef } from "@brew/protocol";
 import { type FormEvent, type ReactNode, useEffect, useId, useState } from "react";
+import { SettingsPanel } from "../components/SettingsPanel";
 import { Button, inputClass, labelClass, Panel } from "../components/ui";
 import { useT } from "../i18n";
 import { href, navigate } from "../router";
 import { netModeFrom } from "../session/config";
-import { savedRoom } from "../session/session";
 import { Shell } from "./Shell";
 
 /** Start screen: create a game, join with a code, or resume a room this device hosts. */
@@ -18,7 +18,8 @@ export function HomePage({ params }: { params: URLSearchParams }): ReactNode {
 
   useEffect(() => {
     let live = true;
-    void savedRoom().then((r) => live && setResume(r));
+    // Loaded on demand: the start page stays light (no network code until needed).
+    void import("../session/session").then((m) => m.savedRoom()).then((r) => live && setResume(r));
     return () => {
       live = false;
     };
@@ -83,6 +84,14 @@ export function HomePage({ params }: { params: URLSearchParams }): ReactNode {
           ) : null}
         </form>
       </Panel>
+      <details className="parchment p-5 sm:p-6">
+        <summary className="cursor-pointer font-display text-2xl text-wood-900">
+          {t("settings.title")}
+        </summary>
+        <div className="mt-3">
+          <SettingsPanel heading={false} />
+        </div>
+      </details>
       <p className="text-center font-ui text-sm text-parch-200">
         <a href={href("gallery")} className="text-parch-200">
           {t("home.gallery")}

@@ -433,7 +433,8 @@ describe("components", () => {
     const html = renderToStaticMarkup(
       <OpponentStrip view={v} players={opponentsOf(v)} events={[]} version={1} onOpen={() => {}} />,
     );
-    expect(html).toContain("Show Bo&#x27;s cauldron, Done");
+    expect(html).toContain("Show Bo&#x27;s cauldron");
+    expect(html).toContain(">Done<");
   });
 
   it("the lamp text names each round's effect", () => {

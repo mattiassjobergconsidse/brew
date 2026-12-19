@@ -9,13 +9,16 @@ import { ACTION, type FortuneId, STEP } from "@brew/content";
 import type { Json, PlayerColor, PlayerId, PublicPlayerView } from "@brew/engine";
 import type { IntentResult } from "@brew/net";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { LanguageSwitch } from "../../components/LanguageSwitch";
+import { SettingsPanel } from "../../components/SettingsPanel";
 import { Button, Notice } from "../../components/ui";
-import { useT } from "../../i18n";
+import { useDialog } from "../../components/useDialog";
+import { GameHouseRules, GameIngredients, QuickReference } from "../../help/Help";
+import { hasKey, useT } from "../../i18n";
 import { DiagnosticsPanel } from "../../lobby/DiagnosticsPanel";
 import { TvInvite } from "../../lobby/TvInvite";
 import { useClientSnapshot, useLeaveWarning, useWakeLock } from "../../session/hooks";
 import type { Session } from "../../session/session";
+import { vibrate } from "../../settings/settings";
 import { Cauldron } from "../Cauldron";
 import { Chip } from "../Chip";
 import { FortuneCard } from "../FortuneCard";
@@ -23,7 +26,7 @@ import { ScoreTrack } from "../ScoreTrack";
 import { WhiteGauge } from "../WhiteGauge";
 import { ControlBar, SetAsideTray } from "./Controls";
 import { EvaluationPanel } from "./Evaluation";
-import { setSoundOn, useGameFx, useSoundOn } from "./fx";
+import { useGameFx } from "./fx";
 import {
   brewControls,
   type Commit,
@@ -107,12 +110,14 @@ export function GameScreen({ session }: { session: Session }): ReactNode {
   const isHost = session.kind === "host";
   const wakeLock = useWakeLock(true);
   useLeaveWarning(isHost);
-  const sound = useSoundOn();
   const view = snap.view;
   const meId = snap.seat;
   const { shaking } = useGameFx(snap.version, snap.events, meId);
   const [error, setError] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const menuClose = useDialog<HTMLButtonElement>(menuOpen, () => setMenuOpen(false));
+  const helpClose = useDialog<HTMLButtonElement>(helpOpen, () => setHelpOpen(false));
   const [enlarged, setEnlarged] = useState<PlayerId | null>(null);
   const [chosen, setChosen] = useState<{ key: string; choice: Commit } | null>(null);
   const [log, setLog] = useState<RoundLog>(EMPTY_LOG);
@@ -120,6 +125,24 @@ export function GameScreen({ session }: { session: Session }): ReactNode {
   const closeBanner = useCallback(() => setBanner(null), []);
 
   // Keep this round's events for the evaluation story; open the banner when a round starts.
+  // A short buzz when it's your move outside brewing (a question, the shop, rubies).
+  const nudgeKey = (() => {
+    const p = openPrompt(snap.actions);
+    if (p) return `prompt-${p.id}`;
+    const brewingOnly: readonly string[] = [
+      ACTION.draw,
+      ACTION.stop,
+      ACTION.useFlask,
+      ACTION.snapBack,
+      ACTION.returnSetAside,
+    ];
+    const step = otherActions(snap.actions).filter((a) => !brewingOnly.includes(a.name));
+    return step.length > 0 ? `step-${snap.view?.round}-${snap.view?.step?.id}` : null;
+  })();
+  useEffect(() => {
+    if (nudgeKey) vibrate(30);
+  }, [nudgeKey]);
+
   const logged = useRef(0);
   useEffect(() => {
     const v = snap.view;
@@ -132,8 +155,13 @@ export function GameScreen({ session }: { session: Session }): ReactNode {
 
   const act = useCallback(
     (p: Promise<IntentResult>) =>
-      void p.then((r) => setError(r.ok ? null : (r.error?.message ?? "?"))),
-    [],
+      void p.then((r) => {
+        if (r.ok) return setError(null);
+        // Engine errors in the player's language; anything else as sent.
+        const key = `error.${r.error?.code ?? ""}`;
+        setError(hasKey(key) ? t(key) : (r.error?.message ?? "?"));
+      }),
+    [t],
   );
   const step = useCallback(
     (name: string, payload?: Json) =>
@@ -344,22 +372,33 @@ export function GameScreen({ session }: { session: Session }): ReactNode {
   }
 
   const menu = (
-    <button
-      type="button"
-      aria-expanded={menuOpen}
-      aria-label={t("game.menu")}
-      onClick={() => setMenuOpen((o) => !o)}
-      className="flex min-h-11 min-w-11 items-center justify-center rounded-lg bg-wood-700 text-parch-100"
-    >
-      <svg aria-hidden viewBox="0 0 24 24" width={22} height={22}>
-        <path
-          d="M4 6h16M4 12h16M4 18h16"
-          stroke="currentColor"
-          strokeWidth="2.5"
-          strokeLinecap="round"
-        />
-      </svg>
-    </button>
+    <span className="flex items-center gap-1.5">
+      <button
+        type="button"
+        aria-expanded={helpOpen}
+        aria-label={t("help.button")}
+        onClick={() => setHelpOpen(true)}
+        className="flex min-h-11 min-w-11 items-center justify-center rounded-lg bg-wood-700 font-display text-2xl text-parch-100"
+      >
+        ?
+      </button>
+      <button
+        type="button"
+        aria-expanded={menuOpen}
+        aria-label={t("game.menu")}
+        onClick={() => setMenuOpen((o) => !o)}
+        className="flex min-h-11 min-w-11 items-center justify-center rounded-lg bg-wood-700 text-parch-100"
+      >
+        <svg aria-hidden viewBox="0 0 24 24" width={22} height={22}>
+          <path
+            d="M4 6h16M4 12h16M4 18h16"
+            stroke="currentColor"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+          />
+        </svg>
+      </button>
+    </span>
   );
 
   const waitingIdle = brewing && !iAmActive && !prompt;
@@ -453,7 +492,12 @@ export function GameScreen({ session }: { session: Session }): ReactNode {
           ) : null}
         </div>
       </div>
-      <aside className="hidden w-80 shrink-0 overflow-y-auto py-2 md:block">
+      <aside
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling region must be reachable by keyboard
+        tabIndex={0}
+        aria-label={t("board.title")}
+        className="hidden w-80 shrink-0 overflow-y-auto py-2 md:block"
+      >
         <SidePanel players={view.players} fortune={fortune} bag={bag} />
       </aside>
 
@@ -465,15 +509,14 @@ export function GameScreen({ session }: { session: Session }): ReactNode {
           className="fixed inset-0 z-40 flex justify-end bg-wood-900/70"
         >
           <div className="sheet-in flex h-full w-full max-w-sm flex-col gap-3 overflow-y-auto bg-wood-700 p-3">
-            <div className="flex items-center justify-between gap-2">
-              <LanguageSwitch />
-              <Button variant="secondary" onClick={() => setMenuOpen(false)}>
+            <div className="flex items-center justify-end gap-2">
+              <Button ref={menuClose} variant="secondary" onClick={() => setMenuOpen(false)}>
                 {t("game.close")}
               </Button>
             </div>
-            <Button variant="secondary" aria-pressed={sound} onClick={() => setSoundOn(!sound)}>
-              {t(sound ? "game.soundOn" : "game.soundOff")}
-            </Button>
+            <div className="parchment p-3">
+              <SettingsPanel />
+            </div>
             <div className="md:hidden">
               <SidePanel players={view.players} fortune={fortune} bag={bag} />
             </div>
@@ -488,6 +531,26 @@ export function GameScreen({ session }: { session: Session }): ReactNode {
             )}
             {isHost ? <Notice tone="warn">{t("lobby.keepOpen")}</Notice> : null}
             <DiagnosticsPanel session={session} status={snap.status} wakeLock={wakeLock} />
+          </div>
+        </div>
+      ) : null}
+      {helpOpen ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={t("help.button")}
+          className="fixed inset-0 z-40 flex justify-end bg-wood-900/70"
+          data-testid="help"
+        >
+          <div className="parchment sheet-in flex h-full w-full max-w-md flex-col gap-5 overflow-y-auto rounded-none p-4">
+            <div className="flex justify-end">
+              <Button ref={helpClose} variant="secondary" onClick={() => setHelpOpen(false)}>
+                {t("game.close")}
+              </Button>
+            </div>
+            <GameIngredients view={view} limit={me?.threshold ?? 7} />
+            <GameHouseRules rules={view.houseRules} />
+            <QuickReference />
           </div>
         </div>
       ) : null}

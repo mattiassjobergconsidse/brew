@@ -231,18 +231,20 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .chip-arrive,
-  .smoke-puff,
-  .sheet-in {
-    animation: fade-in 250ms ease-out both;
-  }
-  .splash-ring,
-  .bag-wobble,
-  .pot-shake,
-  .stir-pulse {
-    animation: none;
-  }
+/* Less motion (settings switch or the system setting; see settings.ts): fades only. */
+.reduce-motion .chip-arrive,
+.reduce-motion .smoke-puff,
+.reduce-motion .sheet-in,
+.reduce-motion .log-line,
+.reduce-motion .rat-hop {
+  animation: fade-in 250ms ease-out both;
+}
+.reduce-motion .splash-ring,
+.reduce-motion .bag-wobble,
+.reduce-motion .pot-shake,
+.reduce-motion .stir-pulse,
+.reduce-motion .pulse-alert {
+  animation: none;
 }
 
 /* Phase 11: evaluation story lines appear one after another; the rat stone hops in. */
@@ -272,9 +274,15 @@
     opacity: 1;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .log-line,
-  .rat-hop {
-    animation: fade-in 250ms ease-out both;
+
+/* A gentle pulse for warnings (the white gauge, "still brewing"); off with less motion. */
+@layer components {
+  .pulse-alert {
+    animation: pulse-alert 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  }
+}
+@keyframes pulse-alert {
+  50% {
+    opacity: 0.5;
   }
 }

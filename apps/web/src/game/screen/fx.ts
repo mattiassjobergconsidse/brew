@@ -1,43 +1,18 @@
 /**
  * Game effects driven by events (STYLE_GUIDE §7): sounds, the explosion shake
- * and the Android haptic. The sound switch is remembered on the device.
+ * and the Android haptic, each behind its switch in the settings.
  */
 import type { GameEvent, PlayerId } from "@brew/engine";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState } from "react";
+import { setSetting, useSetting, vibrate } from "../../settings/settings";
 import { playSound, type SoundName } from "../../sound/sounds";
 
-const SOUND_KEY = "brygd.sound";
-const listeners = new Set<() => void>();
-
-function readSound(): boolean {
-  try {
-    return globalThis.localStorage?.getItem(SOUND_KEY) !== "off";
-  } catch {
-    return true;
-  }
-}
-
-let soundOn = readSound();
-
 export function setSoundOn(on: boolean): void {
-  soundOn = on;
-  try {
-    globalThis.localStorage?.setItem(SOUND_KEY, on ? "on" : "off");
-  } catch {
-    // Private mode: the choice lasts for this visit only.
-  }
-  for (const l of listeners) l();
+  setSetting("sound", on);
 }
 
 export function useSoundOn(): boolean {
-  return useSyncExternalStore(
-    (l) => {
-      listeners.add(l);
-      return () => listeners.delete(l);
-    },
-    () => soundOn,
-    () => soundOn,
-  );
+  return useSetting("sound");
 }
 
 /** The sounds an update should play for `me` ("all": a TV, everyone's), in order, without repeats. */
@@ -76,7 +51,7 @@ export function useGameFx(
     const sounds = soundsFor(events, me);
     if (sound) for (const s of sounds) playSound(s);
     if (sounds.includes("explode")) {
-      (navigator as { vibrate?: (p: number[]) => boolean }).vibrate?.([60, 40, 120]);
+      vibrate([60, 40, 120]);
       setShaking(true);
       const timer = setTimeout(() => setShaking(false), 900);
       return () => clearTimeout(timer);

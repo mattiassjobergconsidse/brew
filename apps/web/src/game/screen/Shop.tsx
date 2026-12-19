@@ -13,7 +13,7 @@ import {
 } from "@brew/engine";
 import { type ReactNode, useState } from "react";
 import { useT } from "../../i18n";
-import { Chip, chipLabel } from "../Chip";
+import { Chip } from "../Chip";
 import { RecipeBook } from "../RecipeBook";
 import { bookIdFor } from "./table";
 
@@ -148,21 +148,18 @@ export function ShopPanel({
                   type="button"
                   disabled={busy || !affordable}
                   aria-pressed={picked}
-                  aria-label={t("shop.item", {
-                    chip: chipLabel(t, color, kind.value),
-                    price: price as number,
-                    count: left,
-                  })}
                   onClick={() => setSelection((s) => toggleKind(s, kind, legal))}
                   className={`flex min-w-16 flex-col items-center rounded-xl p-1 shadow-md disabled:opacity-40 ${
                     picked ? "bg-gold-400 ring-4 ring-gold-600" : "bg-parch-200"
                   }`}
                 >
                   <Chip color={color} value={kind.value} size={40} shadow={false} />
-                  <span aria-hidden className="font-ui text-sm font-extrabold">
+                  <span className="sr-only">, </span>
+                  <span className="font-ui text-sm font-extrabold">
                     {t("shop.price", { price: price as number })}
                   </span>
-                  <span aria-hidden className="font-ui text-xs text-ink-600">
+                  <span className="sr-only">, </span>
+                  <span className="font-ui text-xs text-ink-600">
                     {left > 0 ? t("shop.left", { count: left }) : t("shop.soldOut")}
                   </span>
                 </button>
@@ -258,7 +255,7 @@ export function RubyPanel({
             type="button"
             disabled={busy}
             onClick={() => onAct(ACTION.refillFlask)}
-            className={`${BTN} bg-broth-700 text-parch-100`}
+            className={`${BTN} bg-broth-900 text-parch-100`}
           >
             {t("rubies.flask", { cost: RUBIES_PER_USE })}
           </button>

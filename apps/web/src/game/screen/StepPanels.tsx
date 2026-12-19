@@ -57,7 +57,7 @@ export function WaitingBanner({ names }: { names: readonly string[] }): ReactNod
       role="status"
       className="m-0 rounded-xl bg-wood-900/80 px-3 py-2 text-center font-ui text-base font-extrabold text-parch-100"
     >
-      <span className="mr-1 inline-block motion-safe:animate-pulse" aria-hidden>
+      <span className="mr-1 inline-block pulse-alert" aria-hidden>
         ●
       </span>
       {text}

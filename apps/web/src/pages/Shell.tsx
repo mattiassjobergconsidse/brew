@@ -8,7 +8,10 @@ export function Shell({ children }: { children: ReactNode }): ReactNode {
   const { t } = useT();
   return (
     <div className="mx-auto flex min-h-dvh max-w-3xl flex-col px-4 pt-4 pb-12">
-      <div className="flex justify-end">
+      <div className="flex items-center justify-end gap-3">
+        <a href={href("rules")} className="font-ui text-sm font-extrabold text-parch-200">
+          {t("quickref.title")}
+        </a>
         <LanguageSwitch />
       </div>
       <header className="mb-6 text-center">

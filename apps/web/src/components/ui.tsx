@@ -96,8 +96,8 @@ export function Notice({
 }): ReactNode {
   const tones = {
     info: "border-broth-700 bg-broth-100 text-ink-900",
-    warn: "border-gold-600 bg-gold-300/40 text-ink-900",
-    error: "border-ruby bg-ruby-hi/15 text-ink-900",
+    warn: "border-gold-600 bg-gold-300 text-ink-900",
+    error: "border-ruby bg-parch-100 text-ink-900",
   };
   return (
     <div
