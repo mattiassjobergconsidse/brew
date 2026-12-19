@@ -98,7 +98,9 @@ export function LobbyScreen({ session }: { session: Session }): ReactNode {
             <p className="m-0 font-body text-lg">{t("started.note")}</p>
           </Panel>
         ) : null}
-        {isHost && !started ? <InvitePanel room={session.room} net={session.net} /> : null}
+        {isHost && !started ? (
+          <InvitePanel room={session.room} net={session.net} watchers={lobby.watchers} />
+        ) : null}
         <Panel title={t("lobby.players", { count: lobby.players.length, max: lobby.maxPlayers })}>
           <PlayerList
             players={lobby.players}

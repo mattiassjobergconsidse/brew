@@ -550,14 +550,14 @@ The owner's copy is the **Swedish edition "Kvacksalvare"**. These facts were ver
 ---
 
 ### Phase 11b — TV mode (table / spectator view)
-**Status:** ⬜ · **Depends on:** 11 · *Moved here from Phase 18 at the owner's request (2026-12-19); numbered 11b so later phase numbers stay the same.*
+**Status:** ✅ Done 2026-12-19 (owner to try on a real TV) · **Depends on:** 11 · *Moved here from Phase 18 at the owner's request (2026-12-19); numbered 11b so later phase numbers stay the same.*
 
 A big screen (TV, laptop, tablet) at `#/table` follows the game without playing.
 
-- [ ] Joins with its own "TV" QR code / link from the lobby; takes no seat, doesn't count toward the 2–4 players, can join or rejoin at any time
-- [ ] Receives only spectator views and events (`viewFor(state, "spectator")`, `eventsFor(…, "spectator")`): no bag contents, look-ahead chips, prompts or lockstep commits of any player. The host must never send it a player view; a protocol test proves it
-- [ ] Landscape layout: all cauldrons large side by side, white gauges, score track, current fortune card, round/lamp, whose turn / who is still brewing; lockstep reveals and explosions animated for the room
-- [ ] Read-only: no controls; optional sound; wake lock keeps the screen on
+- [x] Joins with its own "TV" QR code / link from the lobby; takes no seat, doesn't count toward the 2–4 players, can join or rejoin at any time
+- [x] Receives only spectator views and events (`viewFor(state, "spectator")`, `eventsFor(…, "spectator")`): no bag contents, look-ahead chips, prompts or lockstep commits of any player. The host must never send it a player view; a protocol test proves it
+- [x] Landscape layout: all cauldrons large side by side, white gauges, score track, current fortune card, round/lamp, whose turn / who is still brewing; lockstep reveals and explosions animated for the room
+- [x] Read-only: no controls; optional sound; wake lock keeps the screen on
 
 **Acceptance:** during a real game a TV shows every player's cauldron and the scores live, and a protocol test proves it never receives anything a spectator may not see.
 

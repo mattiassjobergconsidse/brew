@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
  * Minimal hash router (GitHub Pages has no SPA fallback, see PLAN.md §3).
  * Routes look like `#/join?r=ROOM&k=SECRET`.
  */
-export type Route = "home" | "host" | "join" | "game" | "gallery" | "notFound";
+export type Route = "home" | "host" | "join" | "table" | "game" | "gallery" | "notFound";
 
 export interface Location {
   route: Route;
@@ -16,6 +16,7 @@ const ROUTES: Record<string, Route> = {
   "/": "home",
   "/host": "host",
   "/join": "join",
+  "/table": "table",
   "/game": "game",
   "/gallery": "gallery",
 };

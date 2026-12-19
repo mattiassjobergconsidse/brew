@@ -7,6 +7,9 @@ import { JoinPage } from "./pages/JoinPage";
 import { PlaceholderPage } from "./pages/PlaceholderPage";
 import { useLocation } from "./router";
 
+/** TV mode: only big screens need it, so it loads when opened. */
+const TablePage = lazy(() => import("./pages/TablePage").then((m) => ({ default: m.TablePage })));
+
 /** The gallery is a developer page with every component: loaded only when opened. */
 const GalleryPage = lazy(() =>
   import("./pages/GalleryPage").then((m) => ({ default: m.GalleryPage })),
@@ -31,6 +34,12 @@ function Page(): ReactNode {
       return <HostPage params={params} />;
     case "join":
       return <JoinPage params={params} />;
+    case "table":
+      return (
+        <Suspense fallback={null}>
+          <TablePage params={params} />
+        </Suspense>
+      );
     case "game":
       return <PlaceholderPage title={t("started.title")} note={t("started.note")} />;
     case "gallery":

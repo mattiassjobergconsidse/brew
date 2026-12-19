@@ -538,6 +538,25 @@ export const sv = {
   "end.again": "Spela igen",
   "end.againNote": "Samma spelare och inställningar. Alla behöver bli redo igen.",
   "end.waitHost": "Värden kan starta ett nytt spel med samma spelare.",
+  "tv.title": "TV-läge",
+  "tv.invite": "Visa spelet på en TV",
+  "tv.inviteNote":
+    "Öppna TV-länken på en TV, dator eller surfplatta. Den visar spelet för alla, tar ingen plats och avslöjar inga hemligheter.",
+  "tv.qr": "QR-kod för TV-läget",
+  "tv.copy": "Kopiera TV-länk",
+  "tv.copied": "TV-länken kopierad",
+  "tv.watchersOne": "En TV visar spelet",
+  "tv.watchers": "{count} TV-skärmar visar spelet",
+  "tv.connecting": "Ansluter till spelet …",
+  "tv.badLink": "TV-länken är ogiltig. Be värden visa den igen.",
+  "tv.lobby": "Väntar på att spelet startar",
+  "tv.join": "Skanna för att gå med som spelare",
+  "tv.fullscreen": "Helskärm",
+  "tv.brewing": "Alla brygger",
+  "tv.stir": "Rör i grytan! {done} av {total} har valt",
+  "tv.scoring": "Värdering",
+  "tv.ready": "Redo",
+  "tv.notReady": "Inte redo",
 } as const;
 
 export type StringKey = keyof typeof sv;

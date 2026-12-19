@@ -40,12 +40,12 @@ export function useSoundOn(): boolean {
   );
 }
 
-/** The sounds an update should play for `me`, in order, without repeats. */
-export function soundsFor(events: readonly GameEvent[], me: PlayerId | null): SoundName[] {
+/** The sounds an update should play for `me` ("all": a TV, everyone's), in order, without repeats. */
+export function soundsFor(events: readonly GameEvent[], me: PlayerId | null | "all"): SoundName[] {
   const out = new Set<SoundName>();
   for (const e of events) {
     if (e.type === "gameFinished") out.add("fanfare");
-    if (!("player" in e) || e.player !== me) continue;
+    if (!("player" in e) || (me !== "all" && e.player !== me)) continue;
     if (e.type === "custom" && e.name === "bonusDieRolled") out.add("die");
     if (e.type === "chipPlaced") out.add("plop");
     else if (e.type === "potExploded") out.add("explode");
@@ -65,7 +65,7 @@ export function soundsFor(events: readonly GameEvent[], me: PlayerId | null): So
 export function useGameFx(
   version: number,
   events: readonly GameEvent[],
-  me: PlayerId | null,
+  me: PlayerId | null | "all",
 ): { shaking: boolean } {
   const sound = useSoundOn();
   const seen = useRef(version);

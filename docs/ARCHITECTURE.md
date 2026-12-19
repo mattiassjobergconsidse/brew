@@ -240,6 +240,14 @@ Built from a whitelist, so new state is hidden unless added on purpose.
 - **Screens:** `RoundBanner` (lamp, fortune card, rat tails; closes itself after 8 s), `EvaluationPanel` (where each pot scores, then the story line by line, newest lines staggered; *skip animations* is remembered in `brygd.skipAnimations`; folded while you have something to do), `ChoicePanel` (exploded: VP or shop), `ShopPanel` (books in play with prices and supply; picks are checked against the host's `buy` payloads with `toggleKind`; the recipe books on request; round 9's coins → VP), `RubyPanel`, `Scoreboard` (side panel / menu), `EndScreen` (places, winner, last pot, rubies → VP, tie-break note, *Play again* for the host). The cauldrons glow at their scoring bubble (`scoringOf`), and the rat stone hops in each round.
 - **Play again:** lobby change `playAgain` (host only, game finished) clears the game, keeps players, seats and settings, and un-readies everyone but the host; clients drop the old view when the lobby says `started: false`.
 
+### 6.4 TV mode (Phase 11b)
+
+- **Protocol:** a TV sends `watch` (protocol + build, no token or name) instead of `hello`. The host keeps such peers in `spectators`: they get `welcome` with `seat: null`, every lobby update, and states built with `viewFor(state, "spectator")`, `eventsFor(events, "spectator")` and no actions. Anything else they send but `ping` is ignored. `LobbyView.watchers` counts them (shown to the players).
+- **Client:** `ClientRuntime` option `role: "spectator"`; in the app `watchRoom()` makes a `TvSession` (`kind: "tv"`).
+- **Web:** `#/table?r=…&k=…` (`TablePage`, lazy-loaded). Before the start it shows the join QR code, the code and the players; then a landscape table (`TableScreen`): a board per player (cauldron sized with a size container, gauge, VP, rubies, flask, set-aside, state badge, scoring glow, arrival/explosion animations), a status line, the fortune card, scoreboard + score track and the evaluation story; the round banner and the end screen. Sound is off until switched on; wake lock and a full-screen button.
+- **Invites:** `tvLink()` = the join link at `#/table`; `TvInvite` (QR + copy + watcher count) is in the lobby's invite panel and in the game menu, so a TV can join at any time.
+- **Proof:** `integration.test.ts` captures every raw message a TV receives during a whole bot game and checks there's never a player view, prompt, look-ahead, bag or unplaced draw in it.
+
 ## 7. Quality gates
 
 | Gate | Tool | Where |

@@ -84,6 +84,8 @@ export interface LobbyView {
   readonly started: boolean;
   readonly minPlayers: number;
   readonly maxPlayers: number;
+  /** TV / table screens watching (Phase 11b); they take no seat. */
+  readonly watchers: number;
 }
 
 export const lobbyViewSchema = z
@@ -93,6 +95,7 @@ export const lobbyViewSchema = z
     started: z.boolean(),
     minPlayers: z.number().int().min(1),
     maxPlayers: z.number().int().min(1),
+    watchers: z.number().int().min(0),
   })
   .strict();
 

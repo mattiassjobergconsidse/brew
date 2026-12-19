@@ -71,6 +71,7 @@ describe("starting and inviting", () => {
     started: false,
     minPlayers: 2,
     maxPlayers: 4,
+    watchers: 0,
   });
 
   it("needs 2–4 ready players, each with their own colour", () => {

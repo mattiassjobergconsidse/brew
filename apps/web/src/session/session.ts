@@ -55,7 +55,12 @@ export interface PlayerSession extends BaseSession {
   readonly kind: "player";
 }
 
-export type Session = HostSession | PlayerSession;
+/** A TV / table screen (Phase 11b): no seat, spectator views only. */
+export interface TvSession extends BaseSession {
+  readonly kind: "tv";
+}
+
+export type Session = HostSession | PlayerSession | TvSession;
 
 let current: Session | null = null;
 const listeners = new Set<() => void>();
@@ -180,6 +185,31 @@ export async function joinRoom(
   });
   const session: PlayerSession = {
     kind: "player",
+    room,
+    net,
+    client,
+    diagnostics: diagnose(net, network),
+    close: () => {
+      client.close();
+      network.close();
+    },
+  };
+  setSession(session);
+  return session;
+}
+
+/** Watch a room from a TV / big screen: no seat, nothing secret, nothing to do. */
+export async function watchRoom(room: RoomRef, net: NetMode): Promise<TvSession> {
+  const network = await networkTransport(net, room, "client");
+  const client = new ClientRuntime({
+    transport: network,
+    playerToken: newToken(),
+    name: "TV",
+    build: BUILD_ID,
+    role: "spectator",
+  });
+  const session: TvSession = {
+    kind: "tv",
     room,
     net,
     client,

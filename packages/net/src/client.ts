@@ -47,6 +47,11 @@ export interface ClientOptions {
   readonly pingIntervalMs?: number;
   /** Default 12 s. */
   readonly hostTimeoutMs?: number;
+  /**
+   * "spectator": a TV / table screen (Phase 11b). It sends "watch" instead of
+   * "hello", takes no seat and gets the spectator view; it can't act.
+   */
+  readonly role?: "player" | "spectator";
   /** Hello retry backoff: first delay and cap (default 500 ms → 8 s). */
   readonly retryMs?: { readonly first: number; readonly max: number };
 }
@@ -182,6 +187,10 @@ export class ClientRuntime {
 
   private hello(peer: PeerId): void {
     const o = this.options;
+    if (o.role === "spectator") {
+      o.transport.send(peer, { t: "watch", protocol: PROTOCOL_VERSION, build: o.build });
+      return;
+    }
     this.options.transport.send(peer, {
       t: "hello",
       protocol: PROTOCOL_VERSION,

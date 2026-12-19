@@ -13,6 +13,7 @@ import { LanguageSwitch } from "../../components/LanguageSwitch";
 import { Button, Notice } from "../../components/ui";
 import { useT } from "../../i18n";
 import { DiagnosticsPanel } from "../../lobby/DiagnosticsPanel";
+import { TvInvite } from "../../lobby/TvInvite";
 import { useClientSnapshot, useLeaveWarning, useWakeLock } from "../../session/hooks";
 import type { Session } from "../../session/session";
 import { Cauldron } from "../Cauldron";
@@ -476,6 +477,15 @@ export function GameScreen({ session }: { session: Session }): ReactNode {
             <div className="md:hidden">
               <SidePanel players={view.players} fortune={fortune} bag={bag} />
             </div>
+            {session.kind === "tv" ? null : (
+              <div className="parchment p-3">
+                <TvInvite
+                  room={session.room}
+                  net={session.net}
+                  watchers={snap.lobby?.watchers ?? 0}
+                />
+              </div>
+            )}
             {isHost ? <Notice tone="warn">{t("lobby.keepOpen")}</Notice> : null}
             <DiagnosticsPanel session={session} status={snap.status} wakeLock={wakeLock} />
           </div>

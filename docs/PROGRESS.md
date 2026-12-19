@@ -475,3 +475,15 @@ Each session adds one entry: date, phase, what was done, deviations from the pla
 **Notes for the next agent**
 - The story only covers events this device saw: after a reload mid-evaluation it starts empty (the scores themselves are always right).
 - Phase 11b (TV mode) is next per the owner's request; `viewFor(state, "spectator")` and `baseTableView` already give it everything it needs.
+
+## 2026-12-19 — Phase 11b (TV mode)
+
+**Done**
+- A TV / laptop / tablet opens the **TV link** (`#/table?…`, from the lobby's invite panel or the game menu, any time) and watches without a seat.
+- **Host side:** new `watch` message; spectators get only `viewFor(…, "spectator")`, spectator-redacted events and no actions; their lobby changes and intents are ignored; the lobby shows how many TVs watch.
+- **TV screen:** before the start the join QR code, code and players; in the game every cauldron large side by side with gauge, VP, rubies, flask, state and scoring glow, a status line ("Bo is still brewing", "Stir the pot! 2 of 4 have chosen", "Scoring · Di is shopping"), fortune card, scoreboard, score track, evaluation story, round banner and end screen. Sound off by default; full-screen button; keeps the screen awake.
+
+**Checks**
+- Net test: a TV joins in the lobby and a second one mid-game; every raw message they receive through a whole bot game is checked for secrets; they can't start the game or act; leaving updates the count.
+- Web tests for the TV link, lobby, table and status line; e2e `tv.spec.ts` (TV link from the lobby, no seat taken, live chip on the TV, status line).
+- Screenshots at 1920×1080 (4 players).

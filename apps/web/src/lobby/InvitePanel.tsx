@@ -6,8 +6,17 @@ import { Button, Panel } from "../components/ui";
 import { useT } from "../i18n";
 import type { NetMode } from "../session/config";
 import { inviteLink } from "./model";
+import { TvInvite } from "./TvInvite";
 
-export function InvitePanel({ room, net }: { room: RoomRef; net: NetMode }): ReactNode {
+export function InvitePanel({
+  room,
+  net,
+  watchers = 0,
+}: {
+  room: RoomRef;
+  net: NetMode;
+  watchers?: number;
+}): ReactNode {
   const { t } = useT();
   const [copied, setCopied] = useState(false);
   const link = inviteLink(room, net, window.location.href);
@@ -52,6 +61,9 @@ export function InvitePanel({ room, net }: { room: RoomRef; net: NetMode }): Rea
               {t("lobby.shareLink")}
             </Button>
           ) : null}
+        </div>
+        <div className="w-full border-t border-parch-300 pt-3">
+          <TvInvite room={room} net={net} watchers={watchers} />
         </div>
       </div>
     </Panel>

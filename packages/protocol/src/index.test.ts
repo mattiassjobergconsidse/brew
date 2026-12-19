@@ -119,6 +119,8 @@ describe("client messages", () => {
       { t: "lobby", change: { kind: "settings", settings: { boardSide: "testTubes" } } },
       { t: "lockstep", round: 9, tick: 0, choice: "stop" },
       { t: "ping", ts: 5 },
+      { t: "watch", protocol: 1, build: "dev" },
+      { t: "lobby", change: { kind: "playAgain" } },
     ])
       expect(parseClientMessage(m), JSON.stringify(m)).toEqual(m);
   });
@@ -142,6 +144,8 @@ describe("client messages", () => {
       { t: "intent", seq: 1, action: { type: "bogus", player: "p1" } },
       { t: "intent", seq: 1, action: { type: "commit", player: "p1" } },
       { t: "lockstep", round: 0, tick: 0, choice: "draw" },
+      { t: "watch", protocol: 1, build: "dev", playerToken: "x".repeat(20) },
+      { t: "watch", protocol: 1 },
       { t: "lockstep", round: 1, tick: 0, choice: "maybe" },
       { t: "lobby", change: { kind: "settings", settings: { books: { green: 5 } } } },
       { t: "lobby", change: { kind: "seatOrder", order: Array(9).fill("p") } },
@@ -157,6 +161,7 @@ describe("host messages", () => {
     started: false,
     minPlayers: 2,
     maxPlayers: 4,
+    watchers: 0,
   };
 
   it("accepts every kind", () => {
@@ -186,6 +191,7 @@ describe("host messages", () => {
       { t: "state", version: 1, view: [], events: [], actions: [] },
       { t: "state", version: 1, view: {}, events: [1], actions: [] },
       { t: "lobby", lobby: { ...lobby, started: "no" } },
+      { t: "lobby", lobby: { ...lobby, watchers: -1 } },
     ])
       expect(parseHostMessage(m), JSON.stringify(m)).toBeNull();
   });

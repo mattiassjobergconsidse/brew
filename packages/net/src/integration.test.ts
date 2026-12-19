@@ -15,6 +15,7 @@ import {
   replay,
   viewFor,
 } from "@brew/engine";
+import type { HostMessage } from "@brew/protocol";
 import { describe, expect, it } from "vitest";
 import { ManualTimers, settle } from "./__tests__/manualTimers";
 import { ClientRuntime } from "./client";
@@ -327,5 +328,84 @@ describe("Phase 7 acceptance: whole games over the loopback", () => {
     const game = (await t.store.load(ROOM.roomId))?.game;
     if (!game) throw new Error("no saved game");
     expect(replay(game.setup, game.seed, game.log, REG)).toEqual(hostState(t));
+  }, 60_000);
+
+  it("a TV (spectator) sees the whole game but never a secret, and can't act (Phase 11b)", async () => {
+    const t = await table(2);
+    // Every raw host message the TV receives, before any client-side handling.
+    const tvTransport = t.net.connect("tv");
+    const raw: HostMessage[] = [];
+    tvTransport.onMessage((_peer, data) => raw.push(data as HostMessage));
+    const tv = new ClientRuntime({
+      transport: tvTransport,
+      playerToken: token(9),
+      name: "TV",
+      build: BUILD,
+      timers: t.timers,
+      role: "spectator",
+    });
+    await settle();
+    await t.host.idle();
+    await settle();
+    expect(tv.snapshot.status).toBe("connected");
+    expect(tv.snapshot.seat).toBeNull();
+    // No seat taken; the lobby counts it as a watcher.
+    expect(t.host.status.lobby.players).toHaveLength(2);
+    expect(t.host.status.lobby.watchers).toBe(1);
+    expect(t.clients[0]?.snapshot.lobby?.watchers).toBe(1);
+
+    // Lobby changes and intents from the TV are ignored.
+    tv.lobbyChange({ kind: "start" });
+    tvTransport.send("host", {
+      t: "intent",
+      seq: 1,
+      action: { type: "step", player: "p1", name: "draw" },
+    });
+    await settle();
+    await t.host.idle();
+    expect(t.host.status.lobby.started).toBe(false);
+
+    await startGame(t);
+    await play(t, (s) => s.round === 3);
+    // A second TV joins mid-game and catches up at once.
+    const late = new ClientRuntime({
+      transport: t.net.connect("tv2"),
+      playerToken: token(8),
+      name: "TV2",
+      build: BUILD,
+      timers: t.timers,
+      role: "spectator",
+    });
+    await settle();
+    await t.host.idle();
+    await settle();
+    expect(late.snapshot.view?.round).toBe(3);
+    expect(t.host.status.lobby.watchers).toBe(2);
+    await play(t, () => false);
+
+    const spectatorView = JSON.parse(JSON.stringify(viewFor(hostState(t), "spectator", REG)));
+    for (const c of [tv, late]) {
+      expect(c.snapshot.view).toEqual(spectatorView);
+      expect(c.snapshot.actions).toEqual([]);
+    }
+    const states = raw.filter((m): m is HostMessage & { t: "state" } => m.t === "state");
+    expect(states.length).toBeGreaterThan(20);
+    for (const m of states) {
+      expect(m.view.viewer).toBe("spectator");
+      expect(m.view.you).toBeNull();
+      expect(m.actions).toEqual([]);
+      const placed = new Set(m.events.flatMap((e) => (e.type === "chipPlaced" ? [e.chip] : [])));
+      for (const e of m.events) if (e.type === "chipDrawn") expect(placed.has(e.chip)).toBe(true);
+      // No bag contents, look-ahead chips or prompts of anyone.
+      const text = JSON.stringify(m.view);
+      expect(text).not.toContain('"prompts"');
+      expect(text).not.toContain('"lookahead"');
+      expect(text).not.toContain('"bag"');
+    }
+    // A TV leaving updates the count.
+    t.net.disconnect("tv");
+    await settle();
+    await t.host.idle();
+    expect(t.host.status.lobby.watchers).toBe(1);
   }, 60_000);
 });

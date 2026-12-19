@@ -86,6 +86,11 @@ export type ClientMessage =
       readonly name: string;
       readonly color?: PlayerColor;
     }
+  /**
+   * A TV / table screen (Phase 11b): it joins without a seat and gets only the
+   * spectator view. The host ignores everything else it sends but pings.
+   */
+  | { readonly t: "watch"; readonly protocol: number; readonly build: string }
   | { readonly t: "intent"; readonly seq: number; readonly action: Action }
   | { readonly t: "lobby"; readonly change: LobbyChange }
   /** "Stir the pot" commit for one tick (R-BREW-SYNC). */
@@ -107,6 +112,9 @@ export const clientMessageSchema = z.discriminatedUnion("t", [
       name: playerNameSchema,
       color: playerColorSchema.optional(),
     })
+    .strict(),
+  z
+    .object({ t: z.literal("watch"), protocol: z.number().int(), build: z.string().max(64) })
     .strict(),
   z.object({ t: z.literal("intent"), seq: z.number().int().min(1), action: actionSchema }).strict(),
   z.object({ t: z.literal("lobby"), change: lobbyChangeSchema }).strict(),

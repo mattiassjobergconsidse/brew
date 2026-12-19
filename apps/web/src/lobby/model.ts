@@ -91,6 +91,11 @@ export function canStart(lobby: LobbyView): boolean {
 }
 
 /** The join link for the QR code; `net=tabs` rooms pass the mode on to joiners. */
+/** The TV / table screen's link (Phase 11b): the same room, opened at `#/table`. */
+export function tvLink(room: RoomRef, net: NetMode, pageUrl: string): string {
+  return inviteLink(room, net, pageUrl).replace("#/join?", "#/table?");
+}
+
 export function inviteLink(room: RoomRef, net: NetMode, pageUrl: string): string {
   const link = joinUrl(pageUrl, room);
   return net === "tabs" ? `${link}&net=tabs` : link;

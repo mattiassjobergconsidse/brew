@@ -96,6 +96,8 @@ export class HostRuntime {
   private acks: Record<PlayerId, Ack[]> = {};
   /** Which player each connected peer is (null until a hello is accepted). */
   private readonly peers = new Map<PeerId, PlayerId | null>();
+  /** TV / table screens (Phase 11b): they only ever get spectator views. */
+  private readonly spectators = new Set<PeerId>();
   private queue: Promise<void> = Promise.resolve();
   private readonly changed = new Emitter<[]>();
   private readonly unsubs: Unsubscribe[];
@@ -164,7 +166,11 @@ export class HostRuntime {
   private async onMessage(peer: PeerId, data: unknown): Promise<void> {
     const msg = parseClientMessage(data);
     if (!msg) return; // Not ours or malformed: drop.
-    if (msg.t === "hello") return this.onHello(peer, msg);
+    if (msg.t === "hello") {
+      this.spectators.delete(peer);
+      return this.onHello(peer, msg);
+    }
+    if (msg.t === "watch") return this.onWatch(peer, msg);
     if (msg.t === "ping") return this.send(peer, { t: "pong", ts: msg.ts });
     const player = this.peers.get(peer);
     if (!player) return; // Must say hello first.
@@ -211,6 +217,17 @@ export class HostRuntime {
     await this.commit({ lobby: true });
   }
 
+  /** A TV / table screen: no seat, spectator views only (Phase 11b). */
+  private async onWatch(peer: PeerId, msg: ClientMessage & { t: "watch" }): Promise<void> {
+    if (msg.protocol !== PROTOCOL_VERSION || msg.build !== this.options.build)
+      return this.reject(peer, "version");
+    if (this.peers.get(peer)) return; // A seated player's connection can't turn into a TV.
+    this.spectators.add(peer);
+    this.send(peer, { t: "welcome", seat: null, lobby: this.lobbyView(), lastSeq: 0 });
+    if (this.game) this.sendSpectatorState(peer, []);
+    await this.commit({ lobby: true, persist: false });
+  }
+
   private reject(peer: PeerId, reason: RejectReason): void {
     this.send(peer, { t: "reject", reason });
   }
@@ -218,7 +235,8 @@ export class HostRuntime {
   private async onLeave(peer: PeerId): Promise<void> {
     const player = this.peers.get(peer);
     this.peers.delete(peer);
-    if (player) await this.commit({ lobby: true, persist: false });
+    const watcher = this.spectators.delete(peer);
+    if (player || watcher) await this.commit({ lobby: true, persist: false });
   }
 
   private async onLobby(player: PlayerId, change: LobbyChange): Promise<void> {
@@ -391,6 +409,7 @@ export class HostRuntime {
     if (what.events) {
       for (const [peer, player] of this.peers)
         if (player) this.sendState(peer, player, what.events);
+      for (const peer of this.spectators) this.sendSpectatorState(peer, what.events);
     }
     this.changed.emit();
   }
@@ -408,6 +427,7 @@ export class HostRuntime {
   private broadcastLobby(): void {
     const lobby = this.lobbyView();
     for (const [peer, player] of this.peers) if (player) this.send(peer, { t: "lobby", lobby });
+    for (const peer of this.spectators) this.send(peer, { t: "lobby", lobby });
   }
 
   private sendState(peer: PeerId, player: PlayerId, events: readonly GameEvent[]): void {
@@ -419,6 +439,21 @@ export class HostRuntime {
       view: viewFor(game.state, player, registry),
       events: eventsFor(events, player),
       actions: legalActions(game.state, player, registry),
+    });
+  }
+
+  /**
+   * The spectator's state: `viewFor(…, "spectator")` (no bags, look-ahead or
+   * prompts), events redacted for a spectator, and nothing to do.
+   */
+  private sendSpectatorState(peer: PeerId, events: readonly GameEvent[]): void {
+    const game = this.game as HostGameRecord;
+    this.send(peer, {
+      t: "state",
+      version: game.version,
+      view: viewFor(game.state, "spectator", this.options.registry),
+      events: eventsFor(events, "spectator"),
+      actions: [],
     });
   }
 
@@ -443,6 +478,7 @@ export class HostRuntime {
       settings: this.settings,
       started: this.game !== null,
       minPlayers: this.options.registry.minPlayers,
+      watchers: this.spectators.size,
       maxPlayers: this.options.registry.maxPlayers,
     };
   }
