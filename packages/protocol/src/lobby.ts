@@ -99,6 +99,24 @@ export const lobbyViewSchema = z
   })
   .strict();
 
+/** Names compare without case and surrounding spaces ("Bo" and " bo" are the same name). */
+export function sameName(a: string, b: string): boolean {
+  return a.trim().toLocaleLowerCase() === b.trim().toLocaleLowerCase();
+}
+
+/**
+ * `name`, or "name 2", "name 3" … — the first that none of `taken` has
+ * (each player's name is unique in a room).
+ */
+export function uniqueName(name: string, taken: readonly string[]): string {
+  if (!taken.some((t) => sameName(t, name))) return name;
+  for (let n = 2; ; n++) {
+    const suffix = ` ${n}`;
+    const candidate = `${name.slice(0, MAX_NAME_LENGTH - suffix.length)}${suffix}`;
+    if (!taken.some((t) => sameName(t, candidate))) return candidate;
+  }
+}
+
 /** A lobby change sent by a player. The last five are accepted from the host only. */
 export type LobbyChange =
   | { readonly kind: "name"; readonly name: string }

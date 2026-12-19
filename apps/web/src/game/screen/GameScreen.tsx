@@ -435,7 +435,7 @@ export function GameScreen({ session }: { session: Session }): ReactNode {
           </Notice>
         ) : null}
         <div
-          className={`flex flex-col gap-2 overflow-y-auto ${finished ? "min-h-0 flex-1" : "max-h-[62dvh]"}`}
+          className={`flex flex-col gap-2 overflow-y-auto [&>*]:shrink-0 ${finished ? "min-h-0 flex-1" : "max-h-[62dvh]"}`}
           data-testid="action-area"
         >
           {evaluating && table && view.status !== "finished" ? (

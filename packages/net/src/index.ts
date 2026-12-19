@@ -14,6 +14,7 @@ export {
 export { combineTransports } from "./combine";
 export { type HostOptions, HostRuntime, type HostStatus } from "./host";
 export { LoopbackNetwork } from "./loopback";
+export { peekLobby } from "./peek";
 export {
   type HostGameRecord,
   type HostPlayerRecord,

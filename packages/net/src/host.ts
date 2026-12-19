@@ -49,6 +49,8 @@ import {
   PROTOCOL_VERSION,
   parseClientMessage,
   type RejectReason,
+  sameName,
+  uniqueName,
 } from "@brew/protocol";
 import type { AckMemory, HostGameRecord, HostPlayerRecord, HostSnapshot, HostStore } from "./store";
 import { realTimers, type Timers } from "./timers";
@@ -171,6 +173,11 @@ export class HostRuntime {
       return this.onHello(peer, msg);
     }
     if (msg.t === "watch") return this.onWatch(peer, msg);
+    if (msg.t === "peek") {
+      if (msg.protocol !== PROTOCOL_VERSION || msg.build !== this.options.build)
+        return this.reject(peer, "version");
+      return this.send(peer, { t: "lobby", lobby: this.lobbyView() });
+    }
     if (msg.t === "ping") return this.send(peer, { t: "pong", ts: msg.ts });
     const player = this.peers.get(peer);
     if (!player) return; // Must say hello first.
@@ -195,7 +202,11 @@ export class HostRuntime {
       record = {
         id: `p${this.nextPlayer++}`,
         token: msg.playerToken,
-        name: msg.name,
+        // Names are unique in a room: a second "Bo" becomes "Bo 2".
+        name: uniqueName(
+          msg.name,
+          [...this.players.values()].map((p) => p.name),
+        ),
         color,
         ready: host,
         host,
@@ -245,9 +256,12 @@ export class HostRuntime {
     if (this.game) return; // The lobby is closed once the game has started.
     const set = (patch: Partial<HostPlayerRecord>) => this.players.set(player, { ...me, ...patch });
     switch (change.kind) {
-      case "name":
+      case "name": {
+        const others = [...this.players.values()].filter((p) => p.id !== player);
+        if (others.some((p) => sameName(p.name, change.name))) return;
         set({ name: change.name });
         break;
+      }
       case "color": {
         const taken = [...this.players.values()].some(
           (p) => p.id !== player && p.color === change.color,

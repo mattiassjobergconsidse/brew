@@ -21,7 +21,7 @@ export function RecipeBook({ book }: { book: BookId }): ReactNode {
     .map(([value, price]) => ({ value: Number(value) as ChipValue, price }))
     .sort((x, y) => x.value - y.value);
   return (
-    <article aria-label={title}>
+    <article aria-label={title} data-testid="recipe-book">
       {art.recipeBook({
         book,
         color: b.color,

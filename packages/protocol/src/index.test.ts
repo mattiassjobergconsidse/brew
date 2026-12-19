@@ -204,3 +204,17 @@ describe("host messages", () => {
     ).toMatchObject({ kind: "settings" });
   });
 });
+
+describe("unique names", () => {
+  it("compares names without case and spaces, and numbers duplicates", async () => {
+    const { sameName, uniqueName, MAX_NAME_LENGTH } = await import("./lobby");
+    expect(sameName(" Bo", "bo ")).toBe(true);
+    expect(sameName("Bo", "Bob")).toBe(false);
+    expect(uniqueName("Cy", ["Bo"])).toBe("Cy");
+    expect(uniqueName("Bo", ["bo", "Bo 2"])).toBe("Bo 3");
+    const long = "x".repeat(MAX_NAME_LENGTH);
+    const made = uniqueName(long, [long]);
+    expect(made).toHaveLength(MAX_NAME_LENGTH);
+    expect(made.endsWith(" 2")).toBe(true);
+  });
+});

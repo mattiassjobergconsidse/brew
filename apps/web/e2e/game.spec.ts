@@ -199,7 +199,20 @@ test("a whole game in two tabs: 9 rounds, the end screen, then play again", asyn
       break;
     let moved = false;
     for (const [page, name] of players) {
-      seenShop ||= await page.getByTestId("shop").isVisible();
+      if (!seenShop && (await page.getByTestId("shop").isVisible())) {
+        // The recipe books open below the shop and can be scrolled to (the panel doesn't clip them).
+        await page.getByRole("button", { name: "Receptböckerna" }).click();
+        const books = page.getByTestId("shop").getByTestId("recipe-book");
+        await books.last().scrollIntoViewIfNeeded();
+        await expect(books.last()).toBeInViewport({ ratio: 0.9 });
+        // The shop panel grows with its content (nothing hidden behind its edge).
+        const clipped = await page
+          .getByTestId("shop")
+          .evaluate((el) => el.scrollHeight - el.clientHeight);
+        expect(clipped).toBeLessThanOrEqual(1);
+        await page.getByRole("button", { name: "Receptböckerna" }).click();
+        seenShop = true;
+      }
       seenEvaluation ||= await page.getByTestId("evaluation").isVisible();
       if (await plainMove(page, name)) moved = true;
     }

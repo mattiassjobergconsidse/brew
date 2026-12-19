@@ -91,6 +91,12 @@ export type ClientMessage =
    * spectator view. The host ignores everything else it sends but pings.
    */
   | { readonly t: "watch"; readonly protocol: number; readonly build: string }
+  /**
+   * A look at the lobby before joining (the join form greys out taken
+   * colours and names). The host answers with one "lobby" message and keeps
+   * no record of the peer.
+   */
+  | { readonly t: "peek"; readonly protocol: number; readonly build: string }
   | { readonly t: "intent"; readonly seq: number; readonly action: Action }
   | { readonly t: "lobby"; readonly change: LobbyChange }
   /** "Stir the pot" commit for one tick (R-BREW-SYNC). */
@@ -115,6 +121,9 @@ export const clientMessageSchema = z.discriminatedUnion("t", [
     .strict(),
   z
     .object({ t: z.literal("watch"), protocol: z.number().int(), build: z.string().max(64) })
+    .strict(),
+  z
+    .object({ t: z.literal("peek"), protocol: z.number().int(), build: z.string().max(64) })
     .strict(),
   z.object({ t: z.literal("intent"), seq: z.number().int().min(1), action: actionSchema }).strict(),
   z.object({ t: z.literal("lobby"), change: lobbyChangeSchema }).strict(),

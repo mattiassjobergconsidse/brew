@@ -73,6 +73,7 @@ export const sv = {
   "join.namePlaceholder": "t.ex. Alva",
   "join.color": "Din färg",
   "join.colorTaken": "upptagen",
+  "join.nameTaken": "Namnet är redan taget i det här spelet.",
   "join.go": "Gå med",
   "join.badLink": "Länken är ogiltig. Be värden visa QR-koden igen.",
   "join.connecting": "Ansluter till värden …",

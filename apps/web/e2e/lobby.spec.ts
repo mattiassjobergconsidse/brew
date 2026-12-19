@@ -73,3 +73,25 @@ test("start screen: language switch, invalid code, bad join link", async ({ page
   await page.goto("./#/join?r=BAD&k=x");
   await expect(page.getByText("Länken är ogiltig")).toBeVisible();
 });
+
+test("the join form greys out taken colours and names", async ({ context }) => {
+  const a = await context.newPage();
+  await a.goto("./#/?net=tabs");
+  await a.getByRole("button", { name: "Skapa spel" }).click();
+  await a.getByLabel("Ditt namn").fill("Ada");
+  await a.getByRole("button", { name: /Röd/ }).click();
+  await a.getByRole("button", { name: "Skapa spel" }).click();
+  const link = await a.getByRole("button", { name: "Kopiera länk" }).getAttribute("data-link");
+  const b = await context.newPage();
+  await b.goto(link as string);
+  await expect(b.getByRole("button", { name: /Röd/ })).toBeDisabled();
+  await expect(b.getByRole("button", { name: /Blå/ })).toBeEnabled();
+  await b.getByLabel("Ditt namn").fill("ada");
+  await expect(b.getByText("Namnet är redan taget i det här spelet.")).toBeVisible();
+  await expect(b.getByRole("button", { name: "Gå med" })).toBeDisabled();
+  await b.getByLabel("Ditt namn").fill("Bo");
+  await b.getByRole("button", { name: /Blå/ }).click();
+  await b.getByRole("button", { name: "Gå med" }).click();
+  await expect(a.getByRole("heading", { name: "Spelare (2 av 4)" })).toBeVisible();
+  await expect(a.getByRole("list").getByText("Bo")).toBeVisible();
+});

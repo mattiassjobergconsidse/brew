@@ -71,6 +71,7 @@ export const en: Record<StringKey, string> = {
   "join.namePlaceholder": "e.g. Alva",
   "join.color": "Your colour",
   "join.colorTaken": "taken",
+  "join.nameTaken": "That name is already taken in this game.",
   "join.go": "Join",
   "join.badLink": "This link isn't valid. Ask the host to show the QR code again.",
   "join.connecting": "Connecting to the host …",

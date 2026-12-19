@@ -16,10 +16,11 @@ import {
   IndexedDbHostStore,
   LoopbackNetwork,
   loadDefaultStrategies,
+  peekLobby,
   type Transport,
   type TrysteroTransport,
 } from "@brew/net";
-import { DEFAULT_LOBBY_SETTINGS, newRoom, type RoomRef } from "@brew/protocol";
+import { DEFAULT_LOBBY_SETTINGS, type LobbyView, newRoom, type RoomRef } from "@brew/protocol";
 import { useSyncExternalStore } from "react";
 import { BUILD_ID } from "../build";
 import { appId, type NetMode, turnServers } from "./config";
@@ -169,13 +170,32 @@ export async function startHosting(opts: HostStart): Promise<HostSession> {
   return session;
 }
 
-/** Join someone else's room as a player. */
+/** A look at a room's lobby before joining (taken colours and names). */
+export interface RoomPeek {
+  /** The connection, handed to `joinRoom` so the room isn't joined twice. */
+  readonly transport: Transport;
+  /** Stop peeking (the connection stays open). */
+  stop(): void;
+}
+
+export async function peekRoom(
+  room: RoomRef,
+  net: NetMode,
+  onLobby: (lobby: LobbyView) => void,
+): Promise<RoomPeek> {
+  const transport = await networkTransport(net, room, "client");
+  const stop = peekLobby({ transport, build: BUILD_ID, onLobby });
+  return { transport, stop };
+}
+
+/** Join someone else's room as a player (over the peek's connection, if there was one). */
 export async function joinRoom(
   room: RoomRef,
   net: NetMode,
   profile: Profile,
+  existing?: Transport,
 ): Promise<PlayerSession> {
-  const network = await networkTransport(net, room, "client");
+  const network = existing ?? (await networkTransport(net, room, "client"));
   const client = new ClientRuntime({
     transport: network,
     playerToken: playerToken(net),

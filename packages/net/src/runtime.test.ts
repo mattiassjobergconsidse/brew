@@ -11,6 +11,7 @@ import { ManualTimers, settle } from "./__tests__/manualTimers";
 import { ClientRuntime } from "./client";
 import { HostRuntime } from "./host";
 import { LoopbackNetwork } from "./loopback";
+import { peekLobby } from "./peek";
 import { type HostSnapshot, type HostStore, IndexedDbHostStore, MemoryHostStore } from "./store";
 
 const REG = buildRegistry([basePack]);
@@ -100,6 +101,56 @@ describe("lobby", () => {
     const [a, b] = w.host.status.lobby.players;
     expect([a?.color, a?.ready]).toEqual(["yellow", true]);
     expect([b?.name, b?.color, b?.ready]).toEqual(["Bosse", "red", true]);
+  });
+
+  it('names are unique: a second "Bo" becomes "Bo 2", and a rename to a taken name is ignored', async () => {
+    const w = world();
+    w.join(0, { name: "Bo" });
+    const second = w.join(1, { name: " bo " });
+    const third = w.join(2, { name: "BO" });
+    await w.sync();
+    expect(w.host.status.lobby.players.map((p) => p.name)).toEqual(["Bo", "bo 2", "BO 3"]);
+    second.lobbyChange({ kind: "name", name: "bo" });
+    third.lobbyChange({ kind: "name", name: "Cy" });
+    await w.sync();
+    expect(w.host.status.lobby.players.map((p) => p.name)).toEqual(["Bo", "bo 2", "Cy"]);
+  });
+
+  it("a peek gets the lobby without taking a seat or counting as a TV", async () => {
+    const w = world();
+    w.join(0, { name: "Ada", color: "yellow" });
+    await w.sync();
+    const seen: string[][] = [];
+    const stop = peekLobby({
+      transport: w.net.connect("peeker"),
+      build: BUILD,
+      timers: w.timers,
+      onLobby: (l) => seen.push(l.players.map((p) => `${p.name}:${p.color}`)),
+    });
+    await w.sync();
+    expect(seen.at(-1)).toEqual(["Ada:yellow"]);
+    w.join(1, { name: "Bo", color: "blue" });
+    await w.sync();
+    w.timers.advance(3000);
+    await w.sync();
+    expect(seen.at(-1)).toEqual(["Ada:yellow", "Bo:blue"]);
+    expect(w.host.status.lobby.players).toHaveLength(2);
+    expect(w.host.status.lobby.watchers).toBe(0);
+    stop();
+    const count = seen.length;
+    w.timers.advance(9000);
+    await w.sync();
+    expect(seen).toHaveLength(count);
+    // Another build gets no lobby.
+    const other: unknown[] = [];
+    peekLobby({
+      transport: w.net.connect("old"),
+      build: "old",
+      timers: w.timers,
+      onLobby: (l) => other.push(l),
+    });
+    await w.sync();
+    expect(other).toEqual([]);
   });
 
   it("only the host reorders seats, changes settings, kicks and starts", async () => {

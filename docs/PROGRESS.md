@@ -487,3 +487,9 @@ Each session adds one entry: date, phase, what was done, deviations from the pla
 - Net test: a TV joins in the lobby and a second one mid-game; every raw message they receive through a whole bot game is checked for secrets; they can't start the game or act; leaving updates the count.
 - Web tests for the TV link, lobby, table and status line; e2e `tv.spec.ts` (TV link from the lobby, no seat taken, live chip on the TV, status line).
 - Screenshots at 1920×1080 (4 players).
+
+## 2026-12-19 — Fixes after owner testing
+
+- **Unique names:** the host makes names unique in a room (a second "Bo" joins as "Bo 2", case and spaces ignored) and ignores a rename to a taken name.
+- **Join form knows the lobby:** before joining, the page *peeks* at the lobby (new `peek` message; the host answers with the lobby and keeps no record, so no seat and no TV count). Taken colours are greyed out and can't be picked; a taken name shows an error and blocks "Join". The peek's connection is handed to the session when joining, so the room is never joined twice.
+- **Recipe books in the shop could not be scrolled to:** the action area is a scrolling flex column and its parchment panels (overflow hidden) shrank instead of overflowing. Its children no longer shrink; the full-game e2e now opens the books and checks nothing is clipped.
