@@ -15,7 +15,7 @@ export function Shell({ children }: { children: ReactNode }): ReactNode {
         <a href={href("home")} className="no-underline">
           <h1 className="gold-title m-0 text-6xl sm:text-7xl">Brygd</h1>
         </a>
-        <p className="mt-1 text-lg text-parch-200 italic">{t("app.subtitle")}</p>
+        <p className="mt-1 text-lg text-parch-100 italic">{t("app.subtitle")}</p>
       </header>
       <main className="flex flex-col gap-5">{children}</main>
     </div>

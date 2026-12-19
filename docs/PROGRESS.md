@@ -388,8 +388,41 @@ Each session adds one entry: date, phase, what was done, deviations from the pla
   - language switch, invalid code, bad link.
 - Screenshots of the start screen, host lobby and player lobby on a Pixel 7 viewport were checked by eye against STYLE_GUIDE (wood, parchment, gold, fonts).
 
-**Acceptance — not yet verified:** "two phones on the same Wi-Fi can create and join a lobby on the deployed site". This build hasn't been tested over real WebRTC: the workspace can't reach the signaling relays. It needs HTTPS (Trystero encrypts with `crypto.subtle`), so it must be tested on GitHub Pages, not on `pnpm dev:lan` over plain HTTP. If phones don't connect, the *Connection* panel at the bottom of the lobby shows how far they got.
+**Acceptance ✅ (2026-12-19):** the owner deployed this build and two phones connected through the Pages site. Background, as written before that check: "two phones on the same Wi-Fi can create and join a lobby on the deployed site". This build hasn't been tested over real WebRTC: the workspace can't reach the signaling relays. It needs HTTPS (Trystero encrypts with `crypto.subtle`), so it must be tested on GitHub Pages, not on `pnpm dev:lan` over plain HTTP. If phones don't connect, the *Connection* panel at the bottom of the lobby shows how far they got.
 
 **Notes**
 - Phase 8 listed Phase 9 (art) as a dependency. The lobby only needs the layout primitives in `components/ui.tsx`, so Phase 9 can follow without changes here.
 - Wake Lock and the clipboard need HTTPS too (fine on Pages).
+
+## 2026-12-19 — Phase 9 (design system and assets)
+
+**Done**
+- **Art-pack architecture** (STYLE_GUIDE §2):
+  - The `ArtPack` interface, with `useArt()`, `ArtProvider` and `ArtDefs`, and the default `basic` pack (flat SVG ported from the approved style board).
+  - Each piece has a fixed logical box. Positions come from `art/layout.ts`, so a later illustrated pack fits the same slots.
+  - A test renders every component with a fake pack and finds only the fake's drawings.
+- **Components** (`apps/web/src/game/`):
+  - `Chip`: 8 colours × their values. Each has its own lobe count, an original pictogram, a numeral, and an ARIA label like "Korsspindel 2" / "Garden spider 2".
+  - `Icon`: ruby, coin, VP tag, droplet and rat stone in player colours, full and empty flask, bag, die, seal 0 and 50.
+  - `DieFace`: all six faces.
+  - `Cauldron`, generated from the track data: a spiral of 53 bubbles with coins, VP tags and ruby markers, the ladle, the player-colour rim, chips, the droplet and the rat stone, and the scoring-bubble glow. There is a mini variant without numbers.
+  - `WhiteGauge`: amber one below the limit, red at it, "exploded" above.
+  - `TubeRack` (13 tubes), and `ScoreTrack` (0–50 with a rat at each of the 23 rat-tail gaps and the seal side).
+  - `FortuneCard`: violet or sky-blue family, with a crystal-ball text and a name ribbon.
+  - `RecipeBook`: prices with chip art, the effect, and set bookmarks.
+- **Texts in our own words, Swedish and English:** names for all 24 fortune cards plus their texts; effects for all 22 recipe books; ingredient names from STYLE_GUIDE §8; and icon, die and accessibility labels. The fortune names are new (for example "Grytan stiger" / "Rising broth"); none are the printed names, and the owner may rename them.
+- **Surfaces:** `.wood-surface` (planks + noise) next to `.parchment`.
+- **Sounds:** plop, cork, explosion, coin, ruby, die, fanfare and a bubbling loop, all synthesized with the Web Audio API, with no audio files. They are documented in the new `docs/design/CREDITS.md` together with the fonts (SIL OFL).
+- **Gallery** (`#/gallery`): every component and state, the chips in greyscale and with a deuteranopia filter, the sounds, and the surfaces. It is loaded on demand, so it isn't in the main bundle.
+
+**Acceptance**
+- **Gallery:** it renders everything. This is checked by unit tests (static rendering) and by a new e2e test that also requires no console errors.
+- **Contrast (WCAG AA):** `theme/contrast.test.ts` checks 18 text colour pairs from `tokens.css`. The check found that the subtitle (3.0:1) and the gold title on the lighter top of the page background failed. A new token, `--wood-600` (`#7f5a38`), is now the top of the background (noted in STYLE_GUIDE §3).
+  - The fortune timing label now sits on a parchment pill. The violet frame alone gave 2.8:1.
+- **Chips without colour:** every colour has a different lobe count, which a test enforces. The gallery shows the chips in greyscale and with a deuteranopia simulation (Viénot/Brettel/Mollon matrix); screenshots were checked by eye.
+- **Style board:** the chips, cauldron, icons and cards are the style board's drawings, ported to components.
+- **Tests: 685** (37 new); **E2E: 12**.
+
+**Notes**
+- **Main bundle:** about 495 kB (153 kB gzip), with the art pack and i18n included. Phase 13 can split further if needed.
+- **Sounds:** not yet hooked to game events. That, a volume setting and `prefers-reduced-motion` handling for animation are Phase 12.

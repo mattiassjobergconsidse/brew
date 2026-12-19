@@ -112,6 +112,8 @@ Also, by design (code review, not a script):
 - **The host is the only authority.** Clients send intents; the host applies them, so a client can never act for another seat (the host checks `action.player`).
 - **Never send the full state:** only `viewFor` per player and `eventsFor` per player. If you add an event that reveals hidden information (a draw, a card), redact it in `eventsFor` and add a test.
 - **Test the lobby in one browser with `net=tabs`:** `#/?net=tabs` makes rooms over BroadcastChannel, so several tabs are several players (each tab gets its own token). WebRTC needs HTTPS (Trystero's encryption uses `crypto.subtle`), so real phones are tested on the deployed site, not on `pnpm dev:lan` over plain HTTP.
+- **Never draw directly in game code:** use the components in `apps/web/src/game/` or `useArt()`; new drawings go into the art pack (`apps/web/src/art/basic/`) behind the `ArtPack` interface, at fixed logical sizes, and get a section in the gallery (`#/gallery`).
+- **New text colours:** add the pair to `apps/web/src/theme/contrast.test.ts` (WCAG AA).
 - **All UI text goes through `t()`** (`apps/web/src/i18n/`): add the key to `sv.ts` and `en.ts`; tests check both have the same keys and placeholders and that no string names the published game.
 - **Runtime tests use fake time and the loopback:** `ManualTimers` (`packages/net/src/__tests__/manualTimers.ts`) and `settle()` to let messages arrive; `await host.idle()` to wait for the host's queue.
 

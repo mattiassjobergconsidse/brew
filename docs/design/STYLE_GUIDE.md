@@ -59,6 +59,8 @@ How these were derived: sampled from the component photos, corrected for the war
 - White numerals on chips get a dark 1 px stroke for contrast on yellow and white chips.
 - A 5th player colour (for The Herb Witches) is set in Phase 16 from that box. Don't guess it.
 
+> **Phase 9 addition:** `--wood-600` (`#7f5a38`) is the top of the page background instead of `--wood-500`. Header text on the lighter wood fell below WCAG AA (e.g. the subtitle at 3.0:1). The look is otherwise unchanged; `apps/web/src/theme/contrast.test.ts` checks every text colour pair.
+
 ## 4. Typography (Google Fonts, OFL, self-hosted via `@fontsource` so they work offline)
 
 | Role | Font | Notes |

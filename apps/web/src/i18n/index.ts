@@ -70,6 +70,6 @@ export type Translate = (
 
 /** The current language and a `t()` bound to it; re-renders on a language switch. */
 export function useT(): { lang: Language; t: Translate } {
-  const lang = useSyncExternalStore(subscribe, getLanguage, () => "sv" as Language);
+  const lang = useSyncExternalStore(subscribe, getLanguage, getLanguage);
   return { lang, t: (key, vars) => translate(lang, key, vars) };
 }

@@ -7,6 +7,8 @@
   /* Surroundings */
   --wood-900: #3b2516;
   --wood-700: #6b4428;
+  /* Phase 9: top of the page background, darker than --wood-500 so header text meets WCAG AA. */
+  --wood-600: #7f5a38;
   --wood-500: #9e744a;
   --parch-100: #f6ecd6;
   --parch-200: #ead8b4;

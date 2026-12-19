@@ -489,7 +489,7 @@ The owner's copy is the **Swedish edition "Kvacksalvare"**. These facts were ver
 ---
 
 ### Phase 8 — Lobby and join flow (UI)
-**Status:** 🧪 Built 2026-12-19; acceptance (two phones on the deployed site) awaits the owner · **Depends on:** 7, 9 (only the layout primitives so far; the Phase 9 art isn't needed in the lobby)
+**Status:** ✅ Done 2026-12-19 (owner verified two phones on the deployed site) · **Depends on:** 7, 9 (only the layout primitives so far; the Phase 9 art isn't needed in the lobby)
 
 - [x] Start screen: *Create game* / *Join with code* / language switch (sv default)
 - [x] Host lobby: QR code + text code + copy-link; player list with connection dots; **seat order** (drag to reorder; start player random or chosen); settings (board side: standard/test-tube; set preset or custom per colour); a **"House rules" panel** listing every `houseRules` key with a one-line plain-language explanation (sv/en), the default marked "Standard", a *Reset to standard* button, and the last-used house rules remembered on the host device (IndexedDB). Clients see the active house rules (read-only) in the lobby and from the in-game menu; *Start* enabled with 2–4 ready players
@@ -504,16 +504,16 @@ The owner's copy is the **Swedish edition "Kvacksalvare"**. These facts were ver
 ---
 
 ### Phase 9 — Design system & assets (implements STYLE_GUIDE)
-**Status:** ⬜ · **Depends on:** 0, 1 · Style board ✅ approved by the owner 2026-12-17 (tone, palette, fonts, chip silhouettes per STYLE_GUIDE are fixed)
+**Status:** ✅ Done 2026-12-19 · **Depends on:** 0, 1 · Style board ✅ approved by the owner 2026-12-17 (tone, palette, fonts, chip silhouettes per STYLE_GUIDE are fixed)
 
-- [ ] **Art-pack architecture** (STYLE_GUIDE §2): `ArtPack` interface + the default `basic` SVG pack; components render via the active pack, no direct asset imports in game code
-- [ ] `<Chip color value size>` generator: per-colour lobe silhouettes, original pictograms, numerals, ARIA labels (STYLE_GUIDE §5)
-- [ ] `<Cauldron>` generated from the track data (spiral, coin numbers, VP tags, ruby markers, ladle, player-colour rim; full and mini variants; scoring-bubble glow; white gauge)
-- [ ] `<TubeRack>` (variant), `<ScoreTrack>` (0–50, rat-tail markers from the data, seal lap), `<FortuneCard>` (violet/sky families), `<RecipeBook>` (prices + own-words effect summary, set bookmarks)
-- [ ] Icons: ruby, coin, VP tag, droplet, rat stone, flask (full/empty), bag, bonus die (faces: pumpkin, droplet→, ruby, 2, 1, 1), seal
-- [ ] Noise texture filters; wood and parchment surfaces
-- [ ] Sound set (CC0 or generated) + `docs/design/CREDITS.md`
-- [ ] Gallery route `#/gallery` showing every component and state (light check against the style board)
+- [x] **Art-pack architecture** (STYLE_GUIDE §2): `ArtPack` interface + the default `basic` SVG pack; components render via the active pack, no direct asset imports in game code
+- [x] `<Chip color value size>` generator: per-colour lobe silhouettes, original pictograms, numerals, ARIA labels (STYLE_GUIDE §5)
+- [x] `<Cauldron>` generated from the track data (spiral, coin numbers, VP tags, ruby markers, ladle, player-colour rim; full and mini variants; scoring-bubble glow; white gauge)
+- [x] `<TubeRack>` (variant), `<ScoreTrack>` (0–50, rat-tail markers from the data, seal lap), `<FortuneCard>` (violet/sky families), `<RecipeBook>` (prices + own-words effect summary, set bookmarks)
+- [x] Icons: ruby, coin, VP tag, droplet, rat stone, flask (full/empty), bag, bonus die (faces: pumpkin, droplet→, ruby, 2, 1, 1), seal
+- [x] Noise texture filters; wood and parchment surfaces
+- [x] Sound set (CC0 or generated) + `docs/design/CREDITS.md`
+- [x] Gallery route `#/gallery` showing every component and state (light check against the style board)
 
 **Acceptance:** the gallery renders everything; WCAG AA contrast for text; the chip silhouettes are distinguishable in greyscale and a deuteranopia simulation; the result matches the approved style board.
 

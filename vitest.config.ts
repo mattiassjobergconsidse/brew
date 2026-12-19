@@ -38,6 +38,8 @@ export default defineConfig({
           name: "web",
           include: ["apps/web/src/**/*.test.{ts,tsx}"],
           environment: "node",
+          // Let tests read CSS as text (`tokens.css?raw` in the contrast test).
+          css: { include: [/tokens\.css/] },
         },
       },
     ],

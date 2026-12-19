@@ -83,7 +83,7 @@ export function HomePage({ params }: { params: URLSearchParams }): ReactNode {
           ) : null}
         </form>
       </Panel>
-      <p className="text-center font-ui text-sm text-parch-300">
+      <p className="text-center font-ui text-sm text-parch-200">
         <a href={href("gallery")} className="text-parch-200">
           {t("home.gallery")}
         </a>
