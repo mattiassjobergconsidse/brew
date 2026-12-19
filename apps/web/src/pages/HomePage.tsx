@@ -92,6 +92,11 @@ export function HomePage({ params }: { params: URLSearchParams }): ReactNode {
           <SettingsPanel heading={false} />
         </div>
       </details>
+      <p className="text-center font-ui text-base">
+        <a href={href("history")} className="font-extrabold text-parch-100">
+          {t("history.link")}
+        </a>
+      </p>
       <p className="text-center font-ui text-sm text-parch-200">
         <a href={href("gallery")} className="text-parch-200">
           {t("home.gallery")}

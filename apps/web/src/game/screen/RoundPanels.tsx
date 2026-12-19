@@ -206,9 +206,14 @@ export function EndScreen({
       ) : (
         <p className="m-0 font-body text-sm text-ink-600">{t("end.waitHost")}</p>
       )}
-      <a href={href("home")} className="font-ui font-extrabold text-gold-800">
-        {t("app.toHome")}
-      </a>
+      <p className="m-0 flex flex-wrap gap-4">
+        <a href={href("history")} className="font-ui font-extrabold text-gold-800">
+          {t("history.link")}
+        </a>
+        <a href={href("home")} className="font-ui font-extrabold text-gold-800">
+          {t("app.toHome")}
+        </a>
+      </p>
     </section>
   );
 }

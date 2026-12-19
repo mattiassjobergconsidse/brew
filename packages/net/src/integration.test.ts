@@ -5,7 +5,7 @@
  * round; one test drops and rejoins a client mid-game, another restarts the
  * host mid-game from its saved snapshot.
  */
-import { createHeuristicBot } from "@brew/bots";
+import { createHeuristicBot, createRandomBot } from "@brew/bots";
 import { basePack } from "@brew/content";
 import {
   type Action,
@@ -408,4 +408,107 @@ describe("Phase 7 acceptance: whole games over the loopback", () => {
     await t.host.idle();
     expect(t.host.status.lobby.watchers).toBe(1);
   }, 60_000);
+
+  it("computer players (Phase 18): the host adds them, they play their seats, and a restore carries on", async () => {
+    const net = new LoopbackNetwork();
+    const store = new MemoryHostStore();
+    const timers = new ManualTimers();
+    const brains = new Map<string, ReturnType<typeof createHeuristicBot>>();
+    const botMove: NonNullable<ConstructorParameters<typeof HostRuntime>[0]["botMove"]> = (i) => {
+      const brain =
+        brains.get(i.player) ??
+        (i.level === "easy"
+          ? createRandomBot(`r-${i.player}`)
+          : createHeuristicBot({ seed: i.player }));
+      brains.set(i.player, brain);
+      return brain.decide(i);
+    };
+    const options = { ...hostOn(net, store, timers), botMove, botDelayMs: 500 };
+    let host = new HostRuntime(options);
+    const own = new ClientRuntime({
+      transport: net.connect("dev0"),
+      playerToken: token(0),
+      name: "Ada",
+      build: BUILD,
+      timers,
+    });
+    const bo = new ClientRuntime({
+      transport: net.connect("dev1"),
+      playerToken: token(1),
+      name: "Bo",
+      build: BUILD,
+      timers,
+    });
+    await settle();
+    await host.idle();
+    // Only the host may add computer players; the names stay unique; at most 4 seats.
+    bo.lobbyChange({ kind: "addBot", name: "Dator", level: "easy" });
+    for (const level of ["easy", "normal", "normal"] as const)
+      own.lobbyChange({ kind: "addBot", name: "Dator", level });
+    await settle();
+    await host.idle();
+    const lobby = host.status.lobby;
+    expect(lobby.players.map((p) => [p.name, p.bot, p.ready, p.connected])).toEqual([
+      ["Ada", null, true, true],
+      ["Bo", null, false, true],
+      ["Dator", "easy", true, true],
+      ["Dator 2", "normal", true, true],
+    ]);
+    // The host removes one with the usual kick.
+    own.lobbyChange({ kind: "kick", player: lobby.players[3]?.id as string });
+    bo.lobbyChange({ kind: "ready", ready: true });
+    own.lobbyChange({ kind: "start" });
+    await settle();
+    await host.idle();
+    await settle();
+    expect(host.status.state?.seatOrder).toHaveLength(3);
+
+    const people = new Map([
+      [own, createHeuristicBot({ seed: "ada" })],
+      [bo, createHeuristicBot({ seed: "bo" })],
+    ]);
+    let botMoves = 0;
+    let restored = false;
+    for (let n = 0; n < 20000; n++) {
+      await settle(1);
+      await host.idle();
+      const state = host.status.state as GameState;
+      if (state.status === "finished") break;
+      // Halfway, the host's device restarts: the restored host resumes the computer's turns.
+      if (!restored && state.round === 5) {
+        host.close();
+        net.disconnect("host");
+        await settle();
+        host = (await HostRuntime.restore({
+          ...options,
+          transport: net.connect("host"),
+        })) as HostRuntime;
+        restored = true;
+        await settle();
+        continue;
+      }
+      const actor = [own, bo].find(
+        (c) => c.snapshot.actions.length > 0 && c.snapshot.version === host.status.version,
+      );
+      if (actor) {
+        const action = people.get(actor)?.decide({
+          state,
+          player: actor.snapshot.seat as string,
+          actions: actor.snapshot.actions,
+          registry: REG,
+        }) as Action;
+        await actor.act(action);
+      } else {
+        const before = host.status.version;
+        timers.advance(500);
+        await settle();
+        await host.idle();
+        if (host.status.version > before) botMoves++;
+      }
+    }
+    expect(restored).toBe(true);
+    expect((host.status.state as GameState).status).toBe("finished");
+    expect(botMoves).toBeGreaterThan(20);
+    host.close();
+  }, 120_000);
 });

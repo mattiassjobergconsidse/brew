@@ -9,6 +9,11 @@ import { useLocation } from "./router";
 const HostPage = lazy(() => import("./pages/HostPage").then((m) => ({ default: m.HostPage })));
 const JoinPage = lazy(() => import("./pages/JoinPage").then((m) => ({ default: m.JoinPage })));
 
+/** Past games and stats: only loaded when opened. */
+const HistoryPage = lazy(() =>
+  import("./pages/HistoryPage").then((m) => ({ default: m.HistoryPage })),
+);
+
 /** The rules in brief: only loaded when opened. */
 const RulesPage = lazy(() => import("./pages/RulesPage").then((m) => ({ default: m.RulesPage })));
 
@@ -45,6 +50,12 @@ function Page(): ReactNode {
       return (
         <Suspense fallback={null}>
           <JoinPage params={params} />
+        </Suspense>
+      );
+    case "history":
+      return (
+        <Suspense fallback={null}>
+          <HistoryPage />
         </Suspense>
       );
     case "rules":

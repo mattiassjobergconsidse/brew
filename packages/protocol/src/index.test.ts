@@ -156,7 +156,9 @@ describe("client messages", () => {
 
 describe("host messages", () => {
   const lobby = {
-    players: [{ id: "p1", name: "Ada", color: "red", ready: true, connected: true, host: true }],
+    players: [
+      { id: "p1", name: "Ada", color: "red", ready: true, connected: true, host: true, bot: null },
+    ],
     settings: DEFAULT_LOBBY_SETTINGS,
     started: false,
     minPlayers: 2,

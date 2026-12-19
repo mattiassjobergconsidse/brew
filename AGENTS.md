@@ -118,6 +118,7 @@ Also, by design (code review, not a script):
 - **Never draw directly in game code:** use the components in `apps/web/src/game/` or `useArt()`; new drawings go into the art pack (`apps/web/src/art/basic/`) behind the `ArtPack` interface, at fixed logical sizes, and get a section in the gallery (`#/gallery`).
 - **New text colours:** add the pair to `apps/web/src/theme/contrast.test.ts` (WCAG AA).
 - **All UI text goes through `t()`** (`apps/web/src/i18n/`): add the key to `sv.ts` and `en.ts`; tests check both have the same keys and placeholders and that no string names the published game.
+- **Computer players run on the host** (`HostOptions.botMove`): never move a bot from a client, and keep bots out of the engine's state (they are lobby seats with `bot` set).
 - **Runtime tests use fake time and the loopback:** `ManualTimers` (`packages/net/src/__tests__/manualTimers.ts`) and `settle()` to let messages arrive; `await host.idle()` to wait for the host's queue.
 
 ## 8. How to add a content pack (from Phase 2 on)

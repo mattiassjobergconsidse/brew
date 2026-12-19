@@ -4,6 +4,7 @@
  * `ClientRuntime` snapshot; the host's own UI is a normal client on a
  * loopback, so host and players see the same lobby.
  */
+import { type Bot, createHeuristicBot, createRandomBot } from "@brew/bots";
 import { basePack } from "@brew/content";
 import { buildRegistry } from "@brew/engine";
 import {
@@ -11,6 +12,7 @@ import {
   combineTransports,
   createBroadcastChannelTransport,
   createTrysteroTransport,
+  type HostOptions,
   HostRuntime,
   type HostStore,
   IndexedDbHostStore,
@@ -154,6 +156,7 @@ export async function startHosting(opts: HostStart): Promise<HostSession> {
     hostToken,
     store,
     initialSettings: { ...DEFAULT_LOBBY_SETTINGS, houseRules: await loadHouseRules() },
+    botMove: computerPlayers(room.roomId),
   };
   const host = snapshot ? new HostRuntime(hostOptions, snapshot) : new HostRuntime(hostOptions);
   const me = snapshot?.players.find((p) => p.token === hostToken);
@@ -252,6 +255,26 @@ export async function watchRoom(room: RoomRef, net: NetMode): Promise<TvSession>
   };
   setSession(session);
   return session;
+}
+
+/**
+ * Computer players (Phase 18), run on the host's device: "easy" picks any
+ * legal move at random, "normal" is the heuristic bot (draws while the risk of
+ * exploding is under 25 %, buys by value). One brain per seat, seeded by the
+ * room and seat so a restored game keeps the same personalities.
+ */
+export function computerPlayers(roomId: string): NonNullable<HostOptions["botMove"]> {
+  const brains = new Map<string, Bot>();
+  return (input) => {
+    const key = `${input.player}:${input.level}`;
+    let brain = brains.get(key);
+    if (!brain) {
+      const seed = `${roomId}:${input.player}`;
+      brain = input.level === "easy" ? createRandomBot(seed) : createHeuristicBot({ seed });
+      brains.set(key, brain);
+    }
+    return brain.decide(input);
+  };
 }
 
 /** The latest saved room on this device, to offer "resume" on the start screen. */

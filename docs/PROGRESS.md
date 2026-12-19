@@ -523,3 +523,16 @@ Each session adds one entry: date, phase, what was done, deviations from the pla
 
 **Waiting for the owner**
 - Push, then check the "E2E" run in GitHub Actions: acceptance is green there in under 10 minutes.
+
+## 2026-12-19 — Phase 18 (optional extras: computer players, history)
+
+**Done**
+- **Computer players:** the host taps *Lägg till datorspelare* in the lobby and picks *Lätt* or *Medel*. Seats are never filled automatically. The computer gets a free colour and a name ("Dator 1", …), shows a "Dator · Medel" badge, can be removed like any player, plays with a short pause on the host's device, and keeps playing after the host reloads.
+- **History and stats:** each finished game is saved on the device (IndexedDB). `#/history` (link on the start page and end screen) shows games played, wins, win rate, best and average score, average place and your most bought ingredients, plus a list of games; it can be cleared.
+- Protocol: `LobbyPlayer.bot`, lobby change `addBot` (host only). Net: `HostOptions.botMove`/`botDelayMs`. Web now depends on `@brew/bots`; new dev dependency `fake-indexeddb` for the history tests.
+
+**Checks**
+- `pnpm check`: **758** tests; e2e: **50** passed (new `bots.spec.ts`, history check in the 2-player game, axe scans of the lobby with a computer and the history page).
+
+**Not chosen (still open in PLAN)**
+- Host migration, hosted relay, Capacitor/TWA (that one waits for Phase 13).

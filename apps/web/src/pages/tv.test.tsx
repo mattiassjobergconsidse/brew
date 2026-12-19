@@ -56,8 +56,8 @@ function brewing(): GameState {
 
 const lobby = (started: boolean): LobbyView => ({
   players: [
-    { id: "p1", name: "Ada", color: "red", ready: true, connected: true, host: true },
-    { id: "p2", name: "Bo", color: "blue", ready: false, connected: true, host: false },
+    { id: "p1", name: "Ada", color: "red", ready: true, connected: true, host: true, bot: null },
+    { id: "p2", name: "Bo", color: "blue", ready: false, connected: true, host: false, bot: null },
   ],
   settings: DEFAULT_LOBBY_SETTINGS,
   started,

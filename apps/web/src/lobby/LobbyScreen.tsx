@@ -11,6 +11,7 @@ import { type StringKey, useT } from "../i18n";
 import { useClientSnapshot, useLeaveWarning, useWakeLock } from "../session/hooks";
 import { saveHouseRules } from "../session/prefs";
 import type { Session } from "../session/session";
+import { AddBot } from "./AddBot";
 import { DiagnosticsPanel } from "./DiagnosticsPanel";
 import { HouseRulesPanel } from "./HouseRulesPanel";
 import { InvitePanel } from "./InvitePanel";
@@ -110,7 +111,10 @@ export function LobbyScreen({ session }: { session: Session }): ReactNode {
             onKick={(player) => change({ kind: "kick", player })}
           />
           {isHost && !started ? (
-            <p className="m-0 mt-3 font-body text-sm text-ink-600">{t("lobby.dragHint")}</p>
+            <>
+              <p className="m-0 mt-3 font-body text-sm text-ink-600">{t("lobby.dragHint")}</p>
+              <AddBot players={lobby.players} max={lobby.maxPlayers} onAdd={change} />
+            </>
           ) : null}
           {!isHost && !started && me ? (
             <div className="mt-4 flex flex-wrap items-center gap-3">

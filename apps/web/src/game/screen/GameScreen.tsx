@@ -13,6 +13,8 @@ import { SettingsPanel } from "../../components/SettingsPanel";
 import { Button, Notice } from "../../components/ui";
 import { useDialog } from "../../components/useDialog";
 import { GameHouseRules, GameIngredients, QuickReference } from "../../help/Help";
+import { addBought, takeBought } from "../../history/bought";
+import { recordOf, saveGame } from "../../history/history";
 import { hasKey, useT } from "../../i18n";
 import { DiagnosticsPanel } from "../../lobby/DiagnosticsPanel";
 import { TvInvite } from "../../lobby/TvInvite";
@@ -144,14 +146,44 @@ export function GameScreen({ session }: { session: Session }): ReactNode {
   }, [nudgeKey]);
 
   const logged = useRef(0);
+  const logRef = useRef<RoundLog>(EMPTY_LOG);
   useEffect(() => {
     const v = snap.view;
     if (!v || logged.current === snap.version) return;
     logged.current = snap.version;
-    setLog((l) => appendLog(l, snap.events, snap.version, v.step?.id ?? "", v.round));
+    const next = appendLog(logRef.current, snap.events, snap.version, v.step?.id ?? "", v.round);
+    logRef.current = next;
+    setLog(next);
+    // What this player bought, for the game history (Phase 18).
+    for (const e of next.entries)
+      if (
+        e.version === snap.version &&
+        e.step === STEP.scoreAndShop.id &&
+        e.event.type === "chipGained" &&
+        e.event.player === snap.seat
+      )
+        addBought(session.room.roomId, e.event.color);
     if (snap.events.some((e) => e.type === "roundStarted" || e.type === "gameStarted"))
       setBanner(v.round);
-  }, [snap.version, snap.events, snap.view]);
+  }, [snap.version, snap.events, snap.view, snap.seat, session.room.roomId]);
+
+  // Save the finished game in this device's history, once (Phase 18).
+  const saved = useRef<string | null>(null);
+  useEffect(() => {
+    const v = snap.view;
+    if (v?.status !== "finished" || session.kind === "tv") return;
+    const record = recordOf(
+      session.room.roomId,
+      v,
+      tableOf(v),
+      snap.lobby?.players ?? [],
+      takeBought(session.room.roomId),
+      Date.now(),
+    );
+    if (saved.current === record.id) return;
+    saved.current = record.id;
+    void saveGame(record).catch(() => {});
+  }, [snap.view, snap.lobby, session.kind, session.room.roomId]);
 
   const act = useCallback(
     (p: Promise<IntentResult>) =>

@@ -65,6 +65,7 @@ describe("starting and inviting", () => {
       name: `P${i}`,
       connected: true,
       host: i === 0,
+      bot: null,
       ...p,
     })),
     settings: DEFAULT_LOBBY_SETTINGS,

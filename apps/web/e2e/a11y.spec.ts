@@ -64,3 +64,41 @@ test("lobby, join form, game table, menu, help and TV", async ({ context }) => {
   await expect(tv.getByRole("heading", { name: "Runda 1 av 9" })).toBeVisible();
   await scan(tv, "TV game");
 });
+
+test("lobby with a computer player, and the history page", async ({ context }) => {
+  const a = await context.newPage();
+  await a.goto("./#/?net=tabs");
+  await a.getByRole("button", { name: "Skapa spel" }).click();
+  await a.getByLabel("Ditt namn").fill("Ada");
+  await a.getByRole("button", { name: /Röd/ }).click();
+  await a.getByRole("button", { name: "Skapa spel" }).click();
+  await a.getByRole("button", { name: "Lägg till datorspelare" }).click();
+  await expect(a.getByText("Dator · Medel")).toBeVisible();
+  await scan(a, "lobby with computer");
+  await a.goto("./#/history");
+  await expect(a.getByText("Inga avslutade spel")).toBeVisible();
+  await scan(a, "history empty");
+  // One saved game, written the way the app stores it.
+  await a.evaluate(`new Promise((done) => {
+    const r = indexedDB.open("brygd-history", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("games", { keyPath: "id" });
+    r.onsuccess = () => {
+      const tx = r.result.transaction("games", "readwrite");
+      tx.objectStore("games").put({
+        id: "R:p1=61,p2=40",
+        finishedAt: Date.now(),
+        rounds: 9,
+        me: "p1",
+        players: [
+          { id: "p1", name: "Ada", color: "red", score: 61, place: 1, bot: false },
+          { id: "p2", name: "Dator 1", color: "blue", score: 40, place: 2, bot: true },
+        ],
+        bought: { orange: 2, green: 3 },
+      });
+      tx.oncomplete = () => done();
+    };
+  })`);
+  await a.reload();
+  await expect(a.getByText("Ada (du)")).toBeVisible();
+  await scan(a, "history");
+});

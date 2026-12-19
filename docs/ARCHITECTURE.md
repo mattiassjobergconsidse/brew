@@ -260,10 +260,16 @@ Built from a whitelist, so new state is hidden unless added on purpose.
 
 - **Where:** `apps/web/e2e/`, Playwright against the production build (`vite preview`), test transport `net=tabs` (BroadcastChannel between tabs of one browser context).
 - **Helpers** (`helpers.ts`): `createRoom`, `join`, `startGame({ players, lockstep })`, `chipCount` (from the cauldron's spoken label) and a **UI bot** (`botMove`, `playToEnd`) that plays a tab only through visible buttons, with a seeded random generator. Styles: *greedy* (draws until the pot explodes) and *careful* (stops after 2–5 chips).
-- **Suites:** smoke, lobby (incl. taken names/colours), game (free brewing, stir the pot, a whole 2-player game with the shop checks and play again, a whole 4-player bot game), TV, accessibility (axe), resilience (version mismatch, player reload, host reload).
+- **Suites:** smoke, lobby (incl. taken names/colours), computer players (`bots.spec.ts`), game (free brewing, stir the pot, a whole 2-player game with the shop checks and play again, a whole 4-player bot game), TV, accessibility (axe), resilience (version mismatch, player reload, host reload).
 - **Projects:** Pixel 7, iPhone 14 (in Chromium) and desktop. Tests tagged `@long` (whole games) run on desktop only.
 - **Version mismatch:** only in the test transport, a link's `&build=…` makes a joining client report another build (`clientBuild`), so the "other version" screen can be tested.
 - **CI:** `.github/workflows/e2e.yml` on pushes to main, pull requests and by hand; 1 retry and 2 workers in CI; traces and screenshots of failures are uploaded as the `playwright-traces` artifact.
+
+### 6.7 Computer players and history (Phase 18)
+
+- **Computer players:** only the host adds them, in the lobby (`lobby/AddBot.tsx`, level *Lätt* = `createRandomBot`, *Medel* = `createHeuristicBot`). The lobby change `addBot` gives the seat a free colour, a unique name ("Dator 1", …) and `bot: level` in `LobbyPlayer`; a kick removes it. They never fill seats by themselves.
+- **Who moves them:** the `HostRuntime` (option `botMove`, given by `computerPlayers(roomId)` in `session.ts`). After every commit it looks for computer seats with legal actions and, after `botDelayMs` (900 ms), queues their move like any other intent. An illegal answer falls back to "stop". The computer seats are stored with the room, so a host reload keeps them playing.
+- **History:** `history/history.ts` stores one `GameRecord` per finished game in IndexedDB (`brygd-history`/`games`, at most 200, newest first); the id is room + final scores, so several tabs of one device save it once. `statsOf` makes the numbers; purchases are counted from my own `chipGained` events during the shop (`history/bought.ts`, sessionStorage). TV screens save nothing. `#/history` is linked from the start page and the end screen.
 
 ## 7. Quality gates
 

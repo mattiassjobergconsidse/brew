@@ -656,12 +656,12 @@ A big screen (TV, laptop, tablet) at `#/table` follows the game without playing.
 ---
 
 ### Phase 18 — Optional extras (pick as desired)
-**Status:** ⬜ · **Depends on:** 11 (the Capacitor/TWA wrapper also needs 13) · *Built before 13 at the owner's request; the owner picks the extras at the start of the phase.*
+**Status:** ✅ Done 2026-12-19 (the two extras the owner picked) · **Depends on:** 11 (the Capacitor/TWA wrapper also needs 13) · *Built before 13 at the owner's request. On 2026-12-19 the owner picked "bots" and "history"; computer players are added by the host by hand and never take a seat by themselves. The other three items are not chosen for now and stay open.*
 
 - [ ] Host migration: if the host disappears for > N s, the client with the lowest seat promotes itself using the latest snapshot. Requires sending the RNG state to a designated backup client (accept the cheating trade-off among friends)
-- [ ] Bots fill empty seats in online games
+- [x] Bots fill empty seats in online games — the host adds computer players (easy = random bot, medium = heuristic bot) in the lobby; they play on the host's device
 - [ ] Hosted relay `Transport` (Cloudflare Durable Objects / PartyKit) as an alternative to P2P
-- [ ] Game history and stats in IndexedDB
+- [x] Game history and stats in IndexedDB — `#/history`: each finished game on this device, plus played, wins, best, average, place and most bought ingredients
 - [ ] Capacitor/TWA wrapper so the host can run as an installed Android app
 
 ---

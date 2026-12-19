@@ -21,6 +21,7 @@
  */
 import {
   type Action,
+  type ActionDescriptor,
   type ActionResult,
   applyAction,
   type ContentRegistry,
@@ -38,6 +39,7 @@ import {
   viewFor,
 } from "@brew/engine";
 import {
+  type BotLevel,
   base64url,
   type ClientMessage,
   DEFAULT_LOBBY_SETTINGS,
@@ -76,6 +78,22 @@ export interface HostOptions {
   readonly randomBytes?: (n: number) => Uint8Array;
   /** Settings for a new room (e.g. the host's last-used house rules); ignored on restore. */
   readonly initialSettings?: LobbySettings;
+  /**
+   * Computer players (Phase 18): picks a bot's next action. The app plugs in
+   * `@brew/bots` here (the network package doesn't depend on it). Without it,
+   * the host doesn't accept computer players.
+   */
+  readonly botMove?: (input: BotMoveInput) => Action | null;
+  /** Pause before each computer move, so people can follow (default 900 ms). */
+  readonly botDelayMs?: number;
+}
+
+export interface BotMoveInput {
+  readonly state: GameState;
+  readonly player: PlayerId;
+  readonly level: BotLevel;
+  readonly actions: readonly ActionDescriptor[];
+  readonly registry: ContentRegistry;
 }
 
 /** What the host UI may read. */
@@ -105,6 +123,8 @@ export class HostRuntime {
   private readonly unsubs: Unsubscribe[];
   private readonly timers: Timers;
   private saveError: string | null = null;
+  /** The pending computer move, if one is scheduled. */
+  private botTimer: unknown = null;
   private closed = false;
 
   constructor(
@@ -121,6 +141,8 @@ export class HostRuntime {
       t.onPeerJoin((peer) => this.peers.set(peer, this.peers.get(peer) ?? null)),
       t.onPeerLeave((peer) => this.enqueue(() => this.onLeave(peer))),
     ];
+    // A restored game whose next move is a computer player's carries on by itself.
+    this.scheduleBots();
   }
 
   /** Rebuild a host from its saved snapshot (host tab reloaded); null if there is none. */
@@ -153,6 +175,8 @@ export class HostRuntime {
 
   close(): void {
     this.closed = true;
+    if (this.botTimer !== null) this.timers.clearTimeout(this.botTimer as never);
+    this.botTimer = null;
     for (const u of this.unsubs) u();
     this.changed.clear();
   }
@@ -305,6 +329,27 @@ export class HostRuntime {
         this.settings = next;
         break;
       }
+      case "addBot": {
+        if (!me.host || !this.options.botMove) return;
+        if (this.players.size >= this.options.registry.maxPlayers) return;
+        const taken = new Set([...this.players.values()].map((p) => p.color));
+        const color = PLAYER_COLORS.find((c) => !taken.has(c)) ?? null;
+        const id = `p${this.nextPlayer++}`;
+        this.players.set(id, {
+          id,
+          token: `bot:${id}`,
+          name: uniqueName(
+            change.name,
+            [...this.players.values()].map((p) => p.name),
+          ),
+          color,
+          ready: true,
+          host: false,
+          bot: change.level,
+        });
+        this.seatOrder.push(id);
+        break;
+      }
       case "start":
         if (!me.host || !this.canStart()) return;
         return this.startGame();
@@ -320,7 +365,8 @@ export class HostRuntime {
     if (!me.host || this.game?.state.status !== "finished") return;
     this.game = null;
     this.acks = {};
-    for (const p of this.players.values()) this.players.set(p.id, { ...p, ready: p.host });
+    for (const p of this.players.values())
+      this.players.set(p.id, { ...p, ready: p.host || p.bot !== undefined });
     await this.commit({ lobby: true });
   }
 
@@ -426,6 +472,57 @@ export class HostRuntime {
       for (const peer of this.spectators) this.sendSpectatorState(peer, what.events);
     }
     this.changed.emit();
+    this.scheduleBots();
+  }
+
+  // ── Computer players (Phase 18) ─────────────────────────────────────────────
+
+  /** Computer players who have something to do now, in seat order. */
+  private busyBots(): HostPlayerRecord[] {
+    const state = this.game?.state;
+    if (state?.status !== "playing") return [];
+    return this.seatOrder
+      .map((id) => this.players.get(id) as HostPlayerRecord)
+      .filter((p) => p.bot && legalActions(state, p.id, this.options.registry).length > 0);
+  }
+
+  /**
+   * After every change: if a computer player can act, schedule one move after
+   * a short pause. Each move goes through the same queue as a person's, and
+   * its commit schedules the next.
+   */
+  private scheduleBots(): void {
+    if (this.closed || this.botTimer !== null || !this.options.botMove) return;
+    if (this.busyBots().length === 0) return;
+    this.botTimer = this.timers.setTimeout(() => {
+      this.botTimer = null;
+      this.enqueue(() => this.botTurn());
+    }, this.options.botDelayMs ?? 900);
+  }
+
+  private async botTurn(): Promise<void> {
+    const bot = this.busyBots()[0];
+    const state = this.game?.state;
+    if (!bot?.bot || !state || !this.options.botMove) return;
+    const actions = legalActions(state, bot.id, this.options.registry);
+    const action = this.options.botMove({
+      state,
+      player: bot.id,
+      level: bot.bot,
+      actions,
+      registry: this.options.registry,
+    });
+    const result = action ? this.apply(bot.id, action) : null;
+    // A bot that can't decide or picks an illegal move must not stall the game: stop it here.
+    if (!result?.ok) {
+      const fallback = actions.find((a) => a.type === "commit")
+        ? ({ type: "commit", player: bot.id, payload: "stop" } as Action)
+        : null;
+      const retry = fallback ? this.apply(bot.id, fallback) : null;
+      if (retry?.ok) return this.commit({ events: retry.events });
+      return;
+    }
+    await this.commit({ events: result.events });
   }
 
   private async persist(): Promise<void> {
@@ -485,8 +582,9 @@ export class HostRuntime {
           name: p.name,
           color: p.color,
           ready: p.ready,
-          connected: connected.has(id),
+          connected: p.bot ? true : connected.has(id),
           host: p.host,
+          bot: p.bot ?? null,
         };
       }),
       settings: this.settings,

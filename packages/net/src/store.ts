@@ -5,7 +5,7 @@
  * `MemoryHostStore` (tests) and `IndexedDbHostStore` (the browser).
  */
 import type { Action, GameSetup, GameState, PlayerColor, PlayerId } from "@brew/engine";
-import type { HostMessage, LobbySettings } from "@brew/protocol";
+import type { BotLevel, HostMessage, LobbySettings } from "@brew/protocol";
 import { wireCopy } from "./transport";
 
 export interface HostPlayerRecord {
@@ -16,6 +16,8 @@ export interface HostPlayerRecord {
   readonly color: PlayerColor | null;
   readonly ready: boolean;
   readonly host: boolean;
+  /** A computer player run by the host (Phase 18); absent for people. */
+  readonly bot?: BotLevel;
 }
 
 export interface HostGameRecord {

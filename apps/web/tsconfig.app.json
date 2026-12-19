@@ -12,6 +12,7 @@
   "references": [
     { "path": "../../packages/engine" },
     { "path": "../../packages/content" },
+    { "path": "../../packages/bots" },
     { "path": "../../packages/protocol" },
     { "path": "../../packages/net" }
   ]

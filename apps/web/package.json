@@ -11,6 +11,7 @@
     "e2e": "playwright test"
   },
   "dependencies": {
+    "@brew/bots": "workspace:*",
     "@brew/content": "workspace:*",
     "@brew/engine": "workspace:*",
     "@brew/net": "workspace:*",
@@ -30,6 +31,7 @@
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",
+    "fake-indexeddb": "6.2.9",
     "tailwindcss": "4.3.5",
     "vite": "8.4.4"
   }

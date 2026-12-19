@@ -121,6 +121,11 @@ test("@long a whole game in two tabs: 9 rounds, the shop, the end screen, then p
   await a.getByRole("button", { name: "Starta spelet" }).click();
   for (const p of [a, b])
     await expect(p.getByRole("heading", { name: "Runda 1 av 9" })).toBeVisible();
+  // The finished game is in this device's history (Phase 18).
+  const history = await context.newPage();
+  await history.goto(a.url().replace(/#.*$/, "#/history"));
+  await expect(history.getByTestId("history-games").locator(":scope > li")).toHaveCount(1);
+  await expect(history.getByText("Spelade")).toBeVisible();
 });
 
 test("@long four players, played by UI bots: explosions, shopping, rubies, the end", async ({

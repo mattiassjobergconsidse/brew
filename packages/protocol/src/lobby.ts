@@ -56,6 +56,11 @@ export const DEFAULT_LOBBY_SETTINGS: LobbySettings = {
   startPlayer: "random",
 };
 
+/** Computer players (PLAN.md Phase 18): run by the host's device. */
+export const BOT_LEVELS = ["easy", "normal"] as const;
+export type BotLevel = (typeof BOT_LEVELS)[number];
+export const botLevelSchema = z.enum(BOT_LEVELS);
+
 export interface LobbyPlayer {
   readonly id: PlayerId;
   readonly name: string;
@@ -64,6 +69,8 @@ export interface LobbyPlayer {
   readonly connected: boolean;
   /** The player whose device hosts the game. */
   readonly host: boolean;
+  /** A computer player and its level, or null for a person. */
+  readonly bot: BotLevel | null;
 }
 
 export const lobbyPlayerSchema = z
@@ -74,6 +81,7 @@ export const lobbyPlayerSchema = z
     ready: z.boolean(),
     connected: z.boolean(),
     host: z.boolean(),
+    bot: botLevelSchema.nullable(),
   })
   .strict();
 
@@ -117,7 +125,7 @@ export function uniqueName(name: string, taken: readonly string[]): string {
   }
 }
 
-/** A lobby change sent by a player. The last five are accepted from the host only. */
+/** A lobby change sent by a player. The last six are accepted from the host only. */
 export type LobbyChange =
   | { readonly kind: "name"; readonly name: string }
   | { readonly kind: "color"; readonly color: PlayerColor }
@@ -127,6 +135,8 @@ export type LobbyChange =
   | { readonly kind: "kick"; readonly player: PlayerId }
   | { readonly kind: "settings"; readonly settings: Partial<LobbySettings> }
   | { readonly kind: "start" }
+  /** Add a computer player (host only, before the start; kick removes it). */
+  | { readonly kind: "addBot"; readonly name: string; readonly level: BotLevel }
   /** After the game is over: back to the lobby with the same players and settings. */
   | { readonly kind: "playAgain" };
 
@@ -138,5 +148,6 @@ export const lobbyChangeSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("kick"), player: playerIdSchema }).strict(),
   z.object({ kind: z.literal("settings"), settings: lobbySettingsSchema.partial() }).strict(),
   z.object({ kind: z.literal("start") }).strict(),
+  z.object({ kind: z.literal("addBot"), name: playerNameSchema, level: botLevelSchema }).strict(),
   z.object({ kind: z.literal("playAgain") }).strict(),
 ]);

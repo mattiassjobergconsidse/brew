@@ -80,11 +80,19 @@ export function PlayerList({
                 ) : null}
               </span>
               <span className="flex items-center gap-2 font-ui text-sm text-ink-600">
-                <StatusDot
-                  online={p.connected}
-                  label={t(p.connected ? "lobby.online" : "lobby.offline")}
-                />
-                {p.host ? t("lobby.host") : t(p.ready ? "lobby.ready" : "lobby.notReady")}
+                {p.bot ? (
+                  <span className="rounded-full bg-wood-700 px-2 text-xs font-extrabold text-parch-100">
+                    {t("bots.badge", { level: t(`bots.${p.bot}` as StringKey) })}
+                  </span>
+                ) : (
+                  <>
+                    <StatusDot
+                      online={p.connected}
+                      label={t(p.connected ? "lobby.online" : "lobby.offline")}
+                    />
+                    {p.host ? t("lobby.host") : t(p.ready ? "lobby.ready" : "lobby.notReady")}
+                  </>
+                )}
               </span>
             </span>
             {editable ? (
