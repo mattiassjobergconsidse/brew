@@ -88,7 +88,15 @@ interface Joined {
   readonly unsubs: Unsubscribe[];
 }
 
-export type TrysteroTransport = Transport & { diagnostics(): TrysteroDiagnostics };
+export type TrysteroTransport = Transport & {
+  diagnostics(): TrysteroDiagnostics;
+  /**
+   * The WebRTC connection behind each connected peer (browser `RTCPeerConnection`s,
+   * typed loosely here), for the diagnostics panel to ask `getStats()` whether the
+   * route is direct or relayed through TURN.
+   */
+  peerConnections(): Map<PeerId, unknown>;
+};
 
 export function createTrysteroTransport(options: TrysteroOptions): TrysteroTransport {
   if (options.strategies.length === 0) throw new Error("Trystero needs at least one strategy");
@@ -193,6 +201,16 @@ export function createTrysteroTransport(options: TrysteroOptions): TrysteroTrans
     onPeerLeave: (h) => leave.on(h),
     peers: () => [...peers],
     diagnostics: () => ({ strategies: [...joined.keys()], peers: [...peers], fallbacks }),
+    peerConnections: () => {
+      const out = new Map<PeerId, unknown>();
+      for (const j of joined.values()) {
+        for (const [peerId, pc] of Object.entries(j.room.getPeers())) {
+          const id = `${j.name}:${peerId}`;
+          if (peers.has(id)) out.set(id, pc);
+        }
+      }
+      return out;
+    },
     close: () => {
       if (closed) return;
       if (timer !== null) timers.clearTimeout(timer);

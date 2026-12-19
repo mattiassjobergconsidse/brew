@@ -1,21 +1,27 @@
 import type { ReactNode } from "react";
+import { useT } from "./i18n";
 import { GalleryPage } from "./pages/GalleryPage";
 import { HomePage } from "./pages/HomePage";
+import { HostPage } from "./pages/HostPage";
+import { JoinPage } from "./pages/JoinPage";
 import { PlaceholderPage } from "./pages/PlaceholderPage";
 import { useLocation } from "./router";
 
 export function App(): ReactNode {
-  const { route } = useLocation();
+  const { route, params } = useLocation();
+  const { t } = useT();
   switch (route) {
     case "home":
-      return <HomePage />;
+      return <HomePage params={params} />;
+    case "host":
+      return <HostPage params={params} />;
     case "join":
-      return <PlaceholderPage title="Gå med i spel" note="Anslutning via QR-kod kommer i fas 8." />;
+      return <JoinPage params={params} />;
     case "game":
-      return <PlaceholderPage title="Spelet" note="Spelbordet kommer i fas 10–11." />;
+      return <PlaceholderPage title={t("started.title")} note={t("started.note")} />;
     case "gallery":
       return <GalleryPage />;
-    case "notFound":
-      return <PlaceholderPage title="Hittades inte" note="Den här sidan finns inte." />;
+    default:
+      return <PlaceholderPage title="404" note="" />;
   }
 }

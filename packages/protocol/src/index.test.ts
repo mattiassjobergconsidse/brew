@@ -3,11 +3,13 @@ import { describe, expect, it } from "vitest";
 import {
   base64url,
   DEFAULT_LOBBY_SETTINGS,
+  formatJoinCode,
   isRoomId,
   isRoomSecret,
   joinUrl,
   lobbyChangeSchema,
   lobbyViewSchema,
+  newRoom,
   newRoomId,
   newRoomSecret,
   normaliseRoomId,
@@ -15,6 +17,7 @@ import {
   PROTOCOL_VERSION,
   parseClientMessage,
   parseHostMessage,
+  parseJoinCode,
   parseJoinFragment,
   ROOM_ALPHABET,
 } from "./index";
@@ -53,6 +56,24 @@ describe("room codes and links (PLAN.md §6.2)", () => {
     expect(isRoomId("ABCDEFGHIK")).toBe(false); // I is not in the alphabet
     expect(isRoomId("ABC")).toBe(false);
     expect(isRoomSecret("short")).toBe(false);
+  });
+
+  it("makes rooms joinable by one typed code", () => {
+    const room = newRoom(counting);
+    expect(room.secret).toHaveLength(16);
+    expect(room.secret.startsWith(room.roomId)).toBe(true);
+    expect(isRoomId(room.roomId) && isRoomSecret(room.secret)).toBe(true);
+    const code = formatJoinCode(room) as string;
+    expect(code).toMatch(/^[0-9A-Z]{4}(-[0-9A-Z]{4}){3}$/);
+    expect(parseJoinCode(code)).toEqual(room);
+    expect(parseJoinCode(` ${code.toLowerCase().replaceAll("-", " ")} `)).toEqual(room);
+    expect(parseJoinCode(code.replaceAll("0", "o"))).toEqual(room);
+    expect(parseJoinCode("ABCD-EFGH")).toBeNull();
+    expect(parseJoinCode("ABCD-EFGH-JKMN-PQR!")).toBeNull();
+    // A link-only room (long secret) has no typed code.
+    expect(formatJoinCode({ roomId: room.roomId, secret: newRoomSecret(counting) })).toBeNull();
+    expect(formatJoinCode({ roomId: "ZZZZZZZZZZ", secret: room.secret })).toBeNull();
+    expect(parseJoinFragment(joinUrl("https://x/", room))).toEqual(room);
   });
 
   it("builds and reads join links", () => {

@@ -1,0 +1,193 @@
+/**
+ * Swedish strings (the default language). Keys are grouped by screen; `{name}`
+ * marks a value filled in by `t()`. English must have exactly the same keys
+ * (a type and a test check that). Game terms follow STYLE_GUIDE §8.
+ */
+export const sv = {
+  "app.subtitle": "Ett bryggspel för vänner runt bordet",
+  "app.toHome": "← Till startsidan",
+  "app.devBuild": "utvecklingsversion",
+  "lang.label": "Språk",
+  "lang.sv": "Svenska",
+  "lang.en": "English",
+
+  "home.welcome": "Välkommen, brygdmästare!",
+  "home.intro":
+    "Fyll din kittel, våga dra en ingrediens till – men akta dig för smällbären. En telefon är värd, de andra går med genom att skanna QR-koden.",
+  "home.create": "Skapa spel",
+  "home.join": "Gå med",
+  "home.codeLabel": "Spelkod",
+  "home.codePlaceholder": "ABCD-EFGH-JKMN-PQRS",
+  "home.codeInvalid": "Koden ska vara 16 tecken, t.ex. ABCD-EFGH-JKMN-PQRS.",
+  "home.resume": "Fortsätt ditt spelrum ({code})",
+  "home.gallery": "Stilgalleri",
+
+  "color.yellow": "Gul",
+  "color.blue": "Blå",
+  "color.green": "Grön",
+  "color.red": "Röd",
+  "color.purple": "Lila",
+
+  "lobby.hostTitle": "Ditt spelrum",
+  "lobby.joinTitle": "Spelrummet",
+  "lobby.scan": "Skanna för att gå med",
+  "lobby.code": "Spelkod",
+  "lobby.copyLink": "Kopiera länk",
+  "lobby.shareLink": "Dela länk",
+  "lobby.linkCopied": "Länken är kopierad",
+  "lobby.players": "Spelare ({count} av {max})",
+  "lobby.you": "du",
+  "lobby.host": "värd",
+  "lobby.ready": "redo",
+  "lobby.notReady": "inte redo",
+  "lobby.online": "ansluten",
+  "lobby.offline": "frånkopplad",
+  "lobby.kick": "Ta bort {name}",
+  "lobby.moveUp": "Flytta {name} upp",
+  "lobby.moveDown": "Flytta {name} ned",
+  "lobby.dragHint": "Dra spelarna för att ändra turordningen (medurs).",
+  "lobby.startPlayer": "Startspelare",
+  "lobby.startRandom": "Slumpas",
+  "lobby.settings": "Inställningar",
+  "lobby.boardSide": "Spelplanens sida",
+  "lobby.side.standard": "Standard",
+  "lobby.side.testTubes": "Provrör",
+  "lobby.books": "Receptböcker",
+  "lobby.preset.firstGame": "Första spelet (alla bok 1)",
+  "lobby.preset.set2": "Alla bok 2",
+  "lobby.preset.set3": "Alla bok 3",
+  "lobby.preset.set4": "Alla bok 4",
+  "lobby.preset.custom": "Egen blandning",
+  "lobby.bookFor": "{color}: bok",
+  "lobby.start": "Starta spelet",
+  "lobby.startHint": "Spelet kan starta när {min}–{max} spelare är med och alla är redo.",
+  "lobby.waitingForHost": "Väntar på att värden startar spelet …",
+  "lobby.readyButton": "Jag är redo",
+  "lobby.notReadyButton": "Vänta, inte redo",
+  "lobby.keepOpen":
+    "Håll den här skärmen öppen: din telefon är spelets värd. Om du stänger fliken pausas spelet tills du öppnar den igen.",
+  "lobby.leaveWarning": "Spelet pausas för alla om du lämnar. Vill du lämna?",
+
+  "join.title": "Gå med i spel",
+  "join.name": "Ditt namn",
+  "join.namePlaceholder": "t.ex. Alva",
+  "join.color": "Din färg",
+  "join.colorTaken": "upptagen",
+  "join.go": "Gå med",
+  "join.badLink": "Länken är ogiltig. Be värden visa QR-koden igen.",
+  "join.connecting": "Ansluter till värden …",
+  "join.connectingSlow":
+    "Det tar en stund. Kontrollera att värdens skärm är öppen och att ni har internet.",
+  "join.reconnecting": "Tappade kontakten – försöker igen …",
+
+  "reject.version": "Värden kör en annan version av spelet. Ladda om sidan.",
+  "reject.full": "Spelet är fullt.",
+  "reject.started": "Spelet har redan startat.",
+  "reject.bad-secret": "Fel spelkod.",
+  "reject.kicked": "Värden tog bort dig från spelrummet.",
+  "reject.replaced": "Du har öppnat spelet på en annan flik eller enhet.",
+  "reject.reload": "Ladda om",
+
+  "host.restoreFailed": "Spelrummet finns inte längre på den här enheten.",
+  "host.saveFailed": "Kunde inte spara spelet på enheten: {error}",
+
+  "started.title": "Spelet har börjat!",
+  "started.note": "Spelbordet kommer i nästa fas. Spelet är sparat och väntar.",
+
+  "rules.title": "Husregler",
+  "rules.intro": "Regler som tolkas olika vid olika bord. Standard är markerat.",
+  "rules.standard": "Standard",
+  "rules.changed": "{count} ändrade",
+  "rules.allStandard": "Alla är standard",
+  "rules.reset": "Återställ till standard",
+  "rules.on": "På",
+  "rules.off": "Av",
+  "rules.unlimited": "Obegränsat",
+  "rules.atMost": "Högst {count}",
+
+  "hr.gainsRequireBookInPlay.title": "Gratis ingredienser bara i färger i spel",
+  "hr.gainsRequireBookInPlay.help":
+    "Kort och effekter som ger en valfri ingrediens erbjuder bara färger vars receptbok redan är i spel (gul från runda 2, lila från runda 3).",
+  "hr.returnedChipsGoTo.title": "Ingredienser du lämnar ifrån dig",
+  "hr.returnedChipsGoTo.help":
+    "Var ingredienser hamnar som du lämnar ifrån dig genom spökessensens effekter (lila bok 2 och 4).",
+  "hr.returnedChipsGoTo.supply": "Tillbaka till förrådet",
+  "hr.returnedChipsGoTo.removed": "Ut ur spelet",
+  "hr.rubySupply.title": "Rubiner i förrådet",
+  "hr.rubySupply.help":
+    "Kan rubinerna ta slut? Lådan har 20, men de räknas normalt som obegränsade.",
+  "hr.finalRoundShop.title": "Sista rundans affär",
+  "hr.finalRoundShop.help": "Vad mynten får användas till i runda 9.",
+  "hr.finalRoundShop.vpOnly": "Bara segerpoäng",
+  "hr.finalRoundShop.vpAndIngredients": "Segerpoäng eller ingredienser",
+  "hr.tubeOverflow.title": "Droppe förbi sista provröret",
+  "hr.tubeOverflow.help":
+    "Provrörssidan: vad som händer när provrörsdroppen ska flytta förbi det sista röret.",
+  "hr.tubeOverflow.stop": "Stannar, resten går förlorat",
+  "hr.tubeOverflow.overflowToCauldron": "Resten flyttar kitteldroppen",
+  "hr.tubeChipsIgnoreBookAvailability.title": "Provrörsbonus i alla färger",
+  "hr.tubeChipsIgnoreBookAvailability.help":
+    "Provrörens ingrediensbonusar får ge färger vars bok inte är i spel än (så länge förrådet räcker).",
+  "hr.showBagContents.title": "Visa påsens innehåll",
+  "hr.showBagContents.help":
+    "Visar hur många av varje ingrediens som ligger i din påse – aldrig i vilken ordning de kommer.",
+  "hr.thresholdCombine.title": "Flera höjda explosionsgränser",
+  "hr.thresholdCombine.help":
+    "När både en receptbok och ett spådomskort höjer gränsen för smällbär samma runda.",
+  "hr.thresholdCombine.max": "Den högsta gränsen gäller",
+  "hr.thresholdCombine.stack": "Höjningarna läggs ihop",
+  "hr.green3MovesScoringSpace.title": "Grön bok 3 flyttar poängrutan",
+  "hr.green3MovesScoringSpace.help":
+    "När korsspindeln (grön bok 3) flyttar din sista ingrediens räknas poäng, mynt och rubin från den nya rutan. Bonustärningen står kvar.",
+  "hr.extraIngredientTiming.title": "När den extra ingrediensen läggs",
+  "hr.extraIngredientTiming.help":
+    "Spådomskortet som ger en extra ingrediens efter bryggningen: före eller efter besluten om undanlagda flugsvampar (röd bok 2).",
+  "hr.extraIngredientTiming.afterRedDecisions": "Efter flugsvampsbesluten",
+  "hr.extraIngredientTiming.beforeRedDecisions": "Före flugsvampsbesluten",
+  "hr.secondChanceFirstFiveSafe.title": "Börja om: de första fem är säkra",
+  "hr.secondChanceFirstFiveSafe.help":
+    "Med spådomskortet som låter dig börja om kan de fem första ingredienserna inte få kitteln att explodera.",
+  "hr.fortuneTiesAllGain.title": "Delad sistaplats får belöningen",
+  "hr.fortuneTiesAllGain.help":
+    "När ett spådomskort belönar den med minst segerpoäng och flera delar platsen får alla belöningen. Av: ingen får den.",
+  "hr.doubleAppliesTo.title": "Alrunan (gul bok 2) dubblar",
+  "hr.doubleAppliesTo.help": "Vad som dubbleras för nästa ingrediens du lägger.",
+  "hr.doubleAppliesTo.printedValue": "Ingrediensens värde",
+  "hr.doubleAppliesTo.totalDistance": "Hela förflyttningen",
+  "hr.flaskOnLookaheadChips.title": "Flaskan på förhandstittens smällbär",
+  "hr.flaskOnLookaheadChips.help":
+    "Flaskan får skicka tillbaka ett smällbär som du lagt från korpskallens förhandstitt (blå bok 1).",
+  "hr.lockstepRounds1to8.title": "Rör i grytan i alla rundor",
+  "hr.lockstepRounds1to8.help":
+    "Alla drar samtidigt, en ingrediens i taget, även i runda 1–8. Runda 9 spelas alltid så.",
+  "hr.fortuneUpgradeWhites.title": "Uppgradera smällbär",
+  "hr.fortuneUpgradeWhites.help":
+    "Spådomskortet som byter upp en ingrediens till högre värde får även byta upp smällbär.",
+  "hr.bonusDieTieBreak.title": "Oavgjort om bonustärningen",
+  "hr.bonusDieTieBreak.help": "Vem som slår bonustärningen när flera har kommit lika långt.",
+  "hr.bonusDieTieBreak.allRoll": "Alla som delar platsen slår",
+  "hr.bonusDieTieBreak.closestStartRolls": "Den närmast startspelaren slår",
+  "hr.blackTieRequiresChip.title": "Svart vid två spelare: lika kräver en fjäril",
+  "hr.blackTieRequiresChip.help":
+    "Lika många dödskallefjärilar ger droppsteget bara om man har minst en. Av: även noll mot noll räknas.",
+
+  "diag.title": "Anslutning",
+  "diag.signaling": "Signalering",
+  "diag.peers": "Anslutna enheter",
+  "diag.route": "Väg till {peer}",
+  "diag.direct": "direkt (P2P)",
+  "diag.relayed": "via TURN-relä",
+  "diag.unknown": "okänd",
+  "diag.none": "inga ännu",
+  "diag.status": "Status",
+  "diag.status.connecting": "ansluter",
+  "diag.status.connected": "ansluten",
+  "diag.status.reconnecting": "återansluter",
+  "diag.status.rejected": "nekad",
+  "diag.status.closed": "stängd",
+  "diag.wakeLock": "Skärmen hålls vaken",
+  "diag.yes": "ja",
+  "diag.no": "nej",
+} as const;
+
+export type StringKey = keyof typeof sv;

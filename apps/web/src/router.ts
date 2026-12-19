@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
  * Minimal hash router (GitHub Pages has no SPA fallback, see PLAN.md §3).
  * Routes look like `#/join?r=ROOM&k=SECRET`.
  */
-export type Route = "home" | "join" | "game" | "gallery" | "notFound";
+export type Route = "home" | "host" | "join" | "game" | "gallery" | "notFound";
 
 export interface Location {
   route: Route;
@@ -14,6 +14,7 @@ export interface Location {
 const ROUTES: Record<string, Route> = {
   "": "home",
   "/": "home",
+  "/host": "host",
   "/join": "join",
   "/game": "game",
   "/gallery": "gallery",
@@ -39,6 +40,22 @@ export function useLocation(): Location {
   return parseHash(hash);
 }
 
-export function href(route: Exclude<Route, "notFound">): string {
-  return route === "home" ? "#/" : `#/${route}`;
+export function href(
+  route: Exclude<Route, "notFound">,
+  params: Readonly<Record<string, string | undefined>> = {},
+): string {
+  const query = Object.entries(params)
+    .filter((e): e is [string, string] => e[1] !== undefined)
+    .map(([k, v]) => `${k}=${encodeURIComponent(v)}`)
+    .join("&");
+  const path = route === "home" ? "#/" : `#/${route}`;
+  return query ? `${path}?${query}` : path;
+}
+
+/** Go to a route (adds a history entry, like following a link). */
+export function navigate(
+  route: Exclude<Route, "notFound">,
+  params: Readonly<Record<string, string | undefined>> = {},
+): void {
+  window.location.hash = href(route, params);
 }

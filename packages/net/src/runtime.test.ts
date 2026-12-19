@@ -4,6 +4,7 @@
  */
 import { basePack } from "@brew/content";
 import { buildRegistry, type GameState, legalActions } from "@brew/engine";
+import { DEFAULT_LOBBY_SETTINGS } from "@brew/protocol";
 import { IDBFactory } from "fake-indexeddb";
 import { describe, expect, it } from "vitest";
 import { ManualTimers, settle } from "./__tests__/manualTimers";
@@ -50,6 +51,27 @@ function world(store?: HostStore) {
 }
 
 describe("lobby", () => {
+  it("a new room can start from given settings (e.g. last-used house rules); invalid ones are ignored", async () => {
+    const custom = { ...DEFAULT_LOBBY_SETTINGS, houseRules: { lockstepRounds1to8: true } };
+    const w = world();
+    const net = new LoopbackNetwork();
+    const host = new HostRuntime({
+      ...w.opts,
+      transport: net.connect("h"),
+      initialSettings: custom,
+    });
+    expect(host.status.lobby.settings).toEqual(custom);
+    const bad = { ...custom, boardSide: "round" } as unknown as typeof custom;
+    const other = new HostRuntime({
+      ...w.opts,
+      transport: net.connect("h2"),
+      initialSettings: bad,
+    });
+    expect(other.status.lobby.settings).toEqual(DEFAULT_LOBBY_SETTINGS);
+    host.close();
+    other.close();
+  });
+
   it("seats players in join order with free colours; the host's own player is ready", async () => {
     const w = world();
     const own = w.join(0, { color: "green" });

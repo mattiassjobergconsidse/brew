@@ -1,34 +1,93 @@
-import type { ReactNode } from "react";
-import { href } from "../router";
+import { parseJoinCode, type RoomRef } from "@brew/protocol";
+import { type FormEvent, type ReactNode, useEffect, useId, useState } from "react";
+import { Button, inputClass, labelClass, Panel } from "../components/ui";
+import { useT } from "../i18n";
+import { href, navigate } from "../router";
+import { netModeFrom } from "../session/config";
+import { savedRoom } from "../session/session";
 import { Shell } from "./Shell";
 
-export function HomePage(): ReactNode {
+/** Start screen: create a game, join with a code, or resume a room this device hosts. */
+export function HomePage({ params }: { params: URLSearchParams }): ReactNode {
+  const { t } = useT();
+  const net = netModeFrom(params) === "tabs" ? "tabs" : undefined;
+  const [code, setCode] = useState("");
+  const [error, setError] = useState(false);
+  const [resume, setResume] = useState<RoomRef | null>(null);
+  const codeId = useId();
+
+  useEffect(() => {
+    let live = true;
+    void savedRoom().then((r) => live && setResume(r));
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  const join = (e: FormEvent) => {
+    e.preventDefault();
+    const room = parseJoinCode(code);
+    if (!room) {
+      setError(true);
+      return;
+    }
+    navigate("join", { r: room.roomId, k: room.secret, net });
+  };
+
   return (
     <Shell>
-      <section className="parchment p-6 sm:p-8">
-        <h2 className="m-0 mb-3 font-display text-3xl font-normal text-wood-900">
-          Välkommen, kvacksalvare!
-        </h2>
-        <p className="m-0 mb-4 text-lg leading-relaxed">
-          Fyll din kittel, våga dra en ingrediens till – men akta dig för smällbären. Spelet byggs
-          nu fas för fas; det här är grundstommen.
-        </p>
-        <div className="flex flex-wrap gap-3">
-          <span className="rounded-xl bg-wood-700 px-5 py-3 font-ui text-lg font-extrabold text-parch-100 opacity-60">
-            Skapa spel (snart)
-          </span>
-          <span className="rounded-xl bg-wood-700 px-5 py-3 font-ui text-lg font-extrabold text-parch-100 opacity-60">
-            Gå med (snart)
-          </span>
-          <a
-            href={href("gallery")}
-            className="rounded-xl bg-gold-400 px-5 py-3 font-ui text-lg font-extrabold text-wood-900 no-underline shadow-md"
-          >
-            Stilgalleri
-          </a>
+      <Panel title={t("home.welcome")}>
+        <p className="m-0 mb-5 text-lg leading-relaxed">{t("home.intro")}</p>
+        <div className="flex flex-col gap-3">
+          <Button className="text-xl" onClick={() => navigate("host", { net })}>
+            {t("home.create")}
+          </Button>
+          {resume ? (
+            <Button
+              variant="secondary"
+              onClick={() => navigate("host", { r: resume.roomId, k: resume.secret, net })}
+            >
+              {t("home.resume", { code: resume.roomId.slice(0, 4) })}
+            </Button>
+          ) : null}
         </div>
-      </section>
-      <p className="text-center font-ui text-sm text-parch-300">Fas 0 · utvecklingsversion</p>
+      </Panel>
+      <Panel title={t("home.join")}>
+        <form onSubmit={join} className="flex flex-col gap-2">
+          <label htmlFor={codeId} className={labelClass}>
+            {t("home.codeLabel")}
+          </label>
+          <div className="flex gap-2">
+            <input
+              id={codeId}
+              className={`${inputClass} uppercase tracking-wider`}
+              value={code}
+              autoCapitalize="characters"
+              autoComplete="off"
+              spellCheck={false}
+              placeholder={t("home.codePlaceholder")}
+              aria-invalid={error}
+              onChange={(e) => {
+                setCode(e.target.value);
+                setError(false);
+              }}
+            />
+            <Button type="submit" variant="secondary">
+              {t("home.join")}
+            </Button>
+          </div>
+          {error ? (
+            <p role="alert" className="m-0 font-ui text-base text-ruby">
+              {t("home.codeInvalid")}
+            </p>
+          ) : null}
+        </form>
+      </Panel>
+      <p className="text-center font-ui text-sm text-parch-300">
+        <a href={href("gallery")} className="text-parch-200">
+          {t("home.gallery")}
+        </a>
+      </p>
     </Shell>
   );
 }

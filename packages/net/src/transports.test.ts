@@ -220,7 +220,11 @@ function fakeTrystero() {
       return this.errors.on(h);
     }
     getPeers() {
-      return {};
+      const out: Record<string, unknown> = {};
+      for (const r of rooms)
+        if (r.api !== this && !r.api.left && r.strategy === this.strategy)
+          out[r.peerId] = { pc: r.peerId };
+      return out;
     }
     async leave() {
       this.left = true;
@@ -284,6 +288,8 @@ describe("Trystero transport", () => {
     client.send("nostr:ghost", "dropped");
     expect(lh).toContain('nostr:peer3:{"hello":true}');
     expect(lc).toContain('nostr:peer1:"everyone"');
+    // The WebRTC connection per peer, for the diagnostics panel (only connected peers).
+    expect([...client.peerConnections()]).toEqual([["nostr:peer1", { pc: "peer1" }]]);
     f.rooms[0]?.api.errors.emit({ code: "relay-failed", message: "x" });
     expect(errors).toEqual(["nostr:relay-failed"]);
     // A wrong secret never meets the room.

@@ -14,7 +14,8 @@ describe("parseHash", () => {
     expect(loc.params.get("k")).toBe("c2VjcmV0");
   });
 
-  it("recognises game and gallery", () => {
+  it("recognises host, game and gallery", () => {
+    expect(parseHash("#/host").route).toBe("host");
     expect(parseHash("#/game").route).toBe("game");
     expect(parseHash("#/gallery").route).toBe("gallery");
   });
@@ -23,8 +24,10 @@ describe("parseHash", () => {
     expect(parseHash("#/nope").route).toBe("notFound");
   });
 
-  it("builds hrefs", () => {
+  it("builds hrefs, with encoded parameters", () => {
     expect(href("home")).toBe("#/");
     expect(href("join")).toBe("#/join");
+    expect(href("host", { r: "AB", k: "x y", net: undefined })).toBe("#/host?r=AB&k=x%20y");
+    expect(parseHash(href("host", { r: "AB", k: "x y" })).params.get("k")).toBe("x y");
   });
 });

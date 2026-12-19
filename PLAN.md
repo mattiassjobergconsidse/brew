@@ -246,7 +246,7 @@ https://<user>.github.io/<repo>/#/join?r=<roomId>&k=<roomSecret>
 
 - `roomId`: 10 random base32 chars.
 - `roomSecret`: 16+ random bytes, base64url. It is used as the Trystero room password, so signaling payloads are encrypted. The **fragment** (`#…`) is never sent to GitHub's servers.
-- Show the room code as text too, for manual entry.
+- Show the room code as text too, for manual entry. **Implemented in Phase 8 as a 16-character join code** (`ABCD-EFGH-JKMN-PQRS`, 80 random bits): its first 10 characters are the `roomId` and the whole code is the `roomSecret`, so typing the code alone is enough to join (`newRoom`, `formatJoinCode`, `parseJoinCode` in `@brew/protocol`). The link carries the same two values.
 
 ### 6.3 Messages (Zod-validated, versioned)
 
@@ -489,15 +489,15 @@ The owner's copy is the **Swedish edition "Kvacksalvare"**. These facts were ver
 ---
 
 ### Phase 8 — Lobby and join flow (UI)
-**Status:** ⬜ · **Depends on:** 7, 9
+**Status:** 🧪 Built 2026-12-19; acceptance (two phones on the deployed site) awaits the owner · **Depends on:** 7, 9 (only the layout primitives so far; the Phase 9 art isn't needed in the lobby)
 
-- [ ] Start screen: *Create game* / *Join with code* / language switch (sv default)
-- [ ] Host lobby: QR code + text code + copy-link; player list with connection dots; **seat order** (drag to reorder; start player random or chosen); settings (board side: standard/test-tube; set preset or custom per colour); a **"House rules" panel** listing every `houseRules` key with a one-line plain-language explanation (sv/en), the default marked "Standard", a *Reset to standard* button, and the last-used house rules remembered on the host device (IndexedDB). Clients see the active house rules (read-only) in the lobby and from the in-game menu; *Start* enabled with 2–4 ready players
-- [ ] Join page (from QR): name + colour (yellow/blue/green/red), *Ready*; clear errors (version mismatch → reload button; game full; game started)
-- [ ] Connection diagnostics panel (signaling strategy, P2P connected?, relayed via TURN?)
-- [ ] Wake Lock while hosting / in game; re-acquire on `visibilitychange`
-- [ ] "Keep this screen open" banner for the host; warning on `beforeunload`
-- [ ] All styled per STYLE_GUIDE
+- [x] Start screen: *Create game* / *Join with code* / language switch (sv default)
+- [x] Host lobby: QR code + text code + copy-link; player list with connection dots; **seat order** (drag to reorder; start player random or chosen); settings (board side: standard/test-tube; set preset or custom per colour); a **"House rules" panel** listing every `houseRules` key with a one-line plain-language explanation (sv/en), the default marked "Standard", a *Reset to standard* button, and the last-used house rules remembered on the host device (IndexedDB). Clients see the active house rules (read-only) in the lobby and from the in-game menu; *Start* enabled with 2–4 ready players
+- [x] Join page (from QR): name + colour (yellow/blue/green/red), *Ready*; clear errors (version mismatch → reload button; game full; game started)
+- [x] Connection diagnostics panel (signaling strategy, P2P connected?, relayed via TURN?)
+- [x] Wake Lock while hosting / in game; re-acquire on `visibilitychange`
+- [x] "Keep this screen open" banner for the host; warning on `beforeunload`
+- [x] All styled per STYLE_GUIDE
 
 **Acceptance:** on the deployed Pages site, two phones on the same Wi-Fi can create and join a lobby and see each other.
 

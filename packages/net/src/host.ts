@@ -72,6 +72,8 @@ export interface HostOptions {
   readonly timers?: Timers;
   /** Random bytes for game seeds (default: crypto.getRandomValues). */
   readonly randomBytes?: (n: number) => Uint8Array;
+  /** Settings for a new room (e.g. the host's last-used house rules); ignored on restore. */
+  readonly initialSettings?: LobbySettings;
 }
 
 /** What the host UI may read. */
@@ -106,6 +108,8 @@ export class HostRuntime {
     snapshot?: HostSnapshot,
   ) {
     this.timers = options.timers ?? realTimers;
+    if (options.initialSettings && lobbySettingsSchema.safeParse(options.initialSettings).success)
+      this.settings = options.initialSettings;
     if (snapshot) this.load(snapshot);
     const t = options.transport;
     this.unsubs = [

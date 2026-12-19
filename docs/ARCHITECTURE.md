@@ -1,7 +1,7 @@
 # ARCHITECTURE.md — living system description
 
 > Keep this file current. When structure, APIs or tool versions change, update it in the same session. Decisions with trade-offs get an ADR in `docs/adr/`.
-> **Status:** Phase 7 done. Phase 5 completed the base game is complete in the engine. A full game (9 rounds, 2–4 players, both board sides, any book sets) plays from setup to a ranked finish: the shuffled fortune deck with all 24 cards, lamps, rats, brewing (free and "stir the pot"), every recipe book, evaluation A–F with the shop, round end and game end. All 19 house rules are implemented and tested both ways. Phase 6 added bots, a simulation runner that checks every §5.5 invariant after every action, engine fuzzing and a performance budget (§4.9). Phase 7 added the protocol and network runtimes (§5). Phase 8 adds the lobby and join UI.
+> **Status:** Phase 8 built (lobby and join flow; the two-phone check on the deployed site is the owner's). Phase 7 done. Phase 5 completed the base game is complete in the engine. A full game (9 rounds, 2–4 players, both board sides, any book sets) plays from setup to a ranked finish: the shuffled fortune deck with all 24 cards, lamps, rats, brewing (free and "stir the pot"), every recipe book, evaluation A–F with the shop, round end and game end. All 19 house rules are implemented and tested both ways. Phase 6 added bots, a simulation runner that checks every §5.5 invariant after every action, engine fuzzing and a performance budget (§4.9). Phase 7 added the protocol and network runtimes (§5). Phase 8 adds the lobby and join UI.
 
 ## 1. Big picture
 
@@ -205,10 +205,21 @@ Built from a whitelist, so new state is hidden unless added on purpose.
 
 ## 6. Web app
 
-- **Routing:** hash-based, implemented in `apps/web/src/router.ts` (`#/`, `#/join`, `#/game`, `#/gallery`). There is no router library, because GitHub Pages has no SPA fallback.
-- **Theme:** `apps/web/src/theme/tokens.css` holds the design tokens from STYLE_GUIDE §3. `index.css` maps them into Tailwind v4 utilities via `@theme inline`, and defines the `.parchment` and `.gold-title` component classes.
+- **Routing:** hash-based, implemented in `apps/web/src/router.ts` (`#/`, `#/host`, `#/join`, `#/game`, `#/gallery`; `href(route, params)` and `navigate`). There is no router library, because GitHub Pages has no SPA fallback.
+- **Theme:** `apps/web/src/theme/tokens.css` holds the design tokens from STYLE_GUIDE §3. `index.css` maps them into Tailwind v4 utilities via `@theme inline`, and defines the `.parchment` and `.gold-title` component classes. Layout primitives (buttons, panels, dots, notices) are in `src/components/ui.tsx`.
 - **Fonts:** self-hosted through `@fontsource` (Fondamento, Alegreya, Alegreya Sans), so they work offline.
 - **Art:** rendered through swappable **art packs** (planned in Phase 9; STYLE_GUIDE §2). The `basic` SVG pack comes first, and an illustrated cartoon pack is planned for Phase 19.
+- **i18n** (`src/i18n/`): `sv.ts` (default) and `en.ts` with the same keys (the type and a test enforce it, including matching `{placeholders}`); `useT()` gives `t(key, vars)` and re-renders on a switch; the choice is kept in localStorage. Every house rule has `hr.<key>.title`, `.help` and a label per enum value.
+
+### 6.1 Lobby and join flow (Phase 8)
+
+- **Session** (`src/session/session.ts`): one module-level session (host or player) outside React, so it survives page changes; `useSession()` reads it. `startHosting` makes a room with `newRoom` (or resumes a saved one), runs a `HostRuntime` on `combineTransports([network, loopback])` and joins it as a `ClientRuntime` over the loopback. `joinRoom` runs a `ClientRuntime` on the network transport. Pages render `client.snapshot` (`useClientSnapshot`).
+- **Transports:** WebRTC through Trystero by default (`loadDefaultStrategies`, app ID = the site's address, TURN from `VITE_TURN_URLS`/`VITE_TURN_USERNAME`/`VITE_TURN_CREDENTIAL` at build time; `deploy.yml` passes repository secrets `TURN_URLS`, `TURN_USERNAME`, `TURN_CREDENTIAL` if set). With `net=tabs` in the route's query, BroadcastChannel instead: tabs of one browser form a room, for development and the e2e tests; the invite link passes the mode on.
+- **Identity** (`identity.ts`): a player token in localStorage (per tab in sessionStorage with `net=tabs`), and the last name and colour. A joined room is noted in sessionStorage, so a reloaded join page rejoins by itself.
+- **Pages:** `HomePage` (create, join with the 16-character code, resume the room this device hosts, language switch), `HostPage` (name and colour, then the lobby; `#/host?r=…&k=…` after a reload resumes from IndexedDB), `JoinPage` (from the QR code: name and colour, then the lobby; clear errors for every reject reason, a reload button for "version").
+- **Lobby** (`src/lobby/`): `LobbyScreen` for both roles. Host: `InvitePanel` (QR code drawn from `uqr`'s matrix as one SVG path, the typed code, copy/share link), `PlayerList` with drag-to-reorder (pointer events on a handle) plus up/down buttons and remove, `SettingsPanel` (board side, book preset or a custom set per colour, start player), `HouseRulesPanel` (every rule, its explanation, "Standard" marked, reset), and a sticky *Start* button enabled by `canStart`. Players see the same panels read-only, with a *Ready* toggle. `DiagnosticsPanel`: status, signaling strategy (+ fallbacks), connected devices, and per peer whether the route is direct or relayed through TURN (`routeOf`, from `getStats()`), plus whether the screen is kept awake. Pure helpers are in `lobby/model.ts` and `lobby/reorder.ts`.
+- **Host device:** `useWakeLock` (re-acquired on `visibilitychange`), a "keep this screen open" banner and a `beforeunload` warning; the last-used house rules are kept in IndexedDB (`brygd-prefs`) and used for the next room.
+- **Not yet:** the game screen (`#/game` is a placeholder until Phase 10); after the start, the lobby shows "the game has started" and the house rules read-only.
 
 ## 7. Quality gates
 
@@ -222,7 +233,7 @@ Built from a whitelist, so new state is hidden unless added on purpose.
 | Unit tests | Vitest (root `vitest.config.ts`, one project for packages and one for web) | `pnpm test` |
 | Engine coverage ≥ 90 % | `@vitest/coverage-v8` thresholds (engine, content, bots) | `pnpm test:coverage` (part of `pnpm check`) |
 | Simulation | 100 seeded bot games with every invariant checked and junk actions fuzzed (`sim.test.ts`); the full 10,000-game run is local | `pnpm test`; `pnpm sim --games 10000` |
-| Smoke E2E | Playwright against `vite preview` (phone + desktop) | `pnpm e2e` (local for now; joins CI in Phase 14) |
+| E2E | Playwright against `vite preview` (phone + desktop): smoke tests and the lobby flow in two tabs (`net=tabs`) | `pnpm e2e` (local for now; joins CI in Phase 14). Set `PW_CHROMIUM_EXECUTABLE` to use an installed Chrome |
 
 **CI:** `.github/workflows/ci.yml` runs `check` and `build` on pull requests and non-main branches. `.github/workflows/deploy.yml` runs `check` and `build` on `main`, then deploys `apps/web/dist` to GitHub Pages.
 
@@ -250,5 +261,6 @@ Exact versions are pinned in the `package.json` files (`.npmrc` sets `save-exact
 | tsx | 4.23.16 (Phase 6; runs `pnpm sim`) |
 | @trystero-p2p/nostr, @trystero-p2p/mqtt | 0.27.0 (Phase 7; Trystero split into per-strategy packages in 0.27) |
 | fake-indexeddb | 6.2.9 (Phase 7, tests only) |
+| uqr | 0.1.3 (Phase 8, QR code matrix) |
 
 **GitHub Actions** (latest majors at bootstrap): `actions/checkout@v7`, `pnpm/action-setup@v6`, `actions/setup-node@v7`, `actions/configure-pages@v6`, `actions/upload-pages-artifact@v5`, `actions/deploy-pages@v5`.

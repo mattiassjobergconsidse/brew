@@ -111,6 +111,8 @@ Also, by design (code review, not a script):
 - **Every message is validated** with the Zod schemas in `@brew/protocol` before use; add a schema (and a parse test) for any new message or field, and bump `PROTOCOL_VERSION` for incompatible changes.
 - **The host is the only authority.** Clients send intents; the host applies them, so a client can never act for another seat (the host checks `action.player`).
 - **Never send the full state:** only `viewFor` per player and `eventsFor` per player. If you add an event that reveals hidden information (a draw, a card), redact it in `eventsFor` and add a test.
+- **Test the lobby in one browser with `net=tabs`:** `#/?net=tabs` makes rooms over BroadcastChannel, so several tabs are several players (each tab gets its own token). WebRTC needs HTTPS (Trystero's encryption uses `crypto.subtle`), so real phones are tested on the deployed site, not on `pnpm dev:lan` over plain HTTP.
+- **All UI text goes through `t()`** (`apps/web/src/i18n/`): add the key to `sv.ts` and `en.ts`; tests check both have the same keys and placeholders and that no string names the published game.
 - **Runtime tests use fake time and the loopback:** `ManualTimers` (`packages/net/src/__tests__/manualTimers.ts`) and `settle()` to let messages arrive; `await host.idle()` to wait for the host's queue.
 
 ## 8. How to add a content pack (from Phase 2 on)

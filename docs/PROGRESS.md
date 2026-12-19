@@ -347,3 +347,49 @@ Each session adds one entry: date, phase, what was done, deviations from the pla
 - **pnpm build scripts:** pnpm 10 blocks install scripts by default, and warned about esbuild's (esbuild came in with `tsx` in Phase 6). That script only checks esbuild's native binary for the platform. `pnpm-workspace.yaml` now allows it (`onlyBuiltDependencies: [esbuild]`). Any future package that needs an install script must be added there deliberately.
 - **Flaky timing test removed from `pnpm check`:** on the owner's PC the Phase 6 stopwatch test measured a 186 ms median game (budget for the test: 150 ms). That run used coverage instrumentation, and the 45 test files ran in parallel; a plain run is ≈ 29 ms. The budget is now checked by a separate command, `pnpm perf` (200 games without invariant checks; exit code 1 over budget). `cli/perf.test.ts` now tests the budget logic deterministically.
 - **Not tested here:** Trystero over real relays and WebRTC. Unit tests use a fake `joinRoom`; the first real check is Phase 8's acceptance (two phones on the same Wi-Fi).
+
+## 2026-12-19 — Phase 8 (lobby and join flow)
+
+**Done**
+- **Start screen:**
+  - *Create game*, *Join* with a typed code, and *Resume* for a room this device hosts (from IndexedDB).
+  - Svenska/English switch (Swedish by default, remembered).
+- **Typed join code:** the room code for manual entry is a **16-character join code** (`ABCD-EFGH-JKMN-PQRS`, 80 random bits).
+  - The first 10 characters are the room ID; the whole code is the room secret (Trystero password). So the code alone is enough to join, and the QR link carries the same values.
+  - Before this, a typed code would have needed a 22-character secret as well. PLAN §6.2 is updated; see `newRoom`, `formatJoinCode` and `parseJoinCode` in `@brew/protocol`.
+- **Host lobby:**
+  - The QR code (drawn from `uqr`'s matrix), the code, and copy/share for the link.
+  - Players in seat order with connection dots: drag by the handle or use ▲▼, and ✕ removes a player.
+  - Settings: start player (random or chosen), board side, and a book preset or a custom set per colour.
+  - **House rules panel:** all 19 rules, each with a one-line explanation in Swedish and English. "Standard" is marked and *Reset to standard* is available. The last-used rules are remembered on the host device (IndexedDB `brygd-prefs`) and used for the next room.
+  - *Start* is enabled with 2–4 ready players, each with their own colour.
+- **Join page (from the QR code):**
+  - Name and colour, then the lobby with a *Ready* toggle. Settings and house rules are shown read-only.
+  - Clear errors for every reject reason, with a *Reload* button for "version", plus "connecting …" with a hint after 8 s.
+  - A reloaded join page rejoins by itself (the token keeps the seat).
+- **Connection diagnostics panel:** status, signaling strategy (and fallbacks), connected devices, and for each peer whether the route is direct or relayed through TURN (`getStats()`), plus whether the screen is kept awake.
+- **Host device:** Wake Lock while hosting and in a game (re-acquired on `visibilitychange`), a "keep this screen open" banner, and a `beforeunload` warning.
+- **i18n module:** `apps/web/src/i18n` (sv/en). Tests check that both languages have the same keys and placeholders, that every house rule and value has text, and that no string names the published game. This caught the Phase 0 welcome line "Välkommen, kvacksalvare!", now "Välkommen, brygdmästare!".
+- **TURN servers:** read at build time from `VITE_TURN_URLS`, `VITE_TURN_USERNAME` and `VITE_TURN_CREDENTIAL`. `deploy.yml` passes the repository secrets `TURN_URLS`, `TURN_USERNAME` and `TURN_CREDENTIAL` when they are set; without them, Trystero's public STUN servers are used.
+- **Network package:**
+  - `HostOptions.initialSettings`, so a new room can start from the remembered house rules.
+  - `TrysteroTransport.peerConnections()` for the diagnostics panel.
+
+**Tests**
+- **Unit tests: 648** (24 new). They cover:
+  - i18n completeness;
+  - lobby model (presets, rule values and labels, start conditions, invite link, reordering);
+  - config, identity and storage failures;
+  - direct-vs-relay detection on Chrome-, Safari- and Firefox-style stats;
+  - the join code.
+- **E2E: 10 passing** (phone + desktop), run locally with `PW_CHROMIUM_EXECUTABLE=/usr/bin/google-chrome pnpm e2e`. The lobby flow uses two tabs over BroadcastChannel (`net=tabs`):
+  - create, join by the QR link, a house rule change seen by the player, ready, start;
+  - seat reordering seen by the player;
+  - language switch, invalid code, bad link.
+- Screenshots of the start screen, host lobby and player lobby on a Pixel 7 viewport were checked by eye against STYLE_GUIDE (wood, parchment, gold, fonts).
+
+**Acceptance — not yet verified:** "two phones on the same Wi-Fi can create and join a lobby on the deployed site". This build hasn't been tested over real WebRTC: the workspace can't reach the signaling relays. It needs HTTPS (Trystero encrypts with `crypto.subtle`), so it must be tested on GitHub Pages, not on `pnpm dev:lan` over plain HTTP. If phones don't connect, the *Connection* panel at the bottom of the lobby shows how far they got.
+
+**Notes**
+- Phase 8 listed Phase 9 (art) as a dependency. The lobby only needs the layout primitives in `components/ui.tsx`, so Phase 9 can follow without changes here.
+- Wake Lock and the clipboard need HTTPS too (fine on Pages).
