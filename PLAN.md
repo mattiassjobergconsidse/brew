@@ -594,12 +594,12 @@ A big screen (TV, laptop, tablet) at `#/table` follows the game without playing.
 ---
 
 ### Phase 14 — End-to-end test suite
-**Status:** ⬜ · **Depends on:** 11
+**Status:** 🟡 Built 2026-12-19; waiting for the first green run in GitHub Actions (`e2e.yml`) · **Depends on:** 11 · *The "3 client contexts" are 3 tabs in one browser context: BroadcastChannel only reaches tabs of the same profile. The "bots" are UI bots that play from what's on screen (`e2e/helpers.ts`).*
 
-- [ ] Playwright: 1 host + 3 client contexts via `BroadcastChannelTransport` (test build flag); full game with bots driving the UI actions
-- [ ] Tests: join flow, version mismatch, reconnect, host reload mid-game, exploded choice, shop
-- [ ] Mobile viewport projects (Pixel-class and iPhone-class)
-- [ ] Wire into CI (headless); upload traces on failure
+- [x] Playwright: 1 host + 3 client contexts via `BroadcastChannelTransport` (test build flag); full game with bots driving the UI actions
+- [x] Tests: join flow, version mismatch, reconnect, host reload mid-game, exploded choice, shop
+- [x] Mobile viewport projects (Pixel-class and iPhone-class)
+- [x] Wire into CI (headless); upload traces on failure
 
 **Acceptance:** the e2e suite is green in CI and runs in < 10 min.
 

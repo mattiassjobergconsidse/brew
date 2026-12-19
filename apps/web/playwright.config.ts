@@ -2,19 +2,29 @@ import { defineConfig, devices } from "@playwright/test";
 
 // Runs against the production build served by `vite preview` (base path /brew/).
 // Locally: `pnpm exec playwright install chromium` once, then `pnpm e2e` from the repo root.
+// Three projects: a Pixel-class and an iPhone-class phone (both in Chromium, the
+// only browser CI installs) and a desktop. Tests tagged @long (whole games) run
+// on the desktop only, to keep the suite well under 10 minutes.
 const executablePath = process.env["PW_CHROMIUM_EXECUTABLE"];
 
 export default defineConfig({
   testDir: "e2e",
   fullyParallel: true,
-  reporter: process.env["CI"] ? "github" : "list",
+  reporter: process.env["CI"] ? [["github"], ["list"]] : "list",
+  retries: process.env["CI"] ? 1 : 0,
+  ...(process.env["CI"] ? { workers: 2 } : {}),
   use: {
     baseURL: "http://localhost:4173/brew/",
     trace: "retain-on-failure",
     ...(executablePath ? { launchOptions: { executablePath } } : {}),
   },
   projects: [
-    { name: "phone", use: { ...devices["Pixel 7"] } },
+    { name: "phone", use: { ...devices["Pixel 7"] }, grepInvert: /@long/ },
+    {
+      name: "iphone",
+      use: { ...devices["iPhone 14"], browserName: "chromium" },
+      grepInvert: /@long/,
+    },
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },
   ],
   webServer: {

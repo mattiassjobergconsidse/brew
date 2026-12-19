@@ -508,3 +508,18 @@ Each session adds one entry: date, phase, what was done, deviations from the pla
 
 **Waiting for the owner**
 - Phase 12's acceptance is the owner's sign-off after a real play session (incl. how it feels on a mid-range Android phone).
+
+## 2026-12-19 — Phase 14 (end-to-end test suite)
+
+**Done**
+- **UI bots** (`e2e/helpers.ts`): play a tab only through what's on screen, with a fixed random seed; greedy (draws until it explodes) or careful.
+- **New tests:** a whole 4-player game played by bots (checks that explosions, the exploded choice, shopping with a purchase, rubies and evaluation all happened, every tab agrees on the result, and a bag grew); version mismatch; a player's tab reloading mid-game; the host's tab reloading mid-game (game restored from the device, the other player reconnects by himself). The 2-player whole game now uses the bots too.
+- **Projects:** Pixel 7, iPhone 14 (Chromium) and desktop; whole games (`@long`) on desktop only.
+- **CI:** new workflow `e2e.yml` (push to main, pull requests, manual), headless Chromium, traces uploaded on failure.
+- `clientBuild`: in the test transport only, `&build=…` in a link pretends to be another version.
+
+**Checks**
+- `pnpm check` (750 tests) and **47 e2e tests** (3 projects) green locally in 7.3 min on 2 cores with 1 worker; the 4-player game takes 2.5 min.
+
+**Waiting for the owner**
+- Push, then check the "E2E" run in GitHub Actions: acceptance is green there in under 10 minutes.

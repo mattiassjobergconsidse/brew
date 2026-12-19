@@ -256,6 +256,15 @@ Built from a whitelist, so new state is hidden unless added on purpose.
 - **Accessibility:** axe-core scans in e2e (`e2e/axe.ts`, used by `a11y.spec.ts` and the full-game test for the shop and the end screen); sheets take focus, close on Escape and return focus (`useDialog`); scrolling side panels are keyboard-reachable; notices are opaque so they stay readable on wood; badge/switch colours checked in `contrast.test.ts`. Colour blindness: `theme/colorBlind.ts` (Machado et al. 2009) drives the gallery's three simulated views and a test that every pair of chip colours that look alike under a deficiency still differs in silhouette and pictogram.
 - **Performance:** the start page loads no engine or network code (host, join, game table, rules, TV and gallery are lazy chunks; the lobby preloads the game table). Lighthouse mobile: start page and rules 100. Chip animations measured at 4× CPU throttling: steady 16.7 ms frames.
 
+### 6.6 Browser tests (Phase 14)
+
+- **Where:** `apps/web/e2e/`, Playwright against the production build (`vite preview`), test transport `net=tabs` (BroadcastChannel between tabs of one browser context).
+- **Helpers** (`helpers.ts`): `createRoom`, `join`, `startGame({ players, lockstep })`, `chipCount` (from the cauldron's spoken label) and a **UI bot** (`botMove`, `playToEnd`) that plays a tab only through visible buttons, with a seeded random generator. Styles: *greedy* (draws until the pot explodes) and *careful* (stops after 2–5 chips).
+- **Suites:** smoke, lobby (incl. taken names/colours), game (free brewing, stir the pot, a whole 2-player game with the shop checks and play again, a whole 4-player bot game), TV, accessibility (axe), resilience (version mismatch, player reload, host reload).
+- **Projects:** Pixel 7, iPhone 14 (in Chromium) and desktop. Tests tagged `@long` (whole games) run on desktop only.
+- **Version mismatch:** only in the test transport, a link's `&build=…` makes a joining client report another build (`clientBuild`), so the "other version" screen can be tested.
+- **CI:** `.github/workflows/e2e.yml` on pushes to main, pull requests and by hand; 1 retry and 2 workers in CI; traces and screenshots of failures are uploaded as the `playwright-traces` artifact.
+
 ## 7. Quality gates
 
 | Gate | Tool | Where |

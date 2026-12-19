@@ -30,6 +30,17 @@ import { type Route, routeOf } from "./route";
 
 export const REGISTRY = buildRegistry([basePack]);
 
+/**
+ * The build a joining client reports. Only in the test transport (`net=tabs`,
+ * never over the internet) can `&build=…` in the link pretend to be another
+ * version, so the browser tests can check the version-mismatch screen.
+ */
+export function clientBuild(net: NetMode, hash: string = globalThis.location?.hash ?? ""): string {
+  if (net !== "tabs") return BUILD_ID;
+  const query = hash.includes("?") ? hash.slice(hash.indexOf("?") + 1) : "";
+  return new URLSearchParams(query).get("build") || BUILD_ID;
+}
+
 export interface Diagnostics {
   readonly net: NetMode;
   /** Signaling strategies in use ("tabs" for BroadcastChannel). */
@@ -184,7 +195,7 @@ export async function peekRoom(
   onLobby: (lobby: LobbyView) => void,
 ): Promise<RoomPeek> {
   const transport = await networkTransport(net, room, "client");
-  const stop = peekLobby({ transport, build: BUILD_ID, onLobby });
+  const stop = peekLobby({ transport, build: clientBuild(net), onLobby });
   return { transport, stop };
 }
 
@@ -201,7 +212,7 @@ export async function joinRoom(
     playerToken: playerToken(net),
     name: profile.name,
     ...(profile.color ? { color: profile.color } : {}),
-    build: BUILD_ID,
+    build: clientBuild(net),
   });
   const session: PlayerSession = {
     kind: "player",
@@ -225,7 +236,7 @@ export async function watchRoom(room: RoomRef, net: NetMode): Promise<TvSession>
     transport: network,
     playerToken: newToken(),
     name: "TV",
-    build: BUILD_ID,
+    build: clientBuild(net),
     role: "spectator",
   });
   const session: TvSession = {
