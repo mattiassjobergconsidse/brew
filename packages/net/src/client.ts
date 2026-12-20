@@ -23,6 +23,7 @@ import type {
   PlayerView,
 } from "@brew/engine";
 import {
+  type ClientMessage,
   type HostMessage,
   type LobbyChange,
   type LobbyView,
@@ -48,12 +49,25 @@ export interface ClientOptions {
   /** Default 12 s. */
   readonly hostTimeoutMs?: number;
   /**
+   * Send an unanswered move again after this long (default 4 s), in case the
+   * message was lost while the connection stayed up. The host answers a repeat
+   * with its original ack, so nothing is applied twice.
+   */
+  readonly resendMs?: number;
+  /**
    * "spectator": a TV / table screen (Phase 11b). It sends "watch" instead of
    * "hello", takes no seat and gets the spectator view; it can't act.
    */
   readonly role?: "player" | "spectator";
   /** Hello retry backoff: first delay and cap (default 500 ms → 8 s). */
   readonly retryMs?: { readonly first: number; readonly max: number };
+  /**
+   * Host migration (Phase 18): if this device is the successor and the host
+   * has been gone this long during a game (default 20 s), `onTakeover` gets
+   * the host's latest backup, once. The app then hosts the room from it.
+   */
+  readonly takeoverAfterMs?: number;
+  readonly onTakeover?: (backup: unknown) => void;
 }
 
 export interface IntentResult {
@@ -81,6 +95,7 @@ interface Pending {
   readonly seq: number;
   readonly action: Action;
   readonly resolve: (r: IntentResult) => void;
+  sentAt: number;
 }
 
 export class ClientRuntime {
@@ -97,6 +112,8 @@ export class ClientRuntime {
   };
   private host: PeerId | null = null;
   private seq = 0;
+  /** The last lockstep choice sent, until the next view answers it. */
+  private lockstep: { readonly message: ClientMessage; sentAt: number } | null = null;
   private readonly pending = new Map<number, Pending>();
   private readonly lockstepWaiters: ((r: IntentResult) => void)[] = [];
   private readonly changed = new Emitter<[ClientSnapshot]>();
@@ -106,6 +123,11 @@ export class ClientRuntime {
   private retryDelay: number;
   private readonly pingTimer: unknown;
   private lastHeard = 0;
+  /** Host migration: the latest backup (successor only), when the host went quiet, the highest host epoch seen. */
+  private backup: unknown = null;
+  private lostAt: number | null = null;
+  private tookOver = false;
+  private epoch = 0;
 
   constructor(private readonly options: ClientOptions) {
     this.timers = options.timers ?? realTimers;
@@ -145,7 +167,7 @@ export class ClientRuntime {
     if (mine.type === "commit") return this.commitLockstep(mine.payload);
     const seq = ++this.seq;
     return new Promise((resolve) => {
-      this.pending.set(seq, { seq, action: mine, resolve });
+      this.pending.set(seq, { seq, action: mine, resolve, sentAt: this.timers.now() });
       this.update({ pending: this.pending.size });
       this.sendToHost({ t: "intent", seq, action: mine });
     });
@@ -162,6 +184,7 @@ export class ClientRuntime {
     for (const u of this.unsubs) u();
     for (const p of this.pending.values()) p.resolve(notAllowed("closed"));
     this.pending.clear();
+    this.lockstep = null;
     this.flushLockstep(notAllowed("closed"));
     this.update({ status: "closed", pending: 0 });
     this.changed.clear();
@@ -177,7 +200,11 @@ export class ClientRuntime {
     const view = this.snap.view;
     if (!view?.step || (payload !== "draw" && payload !== "stop"))
       return Promise.resolve(notAllowed("no draw-or-stop choice now"));
-    this.sendToHost({ t: "lockstep", round: view.round, tick: view.step.tick, choice: payload });
+    this.lockstep = {
+      message: { t: "lockstep", round: view.round, tick: view.step.tick, choice: payload },
+      sentAt: this.timers.now(),
+    };
+    this.sendToHost(this.lockstep.message);
     return new Promise((resolve) => this.lockstepWaiters.push(resolve));
   }
 
@@ -219,6 +246,7 @@ export class ClientRuntime {
 
   private lostHost(): void {
     this.host = null;
+    this.lostAt ??= this.timers.now();
     if (!this.active()) return;
     this.update({ status: "reconnecting" });
     this.retryDelay = this.options.retryMs?.first ?? 500;
@@ -227,12 +255,48 @@ export class ClientRuntime {
   }
 
   private tick(): void {
+    this.maybeTakeOver();
     if (!this.host) return;
     if (this.timers.now() - this.lastHeard > (this.options.hostTimeoutMs ?? 12_000)) {
       this.lostHost();
       return;
     }
     this.sendToHost({ t: "ping", ts: this.timers.now() });
+    this.resendUnanswered();
+  }
+
+  /** The successor's device takes over a game whose host has been gone too long. */
+  private maybeTakeOver(): void {
+    const lobby = this.snap.lobby;
+    if (
+      this.host ||
+      this.tookOver ||
+      this.lostAt === null ||
+      this.backup === null ||
+      !this.options.onTakeover ||
+      !lobby?.started ||
+      lobby.successor === null ||
+      lobby.successor !== this.snap.seat ||
+      this.timers.now() - this.lostAt < (this.options.takeoverAfterMs ?? 20_000)
+    )
+      return;
+    this.tookOver = true;
+    this.options.onTakeover(this.backup);
+  }
+
+  /** Moves (and a lockstep choice) still unanswered after `resendMs` go out again. */
+  private resendUnanswered(): void {
+    const now = this.timers.now();
+    const after = this.options.resendMs ?? 4000;
+    for (const p of [...this.pending.values()].sort((a, b) => a.seq - b.seq)) {
+      if (now - p.sentAt < after) continue;
+      p.sentAt = now;
+      this.sendToHost({ t: "intent", seq: p.seq, action: p.action });
+    }
+    if (this.lockstep && now - this.lockstep.sentAt >= after) {
+      this.lockstep.sentAt = now;
+      this.sendToHost(this.lockstep.message);
+    }
   }
 
   private sendToHost(message: unknown): void {
@@ -257,6 +321,7 @@ export class ClientRuntime {
     this.lastHeard = this.timers.now();
     switch (msg.t) {
       case "lobby":
+        this.epoch = Math.max(this.epoch, msg.lobby.epoch);
         // Back in the lobby ("play again"): the old game's view is gone.
         this.update(
           msg.lobby.started
@@ -279,11 +344,18 @@ export class ClientRuntime {
       }
       case "pong":
         return;
+      case "backup":
+        this.backup = msg.backup;
+        return;
     }
   }
 
   private onWelcome(peer: PeerId, msg: HostMessage & { t: "welcome" }): void {
+    // An old host back after a takeover may still answer: only the newest host counts.
+    if (msg.lobby.epoch < this.epoch) return;
+    this.epoch = msg.lobby.epoch;
     this.host = peer;
+    this.lostAt = null;
     this.lastHeard = this.timers.now();
     this.stopRetry();
     this.retryDelay = this.options.retryMs?.first ?? 500;
@@ -298,6 +370,19 @@ export class ClientRuntime {
   private onState(msg: HostMessage & { t: "state" }): void {
     if (msg.version <= this.snap.version && this.snap.view !== null) return; // Stale.
     this.update({ view: msg.view, version: msg.version, actions: msg.actions, events: msg.events });
+    // My lockstep choice is answered once the host shows it (or the tick moved on).
+    const sent = this.lockstep?.message;
+    if (sent?.t === "lockstep") {
+      const step = msg.view.step;
+      const seat = this.snap.seat;
+      if (
+        !step ||
+        msg.view.round !== sent.round ||
+        step.tick !== sent.tick ||
+        (seat !== null && step.committed.includes(seat))
+      )
+        this.lockstep = null;
+    }
     this.flushLockstep({ ok: true });
   }
 

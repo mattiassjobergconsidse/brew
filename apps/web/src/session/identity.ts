@@ -80,3 +80,22 @@ export function saveProfile(
 ): void {
   safeSet(store, PROFILE_KEY, JSON.stringify(profile));
 }
+
+const JOINED_KEY = "brygd.joined";
+
+/** The room this tab joined as a player: a reload rejoins it without the form. */
+export function joinedRoom(): string | null {
+  try {
+    return sessionStorage.getItem(JOINED_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function rememberJoined(roomId: string): void {
+  try {
+    sessionStorage.setItem(JOINED_KEY, roomId);
+  } catch {
+    // Private mode: no automatic rejoin after a reload.
+  }
+}

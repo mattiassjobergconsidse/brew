@@ -571,6 +571,17 @@ export const en: Record<StringKey, string> = {
   "settings.motion": "Less motion",
   "settings.motionSystem": "Your device asks for less motion, so it's on already.",
   "settings.skip": "Skip animations in scoring",
+  "pwa.updateReady": "A new version of Brygd is available.",
+  "pwa.update": "Update",
+  "pwa.install": "Install Brygd",
+  "pwa.installNote":
+    "Brygd then starts like an app from your Home Screen, even on a poor connection.",
+  "pwa.iosHint":
+    "On iPhone: tap Share and choose Add to Home Screen, and Brygd starts like an app.",
+  "handover.tookOver":
+    "The host disappeared, so your phone has taken over as host. Keep Brygd open until the game ends.",
+  "handover.replaced":
+    "While you were away, another phone took over as host. You carry on in your seat.",
   "settings.look": "Look",
   "settings.look.basic": "Simple",
   "settings.look.illustrated": "Illustrated",

@@ -14,6 +14,7 @@ export {
 export { combineTransports } from "./combine";
 export { type BotMoveInput, type HostOptions, HostRuntime, type HostStatus } from "./host";
 export { LoopbackNetwork } from "./loopback";
+export { adoptBackup, type HostBackup, hashToken, makeBackup } from "./migration";
 export { peekLobby } from "./peek";
 export {
   type HostGameRecord,

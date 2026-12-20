@@ -21,6 +21,7 @@ import { ManualTimers, settle } from "./__tests__/manualTimers";
 import { ClientRuntime } from "./client";
 import { HostRuntime } from "./host";
 import { LoopbackNetwork } from "./loopback";
+import { adoptBackup } from "./migration";
 import { MemoryHostStore } from "./store";
 
 const REG = buildRegistry([basePack]);
@@ -287,6 +288,148 @@ describe("Phase 7 acceptance: whole games over the loopback", () => {
     expect(again.snapshot.seat).toBe(seat);
     expect(again.snapshot.version).toBe(t.host.status.version);
     t.clients[2] = again;
+    await play(t, () => false);
+    expect(hostState(t).status).toBe("finished");
+  }, 60_000);
+
+  it("the host's network drops for a moment (Phase 13): everyone reconnects and plays on", async () => {
+    const t = await table(3);
+    await startGame(t);
+    await play(t, (s) => s.round === 2 && s.step?.id === "brew");
+    const version = t.host.status.version;
+
+    t.net.disconnect("host");
+    await settle();
+    for (const c of t.clients) expect(c.snapshot.status).toBe("reconnecting");
+
+    t.net.reconnect("host");
+    await settle();
+    t.timers.advance(1000); // the clients' hello retry
+    await settle();
+    await t.host.idle();
+    await settle();
+    for (const c of t.clients) {
+      expect(c.snapshot.status).toBe("connected");
+      expect(c.snapshot.version).toBe(version);
+    }
+    await play(t, () => false);
+    expect(hostState(t).status).toBe("finished");
+  }, 60_000);
+
+  it("host migration (Phase 18): the host disappears, the successor takes over and the game goes on", async () => {
+    const net = new LoopbackNetwork();
+    const store = new MemoryHostStore();
+    const timers = new ManualTimers();
+    let superseded = 0;
+    const host = new HostRuntime({
+      ...hostOn(net, store, timers),
+      onSuperseded: () => superseded++,
+    });
+    const backups: unknown[] = [];
+    const takeovers: unknown[] = [];
+    const clients = ["Ada", "Bo", "Cy"].map(
+      (name, i) =>
+        new ClientRuntime({
+          transport: net.connect(`dev${i}`),
+          playerToken: token(i),
+          name,
+          build: BUILD,
+          timers,
+          onTakeover: (b) => takeovers.push(b),
+        }),
+    );
+    const t: Table = { net, store, timers, host, clients };
+    await settle();
+    await host.idle();
+    // No successor before the game starts.
+    expect(host.status.lobby.successor).toBeNull();
+    await startGame(t);
+    const bo = clients[1] as ClientRuntime;
+    const boSeat = bo.snapshot.seat as string;
+    // Bo is the first person after the host: the successor, and only he gets backups.
+    expect(host.status.lobby.successor).toBe(boSeat);
+    expect(clients.map((c) => c.snapshot.lobby?.successor)).toEqual([boSeat, boSeat, boSeat]);
+    net.lose = (from, to, m) => {
+      if (from === "host" && (m as { t?: string }).t === "backup") {
+        expect(to).toBe("dev1");
+        backups.push((m as { backup: unknown }).backup);
+      }
+      return false;
+    };
+    await play(t, (s) => s.round === 2 && s.step?.id === "brew");
+    timers.advance(2500);
+    await settle();
+    expect(backups.length).toBeGreaterThan(0);
+    // No device token travels in clear.
+    const wire = JSON.stringify(backups.at(-1));
+    for (let i = 0; i < 3; i++) expect(wire).not.toContain(token(i));
+    expect(wire).not.toContain('"state"');
+
+    // The host's device vanishes. Bo's takes over after 20 s, nobody else's.
+    const version = host.status.version;
+    const stateBefore = JSON.stringify(host.status.state);
+    net.disconnect("host");
+    await settle();
+    for (let i = 0; i < 6; i++) {
+      timers.advance(3000);
+      await settle();
+    }
+    expect(takeovers).toHaveLength(0);
+    // The next 3-second check after the 20 s mark.
+    timers.advance(4000);
+    await settle();
+    expect(takeovers).toHaveLength(1);
+
+    // Bo's device hosts from the backup, as host number 1.
+    const snapshot = await adoptBackup(takeovers[0], token(1), REG);
+    expect(snapshot.epoch).toBe(1);
+    expect(snapshot.players.find((p) => p.id === boSeat)?.host).toBe(true);
+    expect(JSON.stringify(snapshot.game?.state)).toBe(stateBefore);
+    await expect(adoptBackup(takeovers[0], "someone-else-token-000", REG)).rejects.toThrow(
+      /no seat/,
+    );
+    await expect(adoptBackup({ nope: 1 }, token(1), REG)).rejects.toThrow(/not a host backup/);
+    bo.close();
+    const store2 = new MemoryHostStore();
+    const host2 = new HostRuntime(
+      { ...hostOn(net, store2, timers), transport: net.connect("host2"), hostToken: token(1) },
+      snapshot,
+    );
+    const bo2 = new ClientRuntime({
+      transport: net.connect("dev1-host"),
+      playerToken: token(1),
+      name: "Bo",
+      build: BUILD,
+      timers,
+    });
+    t.host = host2;
+    t.clients = [clients[0] as ClientRuntime, bo2, clients[2] as ClientRuntime];
+    for (let i = 0; i < 4; i++) {
+      timers.advance(2000);
+      await settle();
+      await host2.idle();
+      await settle();
+    }
+    // Everyone found the new host (by their hashed tokens) in the same seats and version.
+    for (const c of t.clients) {
+      expect(c.snapshot.status).toBe("connected");
+      expect(c.snapshot.version).toBe(version);
+      expect(c.snapshot.lobby?.epoch).toBe(1);
+    }
+    expect(bo2.snapshot.seat).toBe(boSeat);
+    expect(t.clients[0]?.snapshot.seat).toBe("p1");
+    // Ada (the old host's seat) is now a plain player, and as the first
+    // connected person in seat order (her screen here is its own device), the
+    // new successor.
+    expect(host2.status.lobby.players.find((p) => p.id === "p1")?.host).toBe(false);
+    expect(host2.status.lobby.successor).toBe("p1");
+
+    // The old host comes back: it learns it was replaced, and players ignore it.
+    net.reconnect("host");
+    await settle();
+    await host.idle();
+    expect(superseded).toBe(1);
+
     await play(t, () => false);
     expect(hostState(t).status).toBe("finished");
   }, 60_000);

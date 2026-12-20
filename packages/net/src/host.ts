@@ -54,6 +54,7 @@ import {
   sameName,
   uniqueName,
 } from "@brew/protocol";
+import { HASHED, hashToken, makeBackup } from "./migration";
 import type { AckMemory, HostGameRecord, HostPlayerRecord, HostSnapshot, HostStore } from "./store";
 import { realTimers, type Timers } from "./timers";
 import { Emitter, type PeerId, type Transport, type Unsubscribe } from "./transport";
@@ -86,6 +87,14 @@ export interface HostOptions {
   readonly botMove?: (input: BotMoveInput) => Action | null;
   /** Pause before each computer move, so people can follow (default 900 ms). */
   readonly botDelayMs?: number;
+  /**
+   * Host migration (Phase 18): another device took over this room as host
+   * while this one was away. This runtime has stopped; the app should rejoin
+   * the room as a player.
+   */
+  readonly onSuperseded?: () => void;
+  /** At most one backup to the successor per this many ms during a game (default 2 s). */
+  readonly backupDelayMs?: number;
 }
 
 export interface BotMoveInput {
@@ -126,6 +135,10 @@ export class HostRuntime {
   /** The pending computer move, if one is scheduled. */
   private botTimer: unknown = null;
   private closed = false;
+  /** Host migration: this room's host generation, and the successor's backups. */
+  private epoch = 0;
+  private backupTimer: unknown = null;
+  private backupTo: PeerId | null = null;
 
   constructor(
     private readonly options: HostOptions,
@@ -138,7 +151,12 @@ export class HostRuntime {
     const t = options.transport;
     this.unsubs = [
       t.onMessage((peer, data) => this.enqueue(() => this.onMessage(peer, data))),
-      t.onPeerJoin((peer) => this.peers.set(peer, this.peers.get(peer) ?? null)),
+      t.onPeerJoin((peer) => {
+        this.peers.set(peer, this.peers.get(peer) ?? null);
+        // A device that hosted this room before (and is back) learns it was replaced.
+        // (Host to host, so it's a client-side message: sent on the transport directly.)
+        if (this.epoch > 0) t.send(peer, { t: "takeover", epoch: this.epoch });
+      }),
       t.onPeerLeave((peer) => this.enqueue(() => this.onLeave(peer))),
     ];
     // A restored game whose next move is a computer player's carries on by itself.
@@ -177,6 +195,8 @@ export class HostRuntime {
     this.closed = true;
     if (this.botTimer !== null) this.timers.clearTimeout(this.botTimer as never);
     this.botTimer = null;
+    if (this.backupTimer !== null) this.timers.clearTimeout(this.backupTimer as never);
+    this.backupTimer = null;
     for (const u of this.unsubs) u();
     this.changed.clear();
   }
@@ -192,6 +212,13 @@ export class HostRuntime {
   private async onMessage(peer: PeerId, data: unknown): Promise<void> {
     const msg = parseClientMessage(data);
     if (!msg) return; // Not ours or malformed: drop.
+    if (msg.t === "takeover") {
+      if (msg.epoch > this.epoch) {
+        this.close();
+        this.options.onSuperseded?.();
+      }
+      return;
+    }
     if (msg.t === "hello") {
       this.spectators.delete(peer);
       return this.onHello(peer, msg);
@@ -213,7 +240,7 @@ export class HostRuntime {
   private async onHello(peer: PeerId, msg: ClientMessage & { t: "hello" }): Promise<void> {
     if (msg.protocol !== PROTOCOL_VERSION || msg.build !== this.options.build)
       return this.reject(peer, "version");
-    let record = [...this.players.values()].find((p) => p.token === msg.playerToken);
+    let record = await this.recordFor(msg.playerToken);
     if (!record) {
       if (this.game) return this.reject(peer, "started");
       if (this.players.size >= this.options.registry.maxPlayers) return this.reject(peer, "full");
@@ -250,6 +277,15 @@ export class HostRuntime {
     this.send(peer, { t: "welcome", seat: record.id, lobby: this.lobbyView(), lastSeq });
     if (this.game) this.sendState(peer, record.id, []);
     await this.commit({ lobby: true });
+  }
+
+  /** The player with this token (after a migration, seats may hold only its hash). */
+  private async recordFor(token: string): Promise<HostPlayerRecord | undefined> {
+    const all = [...this.players.values()];
+    const plain = all.find((p) => p.token === token);
+    if (plain || !all.some((p) => p.token.startsWith(HASHED))) return plain;
+    const hashed = await hashToken(token);
+    return all.find((p) => p.token === hashed);
   }
 
   /** A TV / table screen: no seat, spectator views only (Phase 11b). */
@@ -473,6 +509,49 @@ export class HostRuntime {
     }
     this.changed.emit();
     this.scheduleBots();
+    this.scheduleBackup();
+  }
+
+  // ── Host migration (Phase 18) ───────────────────────────────────────────────
+
+  /**
+   * The successor: the first person (not the host, not a computer) in seat
+   * order who is connected. Their device gets the backups and takes over if
+   * the host disappears during a game.
+   */
+  private successor(): { player: PlayerId; peer: PeerId } | null {
+    for (const id of this.seatOrder) {
+      const p = this.players.get(id);
+      if (!p || p.host || p.bot) continue;
+      for (const [peer, player] of this.peers) if (player === id) return { player: id, peer };
+    }
+    return null;
+  }
+
+  /** During a game: a backup to the successor now if they changed, else within `backupDelayMs`. */
+  private scheduleBackup(): void {
+    if (this.closed || !this.game) return;
+    const to = this.successor()?.peer ?? null;
+    if (to !== this.backupTo) {
+      this.backupTo = to;
+      if (this.backupTimer !== null) this.timers.clearTimeout(this.backupTimer as never);
+      this.backupTimer = null;
+      void this.sendBackup();
+      return;
+    }
+    if (this.backupTimer !== null || to === null) return;
+    this.backupTimer = this.timers.setTimeout(() => {
+      this.backupTimer = null;
+      void this.sendBackup();
+    }, this.options.backupDelayMs ?? 2000);
+  }
+
+  private async sendBackup(): Promise<void> {
+    const to = this.backupTo;
+    if (this.closed || to === null || !this.game) return;
+    const backup = await makeBackup(this.snapshot());
+    if (!this.closed && this.backupTo === to)
+      this.send(to, { t: "backup", backup: backup as unknown as Record<string, unknown> });
   }
 
   // ── Computer players (Phase 18) ─────────────────────────────────────────────
@@ -592,6 +671,8 @@ export class HostRuntime {
       minPlayers: this.options.registry.minPlayers,
       watchers: this.spectators.size,
       maxPlayers: this.options.registry.maxPlayers,
+      successor: this.game ? (this.successor()?.player ?? null) : null,
+      epoch: this.epoch,
     };
   }
 
@@ -607,10 +688,12 @@ export class HostRuntime {
       game: this.game,
       acks: this.acks as AckMemory,
       savedAt: this.timers.now(),
+      epoch: this.epoch,
     };
   }
 
   private load(s: HostSnapshot): void {
+    this.epoch = s.epoch ?? 0;
     for (const p of s.players) this.players.set(p.id, p);
     this.seatOrder = s.players.map((p) => p.id);
     this.settings = s.settings;

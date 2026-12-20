@@ -3,11 +3,13 @@
  * ClientRuntime snapshot (the host's UI is a client on a loopback); the host
  * additionally gets the invite, the editable settings and the start button.
  */
+
 import type { HouseRules } from "@brew/engine";
 import type { LobbyView } from "@brew/protocol";
 import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
 import { Button, Notice, Panel } from "../components/ui";
 import { type StringKey, useT } from "../i18n";
+import { applyUpdate } from "../pwa/pwa";
 import { useClientSnapshot, useLeaveWarning, useWakeLock } from "../session/hooks";
 import { saveHouseRules } from "../session/prefs";
 import type { Session } from "../session/session";
@@ -67,7 +69,7 @@ export function LobbyScreen({ session }: { session: Session }): ReactNode {
       <Panel>
         <Notice tone="error">{t(`reject.${reason}` as StringKey)}</Notice>
         {reason === "version" ? (
-          <Button className="mt-4" onClick={() => window.location.reload()}>
+          <Button className="mt-4" onClick={applyUpdate}>
             {t("reject.reload")}
           </Button>
         ) : null}

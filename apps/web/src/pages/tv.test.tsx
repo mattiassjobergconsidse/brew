@@ -64,6 +64,8 @@ const lobby = (started: boolean): LobbyView => ({
   minPlayers: 2,
   maxPlayers: 4,
   watchers: 1,
+  successor: null,
+  epoch: 0,
 });
 
 function session(snap: Partial<ClientSnapshot>): TvSession {

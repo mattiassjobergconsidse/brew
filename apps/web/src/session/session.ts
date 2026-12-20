@@ -8,6 +8,7 @@ import { type Bot, createHeuristicBot, createRandomBot } from "@brew/bots";
 import { basePack } from "@brew/content";
 import { buildRegistry } from "@brew/engine";
 import {
+  adoptBackup,
   ClientRuntime,
   combineTransports,
   createBroadcastChannelTransport,
@@ -25,8 +26,9 @@ import {
 import { DEFAULT_LOBBY_SETTINGS, type LobbyView, newRoom, type RoomRef } from "@brew/protocol";
 import { useSyncExternalStore } from "react";
 import { BUILD_ID } from "../build";
+import { href } from "../router";
 import { appId, type NetMode, turnServers } from "./config";
-import { newToken, type Profile, playerToken } from "./identity";
+import { loadProfile, newToken, type Profile, playerToken, rememberJoined } from "./identity";
 import { loadHouseRules } from "./prefs";
 import { type Route, routeOf } from "./route";
 
@@ -52,10 +54,17 @@ export interface Diagnostics {
   readonly routes: readonly { readonly peer: string; readonly route: Route }[];
 }
 
+/**
+ * Host migration (Phase 18), for a one-time notice: this device took over as
+ * host, or it was the host and another device took over while it was away.
+ */
+export type HandoverNote = "tookOver" | "replaced";
+
 interface BaseSession {
   readonly room: RoomRef;
   readonly net: NetMode;
   readonly client: ClientRuntime;
+  readonly note?: HandoverNote;
   diagnostics(): Promise<Diagnostics>;
   close(): void;
 }
@@ -135,6 +144,8 @@ export interface HostStart {
   /** Resume this room from the device's store (after a reload) instead of making a new one. */
   readonly resume?: RoomRef;
   readonly store?: HostStore;
+  /** This device just took over the room from a vanished host (Phase 18). */
+  readonly tookOver?: boolean;
 }
 
 /** Make (or resume) a room on this device and join it as its first player. */
@@ -157,6 +168,8 @@ export async function startHosting(opts: HostStart): Promise<HostSession> {
     store,
     initialSettings: { ...DEFAULT_LOBBY_SETTINGS, houseRules: await loadHouseRules() },
     botMove: computerPlayers(room.roomId),
+    // Another device took over while this one was away: play on as a player.
+    onSuperseded: () => void yieldHosting(room, opts.net, store),
   };
   const host = snapshot ? new HostRuntime(hostOptions, snapshot) : new HostRuntime(hostOptions);
   const me = snapshot?.players.find((p) => p.token === hostToken);
@@ -173,6 +186,7 @@ export async function startHosting(opts: HostStart): Promise<HostSession> {
     net: opts.net,
     host,
     client,
+    ...(opts.tookOver ? { note: "tookOver" as const } : {}),
     diagnostics: diagnose(opts.net, network),
     close: () => {
       client.close();
@@ -208,6 +222,7 @@ export async function joinRoom(
   net: NetMode,
   profile: Profile,
   existing?: Transport,
+  note?: HandoverNote,
 ): Promise<PlayerSession> {
   const network = existing ?? (await networkTransport(net, room, "client"));
   const client = new ClientRuntime({
@@ -216,12 +231,15 @@ export async function joinRoom(
     name: profile.name,
     ...(profile.color ? { color: profile.color } : {}),
     build: clientBuild(net),
+    // If this device is the successor and the host vanishes mid-game, host from its backup.
+    onTakeover: (backup) => void takeOverHosting(room, net, backup),
   });
   const session: PlayerSession = {
     kind: "player",
     room,
     net,
     client,
+    ...(note ? { note } : {}),
     diagnostics: diagnose(net, network),
     close: () => {
       client.close();
@@ -287,4 +305,47 @@ export async function savedRoom(
   } catch {
     return null;
   }
+}
+
+// ── Host migration (Phase 18) ─────────────────────────────────────────────────
+
+/**
+ * The host vanished mid-game and this device is the successor: host the room
+ * from the latest backup (saved like a host's own snapshot, so a reload of
+ * this page resumes it too), then show the game as its host.
+ */
+export async function takeOverHosting(
+  room: RoomRef,
+  net: NetMode,
+  backup: unknown,
+  store: HostStore = new IndexedDbHostStore(),
+): Promise<void> {
+  try {
+    const snapshot = await adoptBackup(backup, playerToken(net), REGISTRY);
+    await store.save(snapshot);
+    await startHosting({ net, profile: loadProfile(), resume: room, store, tookOver: true });
+    window.location.replace(
+      href("host", { r: room.roomId, k: room.secret, net: net === "tabs" ? "tabs" : undefined }),
+    );
+  } catch {
+    // A broken backup: stay a player and keep waiting for the host.
+  }
+}
+
+/**
+ * This device was the host, and another device took over while it was away:
+ * forget the room here (so it isn't offered for resuming) and rejoin it as
+ * the player it was.
+ */
+export async function yieldHosting(
+  room: RoomRef,
+  net: NetMode,
+  store: HostStore = new IndexedDbHostStore(),
+): Promise<void> {
+  await store.remove(room.roomId).catch(() => undefined);
+  rememberJoined(room.roomId);
+  await joinRoom(room, net, loadProfile(), undefined, "replaced");
+  window.location.replace(
+    href("join", { r: room.roomId, k: room.secret, net: net === "tabs" ? "tabs" : undefined }),
+  );
 }

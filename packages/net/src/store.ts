@@ -43,6 +43,8 @@ export interface HostSnapshot {
   readonly game: HostGameRecord | null;
   readonly acks: AckMemory;
   readonly savedAt: number;
+  /** Host migration (Phase 18): how many times the host has moved; absent = 0. */
+  readonly epoch?: number;
 }
 
 export interface HostStore {

@@ -94,6 +94,13 @@ export interface LobbyView {
   readonly maxPlayers: number;
   /** TV / table screens watching (Phase 11b); they take no seat. */
   readonly watchers: number;
+  /**
+   * Host migration (Phase 18): which player's device takes over if the host
+   * disappears during a game (it gets the host's backups), or null.
+   */
+  readonly successor: PlayerId | null;
+  /** How many times the host has moved to another device in this room (0 = the original host). */
+  readonly epoch: number;
 }
 
 export const lobbyViewSchema = z
@@ -104,6 +111,8 @@ export const lobbyViewSchema = z
     minPlayers: z.number().int().min(1),
     maxPlayers: z.number().int().min(1),
     watchers: z.number().int().min(0),
+    successor: z.string().min(1).max(16).nullable(),
+    epoch: z.number().int().min(0),
   })
   .strict();
 

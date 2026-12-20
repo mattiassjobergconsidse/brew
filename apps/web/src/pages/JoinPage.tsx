@@ -12,19 +12,15 @@ import { LobbyScreen } from "../lobby/LobbyScreen";
 import { href } from "../router";
 import { netModeFrom } from "../session/config";
 import { useInGame } from "../session/hooks";
-import { loadProfile, type Profile, saveProfile } from "../session/identity";
+import {
+  joinedRoom,
+  loadProfile,
+  type Profile,
+  rememberJoined,
+  saveProfile,
+} from "../session/identity";
 import { joinRoom, peekRoom, type RoomPeek, useSession } from "../session/session";
 import { Shell } from "./Shell";
-
-const JOINED_KEY = "brygd.joined";
-
-function joinedRoom(): string | null {
-  try {
-    return sessionStorage.getItem(JOINED_KEY);
-  } catch {
-    return null;
-  }
-}
 
 export function JoinPage({ params }: { params: URLSearchParams }): ReactNode {
   const { t } = useT();
@@ -71,11 +67,7 @@ export function JoinPage({ params }: { params: URLSearchParams }): ReactNode {
   const join = (profile: Profile) => {
     if (!room) return;
     saveProfile(profile);
-    try {
-      sessionStorage.setItem(JOINED_KEY, room.roomId);
-    } catch {
-      // Private mode: no automatic rejoin after a reload.
-    }
+    rememberJoined(room.roomId);
     setBusy(true);
     const p = peek.current;
     peek.current = null;

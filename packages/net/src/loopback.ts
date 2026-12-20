@@ -5,7 +5,8 @@
  * and every message is copied through JSON.
  *
  * Test controls: `disconnect(peer)` drops a peer as if its connection broke;
- * `reconnect(peer)` brings it back with the same ID.
+ * `reconnect(peer)` brings it back with the same ID; `lose` drops chosen
+ * messages while the connection stays up.
  */
 import { Emitter, type PeerId, type Transport, wireCopy } from "./transport";
 
@@ -21,6 +22,8 @@ export class LoopbackNetwork {
   private readonly endpoints = new Map<PeerId, Endpoint>();
   /** Messages sent, for tests that count traffic. */
   sent = 0;
+  /** Test control: messages for which this returns true are silently lost. */
+  lose: ((from: PeerId, to: PeerId, message: unknown) => boolean) | null = null;
 
   /** Join the network as `id`. Everyone already connected sees the new peer, and it sees them. */
   connect(id: PeerId): Transport {
@@ -74,6 +77,7 @@ export class LoopbackNetwork {
 
   private deliver(from: Endpoint, to: Endpoint | undefined, message: unknown): void {
     if (!from.connected || !to?.connected) return;
+    if (this.lose?.(from.id, to.id, message)) return;
     const copy = wireCopy(message);
     this.sent += 1;
     queueMicrotask(() => {

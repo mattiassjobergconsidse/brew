@@ -3,6 +3,7 @@ import { type FormEvent, type ReactNode, useEffect, useId, useState } from "reac
 import { SettingsPanel } from "../components/SettingsPanel";
 import { Button, inputClass, labelClass, Panel } from "../components/ui";
 import { useT } from "../i18n";
+import { InstallOffer } from "../pwa/PwaUi";
 import { href, navigate } from "../router";
 import { netModeFrom } from "../session/config";
 import { Shell } from "./Shell";
@@ -84,6 +85,7 @@ export function HomePage({ params }: { params: URLSearchParams }): ReactNode {
           ) : null}
         </form>
       </Panel>
+      <InstallOffer />
       <details className="parchment p-5 sm:p-6">
         <summary className="cursor-pointer font-display text-2xl text-wood-900">
           {t("settings.title")}

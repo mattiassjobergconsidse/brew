@@ -106,7 +106,13 @@ export type ClientMessage =
       readonly tick: number;
       readonly choice: "draw" | "stop";
     }
-  | { readonly t: "ping"; readonly ts: number };
+  | { readonly t: "ping"; readonly ts: number }
+  /**
+   * Host migration (Phase 18), host → host: "I took over this room as host
+   * number `epoch`". A host with a lower epoch (the old host, back after the
+   * takeover) stops hosting and rejoins as a player.
+   */
+  | { readonly t: "takeover"; readonly epoch: number };
 
 export const clientMessageSchema = z.discriminatedUnion("t", [
   z
@@ -136,6 +142,7 @@ export const clientMessageSchema = z.discriminatedUnion("t", [
     })
     .strict(),
   z.object({ t: z.literal("ping"), ts: z.number() }).strict(),
+  z.object({ t: z.literal("takeover"), epoch: z.number().int().min(1) }).strict(),
 ]);
 
 // ── Host → client ─────────────────────────────────────────────────────────────
@@ -171,7 +178,12 @@ export type HostMessage =
       readonly ok: boolean;
       readonly error?: EngineError;
     }
-  | { readonly t: "pong"; readonly ts: number };
+  | { readonly t: "pong"; readonly ts: number }
+  /**
+   * Host migration (Phase 18): the host's latest backup of the room, sent only
+   * to the successor's device. Opaque here; `@brew/net` checks it on use.
+   */
+  | { readonly t: "backup"; readonly backup: Readonly<Record<string, unknown>> };
 
 export const hostMessageSchema = z.discriminatedUnion("t", [
   z
@@ -202,6 +214,9 @@ export const hostMessageSchema = z.discriminatedUnion("t", [
     })
     .strict(),
   z.object({ t: z.literal("pong"), ts: z.number() }).strict(),
+  z
+    .object({ t: z.literal("backup"), backup: object<Readonly<Record<string, unknown>>>() })
+    .strict(),
 ]);
 
 /** Parse an incoming client message; null if it isn't a valid one. */

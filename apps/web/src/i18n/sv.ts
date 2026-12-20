@@ -569,6 +569,16 @@ export const sv = {
   "settings.motion": "Mindre rörelse",
   "settings.motionSystem": "Enheten ber om mindre rörelse, så det är redan på.",
   "settings.skip": "Hoppa över animationer i värderingen",
+  "pwa.updateReady": "En ny version av Brygd finns.",
+  "pwa.update": "Uppdatera",
+  "pwa.install": "Installera Brygd",
+  "pwa.installNote": "Då startar Brygd som en app från hemskärmen, även med dålig uppkoppling.",
+  "pwa.iosHint":
+    "På iPhone: tryck på Dela och välj Lägg till på hemskärmen, så startar Brygd som en app.",
+  "handover.tookOver":
+    "Värden försvann, så din telefon har tagit över som värd. Håll Brygd öppet tills spelet är slut.",
+  "handover.replaced":
+    "Medan du var borta tog en annan telefon över som värd. Du spelar vidare på din plats.",
   "settings.look": "Utseende",
   "settings.look.basic": "Enkel",
   "settings.look.illustrated": "Illustrerad",

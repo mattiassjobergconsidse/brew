@@ -587,3 +587,18 @@ Each session adds one entry: date, phase, what was done, deviations from the pla
 - **Shop label:** "10 kvar" under a chip meant how many are left in the supply, which read like coins next to the budget. Now "10 kvar i lådan" / "10 left in the box".
 - **Blue chip check (owner asked):** the chips the blue shows are drawn exactly like normal draws: uniformly at random from the bag (`drawChip` → `rng.pickIndex`, xoshiro128** with rejection sampling; each game's seed is 12 random bytes from `crypto.getRandomValues`). Empirically, over 200,000 draws from a 9-chip start bag a 1-white came up 44.3 % of the time vs. 4/9 = 44.4 %. Seeing 1-whites often is expected: they are 4 of the 9 start chips.
 - **Checks:** `pnpm check` 772 tests; e2e **62** passed (10.6 min locally).
+
+## 2026-12-20 — Phase 19 done; Phase 13 (installable app, host robustness); host migration (Phase 18)
+
+**Owner:** Phase 19 looks fine in real games (done). Phase 15–17 wait. From Phase 18's remaining extras: host migration now; the others wait.
+
+**Phase 13 — done in code, waiting for the device test**
+- **Installable app:** manifest + Brygd's own cauldron icon; our own small service worker (ADR 0002) caches the app, so it starts offline once loaded; pages are fetched fresh when online so players stay on the same version. *Installera Brygd* on the start page (Android/desktop Chrome); an *Add to Home Screen* hint on iPhone.
+- **Updates:** *En ny version av Brygd finns · Uppdatera* — only outside a game, never a reload mid-game.
+- **Bug found and fixed:** a move or a "stir the pot" choice lost on the way (the connection stays up but a message vanishes, e.g. while the host's page is frozen) left that player waiting forever. Unanswered moves are now resent after 4 s; the host answers repeats with its original ack, so nothing happens twice.
+- **Host robustness tests:** e2e host page paused (as Android freezes hidden tabs) and back — 12/12 runs; integration: the host's network drops and comes back.
+- **`docs/testing/DEVICE_TEST.md`:** the manual script for real phones (install, joining on Wi-Fi/mobile data, screen off, app switch, reload, network drop, host migration, updates).
+
+**Host migration (Phase 18)**
+- During a game, the first connected person in seat order who isn't the host (or a computer player) is the *successor* and gets the host's backups (tokens hashed, no game state; at most every 2 s). If the host is silent for 20 s, the successor's phone takes over, says so, and the others reconnect by themselves. An old host that comes back is told and rejoins as a player in its seat (`epoch`). ADR 0002.
+- Tests: integration (whole game with a takeover in round 2 and the old host returning), runtime (backup routing, epochs, lobby-time no-takeover), protocol; e2e `@long` (host tab closed mid-game → Bo's tab takes over, Cyrillia reconnects, play goes on).

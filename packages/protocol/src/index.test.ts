@@ -121,6 +121,7 @@ describe("client messages", () => {
       { t: "ping", ts: 5 },
       { t: "watch", protocol: 1, build: "dev" },
       { t: "lobby", change: { kind: "playAgain" } },
+      { t: "takeover", epoch: 2 },
     ])
       expect(parseClientMessage(m), JSON.stringify(m)).toEqual(m);
   });
@@ -135,6 +136,7 @@ describe("client messages", () => {
       { ...hello, name: "x".repeat(21) },
       { ...hello, color: "purple" },
       { ...hello, extra: 1 },
+      { t: "takeover", epoch: 0 },
       { t: "intent", seq: 0, action: { type: "step", player: "p1", name: "draw" } },
       {
         t: "intent",
@@ -164,6 +166,8 @@ describe("host messages", () => {
     minPlayers: 2,
     maxPlayers: 4,
     watchers: 0,
+    successor: null,
+    epoch: 0,
   };
 
   it("accepts every kind", () => {
@@ -182,6 +186,8 @@ describe("host messages", () => {
       { t: "ack", seq: 1, ok: false, error: { code: "INVALID_PAYLOAD", message: "no" } },
       { t: "ack", seq: 1, ok: true },
       { t: "pong", ts: 1 },
+      { t: "backup", backup: { kind: "brygd-backup", snapshot: {} } },
+      { t: "lobby", lobby: { ...lobby, successor: "p2", epoch: 3 } },
     ])
       expect(parseHostMessage(m), JSON.stringify(m)).toEqual(m);
   });
@@ -194,6 +200,8 @@ describe("host messages", () => {
       { t: "state", version: 1, view: {}, events: [1], actions: [] },
       { t: "lobby", lobby: { ...lobby, started: "no" } },
       { t: "lobby", lobby: { ...lobby, watchers: -1 } },
+      { t: "lobby", lobby: { ...lobby, epoch: -1 } },
+      { t: "backup", backup: "everything" },
     ])
       expect(parseHostMessage(m), JSON.stringify(m)).toBeNull();
   });

@@ -280,6 +280,19 @@ Built from a whitelist, so new state is hidden unless added on purpose.
 - **Tests:** `art/looks.test.tsx` draws every piece in every look and fails if any `url(#…)`/`href="#…"` points at an id that isn't defined, or if ids clash.
 - **Style boards** are rendered from the packs by `apps/web/scripts/style-board-*.tsx` (`pnpm --filter @brew/web style-board`).
 
+### 6.9 Installable app and host robustness (Phase 13)
+
+- **PWA:** `public/manifest.webmanifest` and `public/icons/` (own cauldron icon). `sw/sw.js` → `dist/sw.js` via the `brygd-sw` plugin in `vite.config.ts` (build id + file list). Pages network-first (4 s) with the cached page offline; files cache-first with `ignoreVary`. `src/pwa/pwa.ts`: registration (production only), update checks on visibility and every 30 min, `applyUpdate()`, the install prompt; `PwaUi.tsx`: `UpdateNotice` (only on home/rules/history/gallery, never in a game) and `InstallOffer` (start page). ADR 0002.
+- **Lost messages:** `ClientRuntime` resends an unanswered intent, and a lockstep choice the view doesn't show yet, after `resendMs` (4 s). The host answers repeated intents with the original ack; the engine refuses a second lockstep commit.
+- **Tests:** e2e `pwa.spec.ts` (manifest, offline start), `resilience.spec.ts` (host paused/frozen and back; reloads); integration "the host's network drops"; manual `docs/testing/DEVICE_TEST.md`.
+
+### 6.10 Host migration (Phase 18)
+
+- `@brew/net/migration.ts`: `hashToken`, `makeBackup` (snapshot without state, tokens hashed), `adoptBackup` (replay, own token in clear, host flag, `epoch + 1`).
+- `HostRuntime`: `successor()` (first connected person in seat order who isn't the host or a computer player), backups to the successor (`backupDelayMs`, 2 s), `LobbyView.successor/epoch`, `takeover {epoch}` to joining peers, `onSuperseded` when a newer host speaks; tokens matched in clear or by hash.
+- `ClientRuntime`: keeps the latest `backup`; `onTakeover(backup)` after `takeoverAfterMs` (20 s) without the host during a game, if it's the successor; ignores welcomes from a lower epoch.
+- App (`session.ts`): `takeOverHosting` (adopt → save → `startHosting({resume, tookOver})` → `#/host`), `yieldHosting` (forget the room → `joinRoom(…, "replaced")` → `#/join`); `HandoverNote` shown once in the game screen. ADR 0002.
+
 ## 7. Quality gates
 
 | Gate | Tool | Where |

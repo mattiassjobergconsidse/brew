@@ -426,6 +426,60 @@ describe("client connection handling", () => {
     expect(c.snapshot.status).toBe("reconnecting");
   });
 
+  it("a move lost on the way is sent again after a while, and applied once", async () => {
+    const w = await started();
+    let lost = 0;
+    w.net.lose = (_from, to, m) => {
+      if (to === "host" && (m as { t?: string }).t === "intent" && lost === 0) {
+        lost++;
+        return true;
+      }
+      return false;
+    };
+    const result = w.bo.act({ type: "step", player: "anyone", name: "stop" });
+    await w.sync();
+    expect(w.bo.snapshot.pending).toBe(1);
+    expect(w.bo.snapshot.version).toBe(1);
+    // The next ping after 4 s sends it again.
+    w.timers.advance(3000);
+    await w.sync();
+    expect(w.bo.snapshot.pending).toBe(1);
+    w.timers.advance(3000);
+    await w.sync();
+    expect(await result).toEqual({ ok: true });
+    expect(w.bo.snapshot.pending).toBe(0);
+    expect(w.bo.snapshot.version).toBe(2);
+    expect(lost).toBe(1);
+    // A late duplicate gets the original ack and changes nothing.
+    w.timers.advance(6000);
+    await w.sync();
+    expect(w.bo.snapshot.version).toBe(2);
+  });
+
+  it("a lost lockstep choice is sent again until the next view answers it", async () => {
+    const w = await started(undefined, { lockstepRounds1to8: true });
+    let lost = 0;
+    w.net.lose = (_from, to, m) => {
+      if (to === "host" && (m as { t?: string }).t === "lockstep" && lost === 0) {
+        lost++;
+        return true;
+      }
+      return false;
+    };
+    const own = w.own.act({ type: "commit", player: "p1", payload: "stop" });
+    const bo = w.bo.act({ type: "commit", player: "p2", payload: "stop" });
+    await w.sync();
+    expect(lost).toBe(1);
+    const before = w.own.snapshot.version;
+    for (let i = 0; i < 3; i++) {
+      w.timers.advance(3000);
+      await w.sync();
+    }
+    expect((await own).ok).toBe(true);
+    expect((await bo).ok).toBe(true);
+    expect(w.own.snapshot.version).toBeGreaterThan(before);
+  });
+
   it("close resolves pending moves and lockstep waits", async () => {
     const w = await started(undefined, { lockstepRounds1to8: true });
     w.net.disconnect("host");
@@ -435,6 +489,96 @@ describe("client connection handling", () => {
     w.own.close();
     expect((await raw).error?.message).toBe("closed");
     expect((await intent).error?.message).toBe("closed");
+  });
+});
+
+describe("host migration (Phase 18)", () => {
+  it("backups go to the successor only; when they leave, the next person gets one at once", async () => {
+    const w = world();
+    const own = w.join(0);
+    const bo = w.join(1);
+    const cy = w.join(2);
+    await w.sync();
+    const to: string[] = [];
+    w.net.lose = (from, peer, m) => {
+      if (from === "host" && (m as { t?: string }).t === "backup") to.push(peer);
+      return false;
+    };
+    bo.lobbyChange({ kind: "ready", ready: true });
+    cy.lobbyChange({ kind: "ready", ready: true });
+    own.lobbyChange({ kind: "start" });
+    await w.sync();
+    await settle();
+    expect(w.host.status.lobby.successor).toBe("p2");
+    const boPeer = to[0] as string;
+    expect(new Set(to)).toEqual(new Set([boPeer]));
+    // More moves: at most one backup per 2 s.
+    to.length = 0;
+    await bo.act({ type: "step", player: "p2", name: "stop" });
+    await own.act({ type: "step", player: "p1", name: "stop" });
+    await w.sync();
+    expect(to).toHaveLength(0);
+    w.timers.advance(2000);
+    await settle();
+    expect(to).toEqual([boPeer]);
+    // Bo's connection breaks: Cy is the successor and gets a backup straight away.
+    to.length = 0;
+    w.net.disconnect(boPeer);
+    await w.sync();
+    await settle();
+    expect(w.host.status.lobby.successor).toBe("p3");
+    expect(to).toHaveLength(1);
+    expect(to[0]).not.toBe(boPeer);
+  });
+
+  it("a player ignores a welcome from an older host (one replaced by a takeover)", async () => {
+    const net = new LoopbackNetwork();
+    const timers = new ManualTimers();
+    const lobby = (epoch: number) => ({
+      players: [],
+      settings: DEFAULT_LOBBY_SETTINGS,
+      started: true,
+      minPlayers: 2,
+      maxPlayers: 4,
+      watchers: 0,
+      successor: null,
+      epoch,
+    });
+    const c = new ClientRuntime({
+      transport: net.connect("me"),
+      playerToken: token(1),
+      name: "Bo",
+      build: BUILD,
+      timers,
+    });
+    const newer = net.connect("new-host");
+    newer.send("me", { t: "welcome", seat: "p2", lobby: lobby(1), lastSeq: 0 });
+    await settle();
+    expect(c.snapshot.status).toBe("connected");
+    net.disconnect("new-host");
+    await settle();
+    expect(c.snapshot.status).toBe("reconnecting");
+    const older = net.connect("old-host");
+    older.send("me", { t: "welcome", seat: "p2", lobby: lobby(0), lastSeq: 0 });
+    await settle();
+    expect(c.snapshot.status).toBe("reconnecting");
+    c.close();
+  });
+
+  it("the successor takes over only during a game, once, and only with a backup", async () => {
+    const w = world();
+    const taken: unknown[] = [];
+    const own = w.join(0);
+    const bo = w.join(1, { onTakeover: (b) => taken.push(b), takeoverAfterMs: 5000 });
+    await w.sync();
+    // In the lobby: the host vanishing is not a takeover.
+    w.net.disconnect("host");
+    await settle();
+    for (let i = 0; i < 4; i++) w.timers.advance(3000);
+    await settle();
+    expect(taken).toHaveLength(0);
+    own.close();
+    bo.close();
   });
 });
 

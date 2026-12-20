@@ -3,7 +3,8 @@ import { AllArtDefs, ChosenArt } from "./art/context";
 import { useT } from "./i18n";
 import { HomePage } from "./pages/HomePage";
 import { PlaceholderPage } from "./pages/PlaceholderPage";
-import { useLocation } from "./router";
+import { UpdateNotice } from "./pwa/PwaUi";
+import { type Route, useLocation } from "./router";
 
 /** Hosting and joining bring the engine and the network code: loaded when opened. */
 const HostPage = lazy(() => import("./pages/HostPage").then((m) => ({ default: m.HostPage })));
@@ -30,8 +31,22 @@ export function App(): ReactNode {
     <ChosenArt>
       <AllArtDefs />
       <Page />
+      <Updates />
     </ChosenArt>
   );
+}
+
+/** Pages where switching to a new version can't interrupt a game (Phase 13). */
+const SAFE_TO_UPDATE: ReadonlySet<Route> = new Set([
+  "home",
+  "rules",
+  "history",
+  "gallery",
+  "notFound",
+]);
+
+function Updates(): ReactNode {
+  return SAFE_TO_UPDATE.has(useLocation().route) ? <UpdateNotice /> : null;
 }
 
 function Page(): ReactNode {

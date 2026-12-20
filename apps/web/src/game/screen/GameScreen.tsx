@@ -117,6 +117,7 @@ export function GameScreen({ session }: { session: Session }): ReactNode {
   const { shaking } = useGameFx(snap.version, snap.events, meId);
   const [error, setError] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [noteClosed, setNoteClosed] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const menuClose = useDialog<HTMLButtonElement>(menuOpen, () => setMenuOpen(false));
   const helpClose = useDialog<HTMLButtonElement>(helpOpen, () => setHelpOpen(false));
@@ -444,6 +445,21 @@ export function GameScreen({ session }: { session: Session }): ReactNode {
         <StatusBar view={view} me={me} menu={menu} />
         {snap.status === "reconnecting" ? (
           <Notice tone="warn">{t("join.reconnecting")}</Notice>
+        ) : null}
+        {session.note && !noteClosed ? (
+          <Notice tone="info">
+            <span className="flex items-start gap-2">
+              <span className="flex-1">{t(`handover.${session.note}`)}</span>
+              <button
+                type="button"
+                className="min-h-11 min-w-11 font-ui font-extrabold"
+                aria-label={t("game.close")}
+                onClick={() => setNoteClosed(true)}
+              >
+                ×
+              </button>
+            </span>
+          </Notice>
         ) : null}
         {mode === "lockstep" && me && iAmActive ? (
           <StirBanner
