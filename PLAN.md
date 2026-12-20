@@ -606,13 +606,13 @@ A big screen (TV, laptop, tablet) at `#/table` follows the game without playing.
 ---
 
 ### Phase 15 — Expansion framework hardening
-**Status:** ⬜ · **Depends on:** 6, 11
+**Status:** 🟡 Started 2026-12-20: golden replays recorded (the part that needs no rulebooks); the rest waits for the expansion rulebooks (owner) · **Depends on:** 6, 11
 
 - [ ] Review the plugin API against the expansion rulebooks (Phase 1-style spec addenda: `RULES_SPEC_HERB_WITCHES.md`, `RULES_SPEC_ALCHEMISTS.md`, 🧑 expansion photos needed) and list the hooks required
 - [ ] Add missing hook points (likely: per-player components, extra setup, new step types, extra board areas, scoring hooks, 5th player)
 - [ ] Generic UI slots: extra per-player panels, extra step screens, prompt types are reusable
 - [ ] Lobby: pack selection with dependency/compat checks; max players derived from packs
-- [ ] Compatibility tests: base-only games are unchanged (golden replays recorded before this phase must still match)
+- [x] Compatibility tests: base-only games are unchanged (golden replays recorded before this phase must still match) — 12 complete base games (2–4 players × standard board, test-tube side, "stir the pot", random house rules; all four bot kinds) in `packages/bots/golden/`, checked by `pnpm check` and `pnpm golden`
 
 **Acceptance:** golden replays still pass; ADR documents the final plugin API.
 

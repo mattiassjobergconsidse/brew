@@ -304,6 +304,7 @@ Built from a whitelist, so new state is hidden unless added on purpose.
 | No copyrighted photos in git | `scripts/check-repo.mjs` | `pnpm check:repo` |
 | Unit tests | Vitest (root `vitest.config.ts`, one project for packages and one for web) | `pnpm test` |
 | Engine coverage ≥ 90 % | `@vitest/coverage-v8` thresholds (engine, content, bots) | `pnpm test:coverage` (part of `pnpm check`) |
+| Golden replays | 12 recorded complete base games (`packages/bots/golden/`) replayed with today's code: same result, same events, same final state (fingerprints of canonical JSON) | `pnpm test` (`cli/golden.test.ts`); `pnpm golden` |
 | Simulation | 100 seeded bot games with every invariant checked and junk actions fuzzed (`sim.test.ts`); the full 10,000-game run is local | `pnpm test`; `pnpm sim --games 10000` |
 | E2E | Playwright against `vite preview` (phone + desktop): smoke tests and the lobby flow in two tabs (`net=tabs`) | `pnpm e2e` (local for now; joins CI in Phase 14). Set `PW_CHROMIUM_EXECUTABLE` to use an installed Chrome |
 

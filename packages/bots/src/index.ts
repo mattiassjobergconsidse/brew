@@ -9,6 +9,15 @@ export const BOTS_TARGET = { engine: ENGINE_API_VERSION, pack: BASE_PACK_ID } as
 
 export { cauldronChoices, supplyChoices } from "./answers";
 export { junkAction } from "./fuzz";
+export {
+  canonicalJson,
+  checkGolden,
+  fingerprint,
+  type GoldenGame,
+  type GoldenSummary,
+  goldenConfigs,
+  recordGolden,
+} from "./golden";
 export { chipWorth, createHeuristicBot, explosionRisk, type HeuristicOptions } from "./heuristic";
 export { checkTransition, jsonProblem } from "./invariants";
 export { createRandomBot } from "./random";

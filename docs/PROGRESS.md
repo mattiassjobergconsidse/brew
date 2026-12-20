@@ -602,3 +602,16 @@ Each session adds one entry: date, phase, what was done, deviations from the pla
 **Host migration (Phase 18)**
 - During a game, the first connected person in seat order who isn't the host (or a computer player) is the *successor* and gets the host's backups (tokens hashed, no game state; at most every 2 s). If the host is silent for 20 s, the successor's phone takes over, says so, and the others reconnect by themselves. An old host that comes back is told and rejoins as a player in its seat (`epoch`). ADR 0002.
 - Tests: integration (whole game with a takeover in round 2 and the old host returning), runtime (backup routing, epochs, lobby-time no-takeover), protocol; e2e `@long` (host tab closed mid-game → Bo's tab takes over, Cyrillia reconnects, play goes on).
+
+## 2026-12-20 — Phase 15 started: golden replays
+
+**Done**
+- 12 complete base games recorded in `packages/bots/golden/` (setup, seed, every action, one per line): 2, 3 and 4 players × the standard board, the test-tube side, "stir the pot" (lockstep) and random house rules, with all four bot kinds and varied recipe books.
+- Each replays with today's code and must give the same final scores and rubies, the same events along the way and the same final state (fingerprints of canonical JSON, so reordering fields isn't a change); the engine's `replay()` must agree with step-by-step play. Runs in `pnpm check` (`packages/bots/cli/golden.test.ts`) and as `pnpm golden`; `pnpm golden --record` re-records (owner decision only, see AGENTS).
+- Proof it catches changes: moving one score-track space's points by 1 made 10 of the 12 games fail (changed scores, refused moves); restored, all 12 match.
+- Biome skips the recorded files (generated data, laid out for readable diffs).
+
+**Checks**
+- `pnpm check`: **800** tests.
+
+**Waiting:** the rest of Phase 15 (hooks, UI slots, pack selection) needs the expansion rulebooks.

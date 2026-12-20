@@ -22,7 +22,8 @@
     "e2e": "pnpm --filter @brew/web e2e",
     "test:coverage": "vitest run --coverage",
     "sim": "tsx packages/bots/cli/sim.ts",
-    "perf": "tsx packages/bots/cli/sim.ts --games 200 --no-check --budget"
+    "perf": "tsx packages/bots/cli/sim.ts --games 200 --no-check --budget",
+    "golden": "tsx packages/bots/cli/golden.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",

@@ -14,7 +14,8 @@
       "!docs",
       "!**/playwright-report",
       "!**/test-results",
-      "!**/*.md"
+      "!**/*.md",
+      "!packages/bots/golden"
     ]
   },
   "formatter": {
