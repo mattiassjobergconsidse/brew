@@ -540,7 +540,7 @@ export function GameScreen({ session }: { session: Session }): ReactNode {
           aria-label={t("game.menu")}
           className="fixed inset-0 z-40 flex justify-end bg-wood-900/70"
         >
-          <div className="sheet-in flex h-full w-full max-w-sm flex-col gap-3 overflow-y-auto bg-wood-700 p-3">
+          <div className="sheet-in flex h-full w-full max-w-sm flex-col gap-3 overflow-y-auto bg-wood-700 p-3 [&>*]:shrink-0">
             <div className="flex items-center justify-end gap-2">
               <Button ref={menuClose} variant="secondary" onClick={() => setMenuOpen(false)}>
                 {t("game.close")}
@@ -574,7 +574,7 @@ export function GameScreen({ session }: { session: Session }): ReactNode {
           className="fixed inset-0 z-40 flex justify-end bg-wood-900/70"
           data-testid="help"
         >
-          <div className="parchment sheet-in flex h-full w-full max-w-md flex-col gap-5 overflow-y-auto rounded-none p-4">
+          <div className="parchment sheet-in flex h-full w-full max-w-md flex-col gap-5 overflow-y-auto rounded-none p-4 [&>*]:shrink-0">
             <div className="flex justify-end">
               <Button ref={helpClose} variant="secondary" onClick={() => setHelpOpen(false)}>
                 {t("game.close")}

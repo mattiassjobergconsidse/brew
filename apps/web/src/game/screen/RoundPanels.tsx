@@ -43,7 +43,7 @@ export function RoundBanner({
       className="fixed inset-0 z-40 flex items-center justify-center bg-wood-900/75 p-3"
       data-testid="round-banner"
     >
-      <div className="parchment sheet-in flex max-h-full w-full max-w-md flex-col items-center gap-3 overflow-y-auto p-5 text-center">
+      <div className="parchment sheet-in flex max-h-full w-full max-w-md flex-col items-center gap-3 overflow-y-auto p-5 text-center [&>*]:shrink-0">
         <Icon name="lamp" size={48} label="" />
         <h2 id="round-title" className="m-0 font-display text-4xl font-normal text-wood-900">
           {t("round.title", { round: view.round })}

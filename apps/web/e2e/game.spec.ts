@@ -12,6 +12,7 @@ import {
   type BotLog,
   botMove,
   chipCount,
+  clippedPanels,
   closeBanner,
   drawButton,
   NAMES,
@@ -55,6 +56,15 @@ test("the game screen fits a 360 px phone, for the start player too", async ({ c
       .poll(() => p.evaluate("document.documentElement.scrollWidth"))
       .toBeLessThanOrEqual(360);
   }
+  // On a short phone the menu and the help sheet scroll; no panel is cut off.
+  const [p] = pages;
+  await p.setViewportSize({ width: 360, height: 640 });
+  await p.getByRole("button", { name: "Meny" }).click();
+  expect(await clippedPanels(p, "Meny")).toEqual([]);
+  await p.getByRole("button", { name: "Stäng" }).first().click();
+  await p.getByRole("button", { name: "Regler och ingredienser" }).click();
+  expect(await clippedPanels(p, "Regler och ingredienser")).toEqual([]);
+  await p.getByRole("button", { name: "Stäng" }).first().click();
   const [m0 = 0, m1 = 0] = await Promise.all(
     pages.map((p) => p.getByRole("img", { name: "Startspelare" }).count()),
   );

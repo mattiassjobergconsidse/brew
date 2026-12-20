@@ -285,7 +285,7 @@ export function TableScreen({ session }: { session: TvSession }): ReactNode {
           // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling region must be reachable by keyboard
           tabIndex={0}
           aria-label={t("board.title")}
-          className="flex min-h-0 flex-col gap-3 overflow-y-auto"
+          className="flex min-h-0 flex-col gap-3 overflow-y-auto [&>*]:shrink-0"
         >
           {table?.fortune ? (
             <div className="mx-auto">

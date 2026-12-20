@@ -586,7 +586,7 @@ A big screen (TV, laptop, tablet) at `#/table` follows the game without playing.
 - [ ] `vite-plugin-pwa`: app shell cached, manifest (own name/icons), install prompt
 - [ ] Update flow: new version available → prompt; never auto-reload mid-game
 - [ ] Host survives: screen-off/on, app switch and back, tab reload, brief Wi-Fi drop (verify persistence + reconnection paths)
-- [ ] TURN fallback configured via env (`VITE_ICE_SERVERS` JSON) and documented; diagnostics show relayed vs direct — 2026-12-20: the owner found two phones on the same Wi-Fi can't connect; set up Metered Open Relay (free 20 GB/month, fixed credentials) as the secrets `TURN_URLS`, `TURN_USERNAME`, `TURN_CREDENTIAL` (built in as `VITE_TURN_*`; no `VITE_ICE_SERVERS` needed). Tick when a same-Wi-Fi game connects via the relay
+- [x] TURN fallback configured via env (`VITE_ICE_SERVERS` JSON) and documented; diagnostics show relayed vs direct — 2026-12-20: the owner found two phones on the same Wi-Fi can't connect; set up Metered Open Relay (free 20 GB/month, fixed credentials) as the secrets `TURN_URLS`, `TURN_USERNAME`, `TURN_CREDENTIAL` (built in as `VITE_TURN_*`; no `VITE_ICE_SERVERS` needed). Verified by the owner the same day: same-Wi-Fi phones now connect
 - [ ] `docs/testing/DEVICE_TEST.md`: manual script (Android host + Android/iOS joiners; same Wi-Fi; one joiner on cellular; host backgrounding; guest Wi-Fi)
 
 **Acceptance:** the DEVICE_TEST script passes on real devices (🧑 the owner runs it and records the results in PROGRESS.md).
@@ -677,7 +677,7 @@ A big screen (TV, laptop, tablet) at `#/table` follows the game without playing.
 | Phase 1/4 | 📷 **OQ-2:** photos of all six faces of the bonus die | ✅ done 2026-12-17 (`docs/images/die/`) |
 | Phase 9 | Sign off `docs/design/style-board.html` | ✅ approved 2026-12-17 |
 | Phase 19 | Approve the illustrated look (✅ 2026-12-19: A approved, then A, B and C all shipped, B default); try the looks in a real game on a mid-range Android | 🟡 |
-| Phase 13 | Run the real-device test script; TURN credentials (Metered Open Relay) added as GitHub secrets 2026-12-20 — check that same-Wi-Fi phones connect | 🟡 |
+| Phase 13 | Run the real-device test script (TURN relay ✅ 2026-12-20: same-Wi-Fi phones connect) | ⬜ |
 | Phases 15–17 | Photos of the expansion rulebooks and components | ⬜ |
 
 *Agents: when blocked, add a dated line here describing exactly what you need.*

@@ -511,7 +511,7 @@ export const en: Record<StringKey, string> = {
   "shop.total": "Total: {total} of {coins} coins",
   "shop.buy": "Buy",
   "shop.nothing": "Buy nothing",
-  "shop.left": "{count} left",
+  "shop.left": "{count} left in the box",
   "shop.soldOut": "sold out",
   "shop.price": "{price} coins",
   "shop.books": "The recipe books",

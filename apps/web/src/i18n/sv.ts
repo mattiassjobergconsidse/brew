@@ -509,7 +509,7 @@ export const sv = {
   "shop.total": "Summa: {total} av {coins} mynt",
   "shop.buy": "Köp",
   "shop.nothing": "Köp inget",
-  "shop.left": "{count} kvar",
+  "shop.left": "{count} kvar i lådan",
   "shop.soldOut": "slut",
   "shop.price": "{price} mynt",
   "shop.books": "Receptböckerna",

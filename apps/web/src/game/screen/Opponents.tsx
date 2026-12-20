@@ -126,7 +126,7 @@ export function OpponentDialog({
       aria-label={t("cauldron.label", { name: player.name })}
       className="fixed inset-0 z-40 flex items-end justify-center bg-wood-900/70 p-2 sm:items-center"
     >
-      <div className="parchment sheet-in flex max-h-full w-full max-w-md flex-col gap-2 overflow-y-auto p-4">
+      <div className="parchment sheet-in flex max-h-full w-full max-w-md flex-col gap-2 overflow-y-auto p-4 [&>*]:shrink-0">
         <div className="flex items-center gap-2">
           <ColorDot color={player.color as PlayerColor} label="" />
           <h2 className="m-0 flex-1 font-display text-2xl font-normal text-wood-900">

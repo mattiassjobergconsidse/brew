@@ -238,3 +238,23 @@ export async function playToEnd(
   }
   throw new Error(`no end screen after ${maxMoves} rounds of moves (seed ${seed})`);
 }
+
+/**
+ * Panels inside a scrolling sheet that are cut off (squeezed shorter than
+ * their content) instead of the sheet scrolling. `dialog` is the dialog's
+ * accessible name; the sheet is its first child.
+ */
+export async function clippedPanels(page: Page, dialog: string): Promise<string[]> {
+  const sheet = page.getByRole("dialog", { name: dialog }).locator(":scope > *").first();
+  await expect(sheet).toBeVisible();
+  interface Box {
+    readonly scrollHeight: number;
+    readonly clientHeight: number;
+    readonly textContent: string | null;
+  }
+  return sheet.evaluate((s: { readonly children: ArrayLike<Box> }) =>
+    Array.from(s.children)
+      .filter((c) => c.scrollHeight > c.clientHeight + 1)
+      .map((c) => (c.textContent ?? "").slice(0, 40)),
+  );
+}

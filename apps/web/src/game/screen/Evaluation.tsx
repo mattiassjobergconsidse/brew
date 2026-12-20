@@ -155,7 +155,10 @@ export function EvaluationPanel({
         </button>
       </div>
       {open ? (
-        <div ref={list} className="flex max-h-[32dvh] flex-col gap-2 overflow-y-auto md:max-h-none">
+        <div
+          ref={list}
+          className="flex max-h-[32dvh] flex-col gap-2 overflow-y-auto md:max-h-none [&>*]:shrink-0"
+        >
           <ScoringSummary view={view} table={table} />
           <ol className="m-0 flex list-none flex-col gap-1.5 p-0">
             {EVAL_SECTIONS.map((section, i) => {

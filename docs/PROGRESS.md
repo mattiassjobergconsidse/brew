@@ -579,3 +579,11 @@ Each session adds one entry: date, phase, what was done, deviations from the pla
 
 **Waiting for the owner**
 - After the next deploy, two phones on the same Wi-Fi should connect; the lobby's connection details should say the route is relayed (TURN).
+
+## 2026-12-20 — Relay confirmed; clipped panels in phone sheets
+
+- **Relay works:** the owner confirmed same-Wi-Fi phones now connect (PLAN Phase 13 TURN item ticked).
+- **Bug fixed (owner's screenshots):** in the game menu on a phone, *Inställningar*, *Visa spelet på en TV* and *Anslutning* were squeezed and cut off instead of the menu scrolling. Same cause as the recipe books earlier: a scrolling flex column lets its children shrink. Fixed with `[&>*]:shrink-0` on the menu, the help sheet, the opponent dialog, the round banner, the evaluation list and the TV page's side column. New e2e check (`clippedPanels`): on a 360×640 phone no panel in the menu or the help sheet is cut off; it fails on the old code with exactly those three panels.
+- **Shop label:** "10 kvar" under a chip meant how many are left in the supply, which read like coins next to the budget. Now "10 kvar i lådan" / "10 left in the box".
+- **Blue chip check (owner asked):** the chips the blue shows are drawn exactly like normal draws: uniformly at random from the bag (`drawChip` → `rng.pickIndex`, xoshiro128** with rejection sampling; each game's seed is 12 random bytes from `crypto.getRandomValues`). Empirically, over 200,000 draws from a 9-chip start bag a 1-white came up 44.3 % of the time vs. 4/9 = 44.4 %. Seeing 1-whites often is expected: they are 4 of the 9 start chips.
+- **Checks:** `pnpm check` 772 tests; e2e **62** passed (10.6 min locally).
