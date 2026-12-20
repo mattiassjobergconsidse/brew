@@ -565,3 +565,17 @@ Each session adds one entry: date, phase, what was done, deviations from the pla
 
 **Checks**
 - `pnpm check`: **772** tests; e2e: **59** passed (9.7 min locally); the once-flaky iPhone test passed 8 of 8 runs.
+
+## 2026-12-20 — Same-Wi-Fi connection problem; TURN relay
+
+**Found by the owner:** two phones on the same Wi-Fi could not connect; with one phone on mobile data they could. Likely cause: the network blocks phone-to-phone traffic (client isolation), or the router can't loop traffic back to its own network while the browsers hide local addresses.
+
+**Done**
+- The owner created a free Metered Open Relay account (20 GB/month, fixed username/password). The relay goes in the repository secrets `TURN_URLS` (`turn:global.relay.metered.ca:80`, `…:80?transport=tcp`, `…:443`, `turns:…:443?transport=tcp`), `TURN_USERNAME`, `TURN_CREDENTIAL`; `deploy.yml` builds them in. No code change: Trystero adds the relay after its default STUN servers, so phones connect directly when they can.
+- The join screen's "taking a while" text (after 8 s) now lists tips: host screen open and on; same Wi-Fi/guest networks → switch one phone to mobile data; reload and scan again. New e2e test.
+
+**Checks**
+- `pnpm check`: **772** tests; the new e2e test passes on all three projects.
+
+**Waiting for the owner**
+- After the next deploy, two phones on the same Wi-Fi should connect; the lobby's connection details should say the route is relayed (TURN).

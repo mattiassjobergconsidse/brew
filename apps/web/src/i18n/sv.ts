@@ -77,8 +77,11 @@ export const sv = {
   "join.go": "Gå med",
   "join.badLink": "Länken är ogiltig. Be värden visa QR-koden igen.",
   "join.connecting": "Ansluter till värden …",
-  "join.connectingSlow":
-    "Det tar en stund. Kontrollera att värdens skärm är öppen och att ni har internet.",
+  "join.connectingSlow": "Det tar en stund. Pröva det här:",
+  "join.slowTip.screen": "Se till att värdens telefon har spelet öppet och skärmen tänd.",
+  "join.slowTip.wifi":
+    "Samma wifi? Vissa nätverk, till exempel gästnätverk, låter inte telefoner prata med varandra. Byt till mobildata på en av telefonerna.",
+  "join.slowTip.reload": "Ladda om sidan och skanna QR-koden igen.",
   "join.reconnecting": "Tappade kontakten – försöker igen …",
 
   "reject.version": "Värden kör en annan version av spelet. Ladda om sidan.",

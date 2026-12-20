@@ -80,7 +80,14 @@ export function LobbyScreen({ session }: { session: Session }): ReactNode {
           {t(snap.status === "reconnecting" ? "join.reconnecting" : "join.connecting")}
         </p>
         {slow ? (
-          <p className="m-0 mt-2 font-body text-base text-ink-600">{t("join.connectingSlow")}</p>
+          <div className="mt-2 font-body text-base text-ink-600">
+            <p className="m-0">{t("join.connectingSlow")}</p>
+            <ul className="m-0 mt-1 flex flex-col gap-1 pl-5">
+              <li>{t("join.slowTip.screen")}</li>
+              <li>{t("join.slowTip.wifi")}</li>
+              <li>{t("join.slowTip.reload")}</li>
+            </ul>
+          </div>
         ) : null}
       </Panel>
     );

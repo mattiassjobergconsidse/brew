@@ -75,8 +75,11 @@ export const en: Record<StringKey, string> = {
   "join.go": "Join",
   "join.badLink": "This link isn't valid. Ask the host to show the QR code again.",
   "join.connecting": "Connecting to the host …",
-  "join.connectingSlow":
-    "This is taking a while. Check that the host's screen is open and that you're both online.",
+  "join.connectingSlow": "This is taking a while. Try this:",
+  "join.slowTip.screen": "Make sure the host's phone has the game open and its screen on.",
+  "join.slowTip.wifi":
+    "Same Wi-Fi? Some networks, such as guest networks, don't let phones talk to each other. Switch one phone to mobile data.",
+  "join.slowTip.reload": "Reload the page and scan the QR code again.",
   "join.reconnecting": "Lost the connection – trying again …",
 
   "reject.version": "The host runs another version of the game. Reload the page.",
